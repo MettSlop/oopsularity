@@ -198,7 +198,7 @@ export class World {
     const sim = this.sim, v = this.view, w = this.want, fx = this.fx; for (const k of ['yaw', 'pitch', 'dist', 'x', 'z']) v[k] = damp(v[k], w[k], 7, dt);
     this.shake = Math.max(0, this.shake - dt * 1.6); const sh = this.shake ** 2 * .35, cp = Math.cos(v.pitch);
     this.cam.position.set(v.x + Math.sin(v.yaw) * cp * v.dist + Math.sin(t * 61) * sh, v.y + Math.sin(v.pitch) * v.dist + Math.sin(t * 47) * sh, v.z + Math.cos(v.yaw) * cp * v.dist); this.cam.lookAt(v.x, v.y, v.z);
-    for (const o of this.spins || []) turn(o, dt * (o.name.startsWith('spinY') ? 1.4 : 2.4));
+    for (const o of this.spins || []) turn(o, dt * (o.name.startsWith('spin_clock') ? .1 : o.name.startsWith('spinY') ? 1.4 : 2.4));
     for (const o of this.flick || []) o.visible = Math.sin(t * 3.1) + Math.sin(t * 7.7) * .7 > -1.1 || Math.sin(t * 60) > 0;
     for (const p of sim.L.smoke || []) if (Math.random() < dt * 2.2) fx.smoke({ x: p[0], y: p[1], z: p[2] }, 1, '#9fb0ac');
     for (const M of this.items.values()) {
@@ -233,7 +233,7 @@ export class World {
       if (sim.tps > 0 && Math.random() < dt * 3 * sim.s.split) { const a = [...this.items.values()].filter(m => m.it.eff); if (a.length) { const p = a[Math.random() * a.length | 0]; fx.suck({ x: p.root.position.x, y: p.h || 1, z: p.root.position.z }, { x: C.root.position.x, y: C.h * .7, z: C.root.position.z }); } }
     }
     if (this.finale && C) { // everything goes into Crumb
-      const F = this.finale += dt; this.shake = Math.min(1, .25 + F * .06); w.yaw += dt * .12 * Math.min(4, F); C.face.mood = 'wow'; C.face.hold = 1; C.body.scale.setScalar(1 + F * .07); C.body.rotation.y += dt * F * .6; let i = 0; const c = C.root.position;
+      const F = this.finale += dt; this.shake = Math.min(1, .25 + F * .06); w.yaw = .785 + Math.sin(F * .45) * .62; C.face.mood = 'wow'; C.face.hold = 1; C.body.scale.setScalar(1 + F * .07); C.body.rotation.y += dt * F * .6; let i = 0; const c = C.root.position;
       for (const M of this.items.values()) { const st = 1.2 + i++ * .13; if (F < st) continue; const k = Math.min(1, (F - st) / 2.2), a = k * 7 + i, r = (1 - k) * 3 + .1; M.vy = 0; M.root.position.lerp(V(c.x + Math.cos(a) * r, 1.2 + k * 2, c.z + Math.sin(a) * r), Math.min(1, dt * 4)); M.root.rotation.x += dt * 4 * k; M.root.rotation.y += dt * 6 * k; M.root.scale.setScalar(Math.max(.01, 1 - k)); }
       for (const q of this.cables.values()) q.mesh.visible = F < 1.2; this.pulse.count = 0; for (let j = 0; j < 4; j++) { const a = Math.random() * 6.3, r = 5 + Math.random() * 3; fx.suck({ x: c.x + Math.cos(a) * r, y: Math.random() * 3, z: c.z + Math.sin(a) * r }, { x: c.x, y: C.h * .6, z: c.z }, 1, ['#fff3c9', '#9fe0c4', '#f0b13c', '#e4572e'][j]); } if (this.bloom) this.bloom.strength = .34 + F * .14;
       for (const A of this.actors.values()) if (A.root) { this.play(A, 'cheer'); }
