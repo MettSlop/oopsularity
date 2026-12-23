@@ -356,12 +356,19 @@ export class Sim {
     if (free.length) { const p = this.cellXZ(...pick(free)), [text, look] = pick(SPOTS[s.place]); this.raise('spot', { ...p, text, look }); }
   }
   // ---- training -----------------------------------------------------------------------------------
-  traitChoices() { const a = Object.keys(TRAITS).filter(t => !this.has(t)).sort(() => Math.random() - .5); return a.slice(0, 3); }
-  trained(score) { // 0..1 from the knobs
-    const s = this.s, win = score >= .3;
-    if (win) { s.brain++; s.xp = 0; s.hype = clamp(s.hype + 8 + score * 14, 0, 100); if (score < .5) s.scars = (s.scars || 0) + 1; }
-    else { s.xp *= .55; s.hype = clamp(s.hype - 6, 0, 100); }
-    this.on('trained', win, score); this.solve(); return win;
+  traitChoices(n = 3) { const a = Object.keys(TRAITS).filter(t => !this.has(t)).sort(() => Math.random() - .5); return a.slice(0, n); }
+  // chances in percent: flop, worked, great, breakthrough. Tape hurts, bad luck runs out.
+  odds(plan) {
+    const s = this.s, b = { safe: [9, 71, 17, 3], usual: [22, 44, 26, 8], send: [40, 14, 26, 20] }[plan], flop = s.brain === 1 ? 0 : Math.min(60, b[0] * (1 + this.jank / 90)) * Math.pow(.5, s.flops || 0) * (s.brain === 11 ? .5 : 1), k = (100 - flop) / (100 - b[0]);
+    return [flop, b[1] * k, b[2] * k, b[3] * k];
+  }
+  keeps(plan) { return { safe: .85, usual: .65, send: .4 }[plan] ?? .65; }
+  roll(plan) { const o = this.odds(plan); let r = Math.random() * 100; for (let i = 0; i < 3; i++) if ((r -= o[i]) < 0) return i; return 3; }
+  trained(out, plan) {
+    const s = this.s; (s.runs ||= []).push(out);
+    if (out) { s.flops = 0; s.brain++; s.xp = out === 3 && s.brain < 12 ? this.xpNeed * .4 : 0; s.hype = clamp(s.hype + [0, 9, 18, 34][out], 0, 100); }
+    else { s.flops = (s.flops || 0) + 1; s.xp *= this.keeps(plan); s.hype = clamp(s.hype - 6, 0, 100); if (plan === 'send') s.scars = (s.scars || 0) + 1; }
+    this.on('trained', out); this.solve(); return out > 0;
   }
   addTrait(t) { this.s.traits.push(t); this.s[TRAITS[t].tone]++; this.solve(); }
   // ---- people ------------------------------------------------------------------------------------

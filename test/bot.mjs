@@ -21,7 +21,7 @@ for (let run = 0; run < runs; run++) {
     sim.tick(dt); wait -= dt; if (wait > 0) continue; wait = 3.5 - skill * 2;
     for (const i of sim.incidents) if (!sim.workers.raccoon.queue.length) sim.handle(i.id, Math.random() < .4);
     if (s.offers.length && s.gigs.length < sim.slots) { sim.accept([...s.offers].sort((a, b) => b.pay / b.work * b.odds - a.pay / a.work * a.odds)[0].id); continue; }
-    if (sim.ready) { sim.trained(Math.min(1, Math.random() * .5 + skill * .5 + .1)); const c = sim.traitChoices(); if (c[0]) sim.addTrait(c[0]); wait = 40; for (let i = 0; i < 100; i++) sim.tick(.25); continue; }
+    if (sim.ready) { { const p = ['safe', 'usual', 'send'][Math.random() * 3 | 0], o = sim.roll(p); sim.trained(o, p); n['run' + o] = (n['run' + o] || 0) + 1; } const c = sim.traitChoices(); if (c[0]) sim.addTrait(c[0]); wait = 40; for (let i = 0; i < 100; i++) sim.tick(.25); continue; }
     const np = sim.nextPlace; if (np) { if (s.cash + s.items.reduce((a, i) => a + i.paid * .8, 0) * 0 >= PLACES[np].cost) { sim.moveOut(); } continue; }
     const loose = s.items.find(i => i.state === 'ok' && sim.needsFeed(i) && i.feed == null && !sim.incidents.some(n => n.uid === i.uid));
     if (loose) { const f = sim.bestFeed(loose.uid); if (f != null) { sim.plug(loose.uid, f); continue; }
