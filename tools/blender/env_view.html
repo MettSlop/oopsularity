@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;overflow:hidden}</style><canvas id=c></canvas>
+<script type=importmap>{"imports":{"three":"/lib/three.module.js"}}</script><script type=module>
+import * as T from 'three'; import {GLTFLoader} from '/lib/addons/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search),id=q.get('id'),az=+(q.get('az')||45)*Math.PI/180,el=+(q.get('el')||42)*Math.PI/180;
+const j=await (await fetch(`/assets/env/${id}.json`)).json(),g=await new GLTFLoader().loadAsync(`/assets/env/${id}.glb`);
+const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);
+const s=new T.Scene();s.background=new T.Color(j.sky);s.add(g.scene);
+if(q.get('m')){s.add(new T.HemisphereLight(j.fill,'#332',1.2));const k=new T.DirectionalLight(j.key,2.4);k.position.set(4,8,3);s.add(k);
+for(let i=0;i<9;i++){const b=new T.Mesh(new T.BoxGeometry(.8,.5+i%3*.3,.8),new T.MeshStandardMaterial({color:['#9fe0c4','#f6e7c8','#f0b13c','#e4572e'][i%4],roughness:.6}));b.position.set((i%3)*2-2,b.geometry.parameters.height/2,(i/3|0)*2-2);s.add(b)}}
+const cam=new T.PerspectiveCamera(35,innerWidth/innerHeight,.1,200),L=j.look,d=+(q.get('d')||j.dist);cam.position.set(L[0]+d*Math.cos(el)*Math.sin(az),L[1]+d*Math.sin(el),L[2]+d*Math.cos(el)*Math.cos(az));
+if(q.get('l')){const l=q.get('l').split(',').map(Number);cam.position.add(new T.Vector3(l[0]-L[0],l[1]-L[1],l[2]-L[2]));cam.lookAt(...l)}else cam.lookAt(...L);
+r.render(s,cam);const n=[];g.scene.traverse(o=>n.push(o.name));window.done=n.join(' ')+' tris '+r.info.render.triangles+' calls '+r.info.render.calls;
+</script>

@@ -1,0 +1,117 @@
+{
+ "m_alley": {
+  "file": "m_alley.mp3",
+  "loop": true,
+  "gain": 0.8,
+  "bpm": 112.9776,
+  "lufs": -18.0,
+  "loopStart": 0.5,
+  "loopEnd": 59.980816
+ },
+ "m_laundry": {
+  "file": "m_laundry.mp3",
+  "loop": true,
+  "gain": 0.8,
+  "bpm": 98.0,
+  "lufs": -18.0,
+  "loopStart": 0.5,
+  "loopEnd": 59.27551
+ },
+ "m_pool": {
+  "file": "m_pool.mp3",
+  "loop": true,
+  "gain": 0.8,
+  "bpm": 75.9926,
+  "lufs": -18.0,
+  "loopStart": 0.5,
+  "loopEnd": 63.664082
+ },
+ "m_lab": {
+  "file": "m_lab.mp3",
+  "loop": true,
+  "gain": 0.8,
+  "bpm": 115.9829,
+  "lufs": -18.0,
+  "loopStart": 0.5,
+  "loopEnd": 58.439592
+ },
+ "m_moon": {
+  "file": "m_moon.mp3",
+  "loop": true,
+  "gain": 0.8,
+  "bpm": 66.0081,
+  "lufs": -18.0,
+  "loopStart": 0.5,
+  "loopEnd": 58.674694
+ },
+ "m_training": {
+  "file": "m_training.mp3",
+  "loop": true,
+  "gain": 1.0,
+  "bpm": 153.605,
+  "lufs": -18.0,
+  "cues": {
+   "peak": 23.94,
+   "end": 25.5,
+   "second_half": 25.5
+  },
+  "loopStart": 0.5,
+  "loopEnd": 50.498367
+ },
+ "m_singularity": {
+  "file": "m_singularity.mp3",
+  "loop": false,
+  "gain": 1.0,
+  "bpm": 120.0109,
+  "lufs": -17.0,
+  "cues": {
+   "implosion": 17.37,
+   "piano": 22.04,
+   "strings": 28.12,
+   "bridge": 42.99,
+   "awe": 65.87,
+   "last_ding": 85.84
+  },
+  "duration": 87.559478
+ },
+ "amb_alley": {
+  "file": "amb_alley.mp3",
+  "loop": true,
+  "gain": 1.0,
+  "lufs": -33,
+  "loopStart": 0.5,
+  "loopEnd": 20.509796
+ },
+ "amb_laundry": {
+  "file": "amb_laundry.mp3",
+  "loop": true,
+  "gain": 1.0,
+  "lufs": -34,
+  "loopStart": 0.5,
+  "loopEnd": 20.509796
+ },
+ "amb_pool": {
+  "file": "amb_pool.mp3",
+  "loop": true,
+  "gain": 1.0,
+  "lufs": -34,
+  "loopStart": 0.5,
+  "loopEnd": 20.509796
+ },
+ "amb_lab": {
+  "file": "amb_lab.mp3",
+  "loop": true,
+  "gain": 1.0,
+  "lufs": -35,
+  "loopStart": 0.5,
+  "loopEnd": 20.509796
+ },
+ "amb_moon": {
+  "file": "amb_moon.mp3",
+  "loop": true,
+  "gain": 1.0,
+  "lufs": -36,
+  "loopStart": 0.5,
+  "loopEnd": 20.509796
+ }
+}

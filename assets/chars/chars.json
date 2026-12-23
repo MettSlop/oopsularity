@@ -1,0 +1,271 @@
+{
+ "raccoon": {
+  "height": 0.997,
+  "tris": {
+   "body": 6989,
+   "outfit_hoodie": 2150,
+   "outfit_blazer": 2768,
+   "outfit_labcoat": 2440,
+   "outfit_space": 5074,
+   "prop_tape": 580,
+   "prop_wrench": 588
+  },
+  "bytes": 861576,
+  "clips": {
+   "idle": {
+    "dur": 3.2,
+    "loop": true
+   },
+   "walk": {
+    "dur": 0.52,
+    "loop": true
+   },
+   "work": {
+    "dur": 1.0,
+    "loop": true
+   },
+   "talk": {
+    "dur": 1.9,
+    "loop": true
+   },
+   "panic": {
+    "dur": 0.72,
+    "loop": true
+   },
+   "cheer": {
+    "dur": 0.8,
+    "loop": true
+   },
+   "carry": {
+    "dur": 0.582,
+    "loop": true
+   },
+   "run": {
+    "dur": 0.36,
+    "loop": true
+   },
+   "tape": {
+    "dur": 0.9,
+    "loop": true
+   },
+   "fix": {
+    "dur": 1.5,
+    "loop": true
+   },
+   "think": {
+    "dur": 2.6,
+    "loop": true
+   },
+   "sleep": {
+    "dur": 3.0,
+    "loop": true
+   }
+  },
+  "walkSpeed": 0.83,
+  "runSpeed": 2.38,
+  "carrySpeed": 0.74
+ },
+ "pigeon": {
+  "height": 0.613,
+  "tris": {
+   "body": 6788
+  },
+  "bytes": 316572,
+  "clips": {
+   "idle": {
+    "dur": 3.4,
+    "loop": true
+   },
+   "walk": {
+    "dur": 0.4,
+    "loop": true
+   },
+   "work": {
+    "dur": 1.0,
+    "loop": true
+   },
+   "talk": {
+    "dur": 1.9,
+    "loop": true
+   },
+   "panic": {
+    "dur": 0.72,
+    "loop": true
+   },
+   "cheer": {
+    "dur": 0.8,
+    "loop": true
+   },
+   "carry": {
+    "dur": 0.448,
+    "loop": true
+   }
+  },
+  "walkSpeed": 0.56,
+  "carrySpeed": 0.5
+ },
+ "goose": {
+  "height": 0.94,
+  "tris": {
+   "body": 6598
+  },
+  "bytes": 333684,
+  "clips": {
+   "idle": {
+    "dur": 3.11,
+    "loop": true
+   },
+   "walk": {
+    "dur": 0.5,
+    "loop": true
+   },
+   "work": {
+    "dur": 1.3,
+    "loop": true
+   },
+   "talk": {
+    "dur": 1.9,
+    "loop": true
+   },
+   "panic": {
+    "dur": 0.72,
+    "loop": true
+   },
+   "cheer": {
+    "dur": 0.8,
+    "loop": true
+   },
+   "carry": {
+    "dur": 0.56,
+    "loop": true
+   },
+   "honk": {
+    "dur": 0.95,
+    "loop": false
+   }
+  },
+  "walkSpeed": 0.66,
+  "carrySpeed": 0.58
+ },
+ "shark": {
+  "height": 1.649,
+  "tris": {
+   "body": 8135
+  },
+  "bytes": 365680,
+  "clips": {
+   "idle": {
+    "dur": 3.422,
+    "loop": true
+   },
+   "walk": {
+    "dur": 0.86,
+    "loop": true
+   },
+   "work": {
+    "dur": 1.0,
+    "loop": true
+   },
+   "talk": {
+    "dur": 2.3,
+    "loop": true
+   },
+   "panic": {
+    "dur": 0.9,
+    "loop": true
+   },
+   "cheer": {
+    "dur": 1.05,
+    "loop": true
+   },
+   "carry": {
+    "dur": 0.963,
+    "loop": true
+   }
+  },
+  "walkSpeed": 1.04,
+  "carrySpeed": 0.93
+ },
+ "capybara": {
+  "height": 1.006,
+  "tris": {
+   "body": 5975
+  },
+  "bytes": 256520,
+  "clips": {
+   "idle": {
+    "dur": 4.4,
+    "loop": true
+   },
+   "walk": {
+    "dur": 0.84,
+    "loop": true
+   },
+   "work": {
+    "dur": 1.8,
+    "loop": true
+   },
+   "talk": {
+    "dur": 2.6,
+    "loop": true
+   },
+   "panic": {
+    "dur": 4.0,
+    "loop": true
+   },
+   "cheer": {
+    "dur": 2.2,
+    "loop": true
+   },
+   "carry": {
+    "dur": 0.941,
+    "loop": true
+   }
+  },
+  "walkSpeed": 0.49,
+  "carrySpeed": 0.44
+ },
+ "possum": {
+  "height": 0.905,
+  "tris": {
+   "body": 6974
+  },
+  "bytes": 365052,
+  "clips": {
+   "idle": {
+    "dur": 4.0,
+    "loop": true
+   },
+   "walk": {
+    "dur": 0.6,
+    "loop": true
+   },
+   "work": {
+    "dur": 1.0,
+    "loop": true
+   },
+   "talk": {
+    "dur": 1.9,
+    "loop": true
+   },
+   "panic": {
+    "dur": 0.9,
+    "loop": true
+   },
+   "cheer": {
+    "dur": 0.8,
+    "loop": true
+   },
+   "carry": {
+    "dur": 0.672,
+    "loop": true
+   },
+   "playdead": {
+    "dur": 2.6,
+    "loop": false
+   }
+  },
+  "walkSpeed": 0.6,
+  "carrySpeed": 0.54
+ }
+}
