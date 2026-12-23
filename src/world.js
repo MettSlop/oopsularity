@@ -53,7 +53,7 @@ export class World {
   }
   async glb(path) {
     return this.cache[path] ||= this.loader.loadAsync(path).then(g => {
-      g.scene.traverse(o => { if (o.isMesh) { const n = o.material.name || ''; if (n.startsWith('glow_')) { const c = o.material.color.clone(), e = o.material.emissive; o.material = new THREE.MeshBasicMaterial({ color: (e && e.r + e.g + e.b > .05 ? e.clone() : c), name: n }); o.material.color.multiplyScalar(1.25); }
+      g.scene.traverse(o => { if (o.isMesh) { const n = o.material.name || ''; if (n.startsWith('glow_')) { const c = o.material.color.clone(), e = o.material.emissive; o.material = new THREE.MeshBasicMaterial({ color: (e && e.r + e.g + e.b > .05 ? e.clone() : c), name: n }); o.material.color.multiplyScalar(path.includes('/env/') ? .9 : 1.25); }
         else if (!o.material.map && !o.isSkinnedMesh && path.includes('/items/')) { if (n === 'glass') { o.material.depthWrite = false; o.material.transparent = true; } o.material = this.mats[n] ||= o.material; } } });
       return g;
     });

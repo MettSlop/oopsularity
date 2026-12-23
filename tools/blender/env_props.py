@@ -163,4 +163,9 @@ def wall(E, w, h, t, face, side='concrete', holes=(), dens=1, cell=None, paint_s
 
 def slab(E, x0, z0, x1, z1, layers, y=0, lip=.0):
     """Diorama base: stacked layers [(thickness, mat, inset)]."""
-    for th, m, ins in layers: y -= th; E.box((x0+x1)/2, y, (z0+z1)/2, x1-x0-2*ins, th, z1-z0-2*ins, m, .03)
+    for th, m, ins in layers:
+        y -= th; a, b, c, d = x0+ins, x1-ins, z0+ins, z1-ins; E.box((a+b)/2, y, (c+d)/2, b-a, th, d-c, m, .03, dens=.6); p = E.prims[-1]
+        k = [i for i, n in enumerate(p['N']) if len(n) == 4 and min(v[1] for v in n) > .95 and np.ptp(p['V'][list(p['F'][i])][:, 0]) > 1 and np.ptp(p['V'][list(p['F'][i])][:, 2]) > 1]      # the lid is hidden: keep just a rim of it
+        for i in reversed(k): del p['F'][i], p['N'][i]
+        t = y+th; w = .5
+        for q in ((a+.03, d-w, b-.03, d-.03), (b-w, c+.03, b-.03, d-w), (a+.03, c+.03, a+w, d-w)): E.ground(*q, t, m, dens=.6)

@@ -339,6 +339,7 @@ class Env:
         return s.add(V, F, mat, angle=65, dens=dens or s.dens*.7)
     def prism(s, pts, d, mat, x=0, y=0, z=0, b=0, dens=None):
         """2D outline (ccw, xy) extruded towards +Z from z."""
+        if sum(a[0]*b[1]-b[0]*a[1] for a, b in zip(pts, pts[1:]+pts[:1])) < 0: pts = pts[::-1]
         n = len(pts); V = [(px+x, py+y, z) for px, py in pts]+[(px+x, py+y, z+d) for px, py in pts]
         F = [tuple(range(n))[::-1], tuple(range(n, 2*n))]+[(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)]
         return s.add(V, F, mat, angle=35, dens=dens)
@@ -458,12 +459,8 @@ class Env:
         me = ob.data; me.uv_layers.new(name='bake'); me.uv_layers.active = me.uv_layers['bake']; me.uv_layers['bake'].active_render = False
         bpy.context.view_layer.objects.active = ob
         for o in s.sc.objects: o.select_set(o == ob)
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0, area_weight=.2, scale_to_bounds=False); print('unwrapped %.0fs' % (time.time()-s.t0), flush=True); bpy.ops.object.mode_set(mode='OBJECT')
-        uvl = me.uv_layers['bake'].data; a = np.zeros(len(uvl)*2, np.float32); uvl.foreach_get('uv', a); a = a.reshape(-1, 2)
-        ld = np.repeat(np.array(dens), [len(p['F'][i]) for p, i in faces]); a *= ld[:, None]; uvl.foreach_set('uv', a.ravel().astype(np.float32))
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
-        bpy.ops.uv.pack_islands(rotate=True, rotate_method='ANY', scale=True, margin_method='FRACTION', margin=margin/res, shape_method='CONVEX'); bpy.ops.object.mode_set(mode='OBJECT')
-        uvl = me.uv_layers['bake'].data; a = np.zeros(len(uvl)*2, np.float32); uvl.foreach_get('uv', a); a = a.reshape(-1, 2)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(44), island_margin=0, area_weight=.2, scale_to_bounds=False); print('unwrapped %.0fs' % (time.time()-s.t0), flush=True); bpy.ops.object.mode_set(mode='OBJECT')
+        uvl = me.uv_layers['bake'].data; a = np.zeros(len(uvl)*2, np.float32); uvl.foreach_get('uv', a); a = pack(a.reshape(-1, 2).astype(float), me, faces, dens, margin/res); uvl.foreach_set('uv', a.ravel().astype(np.float32))
         k = 0; ta = 0; wa = 0
         for (p, i) in faces:
             n = len(p['F'][i]); q_ = a[k:k+n]; k += n; P = p['V'][list(p['F'][i])]
@@ -542,6 +539,72 @@ class Env:
         if a and a[0] == 'bake': s.bake(int(a[1]) if len(a) > 1 else 160, int(a[2]) if len(a) > 2 else 2048)
         else:
             for az in ([int(x) for x in a] or [45]): s.preview(os.path.join(TMP, '%s_pv%d.jpg' % (s.id, az)), az=az)
+
+def pack(uv, me, faces, dens, gap):
+    """Islands -> true world scale x density -> tightest rectangle -> skyline packing, biggest scale that fits."""
+    vi = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', vi); key = {}; par = list(range(len(faces)))
+    def find(x):
+        while par[x] != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    st = np.cumsum([0]+[len(p['F'][i]) for p, i in faces])
+    for f in range(len(faces)):
+        n = st[f+1]-st[f]
+        for k in range(n):        # faces belong together when they share an edge with equal uvs
+            l0, l1 = st[f]+k, st[f]+(k+1) % n; q = tuple(sorted(((vi[l0], *np.round(uv[l0], 5)), (vi[l1], *np.round(uv[l1], 5)))))
+            if q in key: par[find(f)] = find(key[q])
+            else: key[q] = f
+    isl = {}
+    for f in range(len(faces)): isl.setdefault(find(f), []).append(f)
+    out = np.zeros_like(uv); R_ = []
+    for fs in isl.values():
+        L = np.concatenate([np.arange(st[f], st[f+1]) for f in fs]); P = uv[L]; wa = ta = 0
+        for f in fs:
+            p, i = faces[f]; W = p['V'][list(p['F'][i])]; q = uv[st[f]:st[f+1]]
+            for j in range(1, len(q)-1): c = np.cross(W[j]-W[0], W[j+1]-W[0]); wa += np.linalg.norm(c); e, g = q[j]-q[0], q[j+1]-q[0]; ta += abs(e[0]*g[1]-e[1]*g[0])
+        P = (P-P.mean(0))*math.sqrt(wa/max(ta, 1e-14))*dens[fs[0]]; best = None
+        for d in range(0, 90, 3):
+            t = math.radians(d); c, s = math.cos(t), math.sin(t); Q = P@np.array([[c, -s], [s, c]]); w, h = np.ptp(Q, 0)
+            if best is None or w*h < best[0]*.999: best = (w*h, Q)
+        e = P[1]-P[0]; t = math.atan2(e[1], e[0]); c, s = math.cos(-t), math.sin(-t); Q = P@np.array([[c, s], [-s, c]])
+        if np.prod(np.ptp(Q, 0)) <= best[0]*1.001: best = (0, Q)
+        Q = best[1]-best[1].min(0); w, h = np.ptp(Q, 0)
+        if h > w: Q = np.stack([Q[:, 1], w-Q[:, 0]], 1); w, h = h, w
+        R_.append((w, h, L, Q))
+    R_.sort(key=lambda r: (-r[1], -r[0]))
+    def attempt(k):
+        sky = [[0, 0, 1.0]]; pos = []       # x, y, width
+        for w, h, _, _ in R_:
+            bw, bh = w*k+gap, h*k+gap; bst = None
+            for (rw, rh, rot) in ((bw, bh, 0), (bh, bw, 1)):
+                for i in range(len(sky)):
+                    x = sky[i][0]
+                    if x+rw > 1: break
+                    y = 0; j = i; rem = rw
+                    while rem > 1e-9: y = max(y, sky[j][1]); rem -= sky[j][2]; j += 1
+                    if y+rh <= 1 and (bst is None or (y+rh, x) < bst[:2]): bst = (y+rh, x, y, i, rw, rh, rot)
+            if bst is None: return None
+            _, x, y, i, rw, rh, rot = bst; pos.append((x, y, rot)); new = [x, y+rh, rw]; j = i; end = x+rw
+            while j < len(sky) and sky[j][0]+sky[j][2] <= end+1e-9: j += 1
+            tail = []
+            if j < len(sky) and sky[j][0] < end: tail = [[end, sky[j][1], sky[j][0]+sky[j][2]-end]]; j += 1
+            sky[i:j] = [new]+tail
+            q = max(0, i-1)
+            while q < len(sky)-1 and q <= i+1:
+                if abs(sky[q][1]-sky[q+1][1]) < 1e-9: sky[q][2] += sky[q+1][2]; del sky[q+1]
+                else: q += 1
+        return pos
+    hi = math.sqrt(1/sum(r[0]*r[1] for r in R_)); lo = hi*.4; pos = attempt(lo)
+    for _ in range(9):
+        m = (lo+hi)/2; r = attempt(m)
+        if r: lo, pos = m, r
+        else: hi = m
+    if '-v' in sys.argv: print([(round(w, 1), round(h, 1), faces[0][0]['mat'] and me.materials[me.polygons[int(np.searchsorted(st, L[0], 'right')-1)].material_index].name, len(L)) for w, h, L, Q in sorted(R_, key=lambda r: -r[0]*r[1])[:14]])
+    print('%d islands, %.0f px/m at density 1' % (len(R_), lo*2048), flush=True)
+    for (w, h, L, Q), (x, y, rot) in zip(R_, pos):
+        q = Q*lo
+        if rot: q = np.stack([h*lo-q[:, 1], q[:, 0]], 1)
+        out[L] = q+[x+gap/2, y+gap/2]
+    return out
 
 def denoise(C, A, N):
     """OIDN on the atlas through the compositor, guided by baked albedo and normals."""

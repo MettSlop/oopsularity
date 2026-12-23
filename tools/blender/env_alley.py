@@ -20,7 +20,7 @@ E.mat('floor', img=p.save(), grime=0, bumpk=.8, bdist=.02)
 with E.obj('floor'): E.ground(X0, Z0, X1, Z1, 0, 'floor', dens=1.15)
 T_ = .5; E.mat('earth', '#9a6c48', .9, var=.25, bump=.2, grime=0); E.mat('earth2', '#6b5568', .9, var=.25, bump=.2, grime=0)
 slab(E, X0-T_, Z0-T_, X1+.12, Z1+.12, [(.14, 'concrete', 0), (.34, 'earth', .05), (.4, 'earth2', .02), (.22, 'dteal', .16)], y=-.02)
-E.ground(X0, Z1, X1+.1, Z1+.1, 0, 'concrete'); E.ground(X1, Z0, X1+.1, Z1, 0, 'concrete')
+E.ground(X0, Z1-.03, X1+.1, Z1+.1, -.004, 'concrete'); E.ground(X1-.03, Z0, X1+.1, Z1-.03, -.004, 'concrete')
 with E.at(X1+.09, 0, 0, ry=90):   # things in the soil, right side
     for a, y, r in ((-2.6, -.36, .1), (-1.1, -.3, .07), (.7, -.4, .12), (2.4, -.33, .08)): E.ball(a, y, 0, r, 'concrete', 7, 5, sy=.7)
     E.tube([(-3.6, -.28, .0), (1.9, -.28, .0)], .055, 'copper')

@@ -12,14 +12,14 @@ p = Paint('laundry_floor', W, D, 125, '#dccdb6', .42)
 yy, xx = np.mgrid[0:p.H, 0:p.W]/p.ppm; chk = ((np.floor(xx-.5)+np.floor(yy-0.5+1)) % 2); p.tint(chk, '#8db8b4', .66)      # 1 m checker = the build grid
 p.tiles(.5, .5, .008, '#5b5a50', .55, cvar=.045, rvar=.12, bevel=.012, z=.6, x0=.5, y0=.5); p.var(.07, .8); p.var(.05, .05); p.tint(np.clip(p.noise(1.1)-.6, 0, 1)*1.6, '#8a7468', .4, rough=.7)
 p.tint(p.noise(.5)*np.clip(1-np.minimum(xx, yy)/1.5, 0, 1), '#5d5444', .55)
-for x, z, r in ((-1.0, -3.35, .55), (-.35, -2.85, .36), (3.3, 2.4, .5), (-4.3, 1.7, .33)): p.blob(fx(x), fz(z), r, '#8fb4a8', .55, .02, -1, ragged=.4, edge=14)
+for x, z, r in ((-2.05, -3.1, .5), (3.3, 2.4, .5), (-4.3, 1.7, .33)): p.blob(fx(x), fz(z), r, '#8fb4a8', .55, .02, -1, ragged=.4, edge=14)
 for x, z in ((1.0, 2.5), (-2.5, 3.5), (3.5, -1.5)): p.rect(fx(x), fz(z), .5, .5, '#7d6c58', .75, z=-1.2, rough=.95)              # tiles that left
 p.rect(fx(-4.2), fz(1.0), .5, .05, 'tape', .9, z=.3); p.rect(fx(3.45), fz(-1.35), .62, .06, 'tape', .95, z=.6)
 pawtrail(p, [(fx(3), fz(-4.2)), (fx(2.6), fz(-1.4)), (fx(.2), fz(-.4)), (fx(-1.2), fz(-2.6))], c='#5b6e66', k=.42, s=.085)
 E.mat('floor', img=p.save(), grime=0, bumpk=.5, bdist=.012)
 with E.obj('floor'): E.ground(X0, Z0, X1, Z1, 0, 'floor', dens=1.1)
 E.mat('screed', '#b7ad98', .9, var=.2, bump=.15, grime=0); E.mat('earth', '#8d6a50', .9, var=.25, bump=.2, grime=0)
-slab(E, X0-T_, Z0-T_, X1+.1, Z1+.1, [(.1, 'enamel2', 0), (.16, 'wood', .06), (.3, 'screed', .02), (.3, 'earth', .1)], y=-.02); E.ground(X0, Z1, X1+.1, Z1+.1, 0, 'enamel2'); E.ground(X1, Z0, X1+.1, Z1, 0, 'enamel2')
+slab(E, X0-T_, Z0-T_, X1+.1, Z1+.1, [(.1, 'enamel2', 0), (.16, 'wood', .06), (.3, 'screed', .02), (.3, 'earth', .1)], y=-.02); E.ground(X0, Z1-.03, X1+.1, Z1+.1, -.004, 'enamel2'); E.ground(X1-.03, Z0, X1+.1, Z1-.03, -.004, 'enamel2')
 with E.at(0, 0, Z1+.05):      # what falls under a laundromat
     for i, x in enumerate((-5.2, -3.9, -2.8, .3, 1.5, 2.9, 4.3)):
         with E.at(x, -.28, 0, rz=(i*67) % 90-45): sock(E, CL[i % 6], .8) if i % 2 else E.cyl(0, 0, 0, .09, .03, ('mustard', 'copper')[i % 4 // 2], 14, axis='z')
@@ -178,7 +178,14 @@ with E.at(-5.3, 0, 4.2, ry=70): crate(E, .6, .3, .45); [E.ball(-.15+.1*i, .26, .
 with E.at(.6, .03, 4.42, ry=70, rx=-90): sock(E, 'cT', .9)
 with E.at(4.78, 0, 4.35, ry=20): E.lathe([(0, 0), (.24, 0), (.32, .3), (.34, .3), (.34, .34), (.3, .34), (.28, .2), (0, .2)], 'cP', 14); [E.ball(.13*math.cos(i*1.6), .28, .13*math.sin(i*1.6), .13, CL[i], 8, 4, sy=.7) for i in range(4)]
 # indoor washing line across the corner
-P = [(X0+.03, 2.62, -3.2), (-4.6, 2.42, -4.4), (-3.5, 2.6, Z0+.03)]
+P = [(X0+.03, 2.75, -2.6), (-4.9, 2.55, -4.1), (-3.3, 2.75, Z0+.03)]; E.tube(P, .009, 'cream', 4, n=5); Q = catmull(P, 20)
+shirt = [(-.2, 0), (-.08, 0), (0, -.05), (.08, 0), (.2, 0), (.36, -.16), (.27, -.26), (.19, -.18), (.19, -.56), (-.19, -.56), (-.19, -.18), (-.27, -.26), (-.36, -.16)]
+for t, k, m in ((.2, 0, 'cT'), (.41, 1, 'cC'), (.6, 0, 'denim'), (.8, 1, 'cM')):
+    q = Q[int(t*(len(Q)-1))]
+    with E.at(*q, ry=48):
+        if k: cloth(E, .5, .62, m, .02, 1.5, (6, 4))
+        else: E.prism([(x*.95, y*.95) for x, y in shirt], .03, m, z=-.015)
+        for sx in (-.15, .15): E.box(sx, -.03, .01, .025, .07, .03, 'wood', .005)
 bulbs(E, (X0+.05, 2.95, 4.4), (X0+.05, 2.95, -.1), 8, .16, .035, 'glow_mustard')
 
 E.info.update(outlets=[[1.72, 1.62, Z0+.06], [X0+.06, .6, -2.9]], smoke=[[-1.45, .9, -4.5], [-5.45, 2.1, 3.45]])

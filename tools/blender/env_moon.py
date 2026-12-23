@@ -3,7 +3,7 @@ from env_props import *
 E = Env('moon', 14, 12, 11); palette(E, .1)
 X0, X1, Z0, Z1 = -10.0, 8.3, -9.2, 7.3; FX0, FX1, FZ0, FZ1 = -7.5, 7.5, -6.5, 6.5
 E.info.update(crumb=[0, 0], door=[2.6, -6.25], sky='#0d1b26', key='#fff0d2', fill='#6f8fb0', look=[-.8, .3, -.8], dist=36)
-m = E.mat; m('reg', '#b3a9ad', .95, var=.24, grime=0, bump=.35); m('rock', '#8a838f', .95, var=.2, grime=0, bump=.35); m('rock2', '#6e6677', .95, var=.2, grime=0, bump=.35); m('cheese', '#eeb243', .55, var=.08, grime=0, bump=.05); m('cheese2', '#c5802a', .7, var=.1, grime=0, bump=.05); m('foil', '#e0b24e', .3, .85, var=.12, grime=0, bump=.5); m('foils', '#cfd6d8', .25, .9, var=.1, grime=0, bump=.5)
+m = E.mat; m('reg', '#b3a9ad', .95, var=.34, grime=0, bump=.5); m('rock', '#8a838f', .95, var=.2, grime=0, bump=.35); m('rock2', '#6e6677', .95, var=.2, grime=0, bump=.35); m('cheese', '#eeb243', .55, var=.08, grime=0, bump=.05); m('cheese2', '#c5802a', .7, var=.1, grime=0, bump=.05); m('foil', '#e0b24e', .3, .85, var=.12, grime=0, bump=.5); m('foils', '#cfd6d8', .25, .9, var=.1, grime=0, bump=.5)
 CL = ['tomato', 'mustard', 'mint', 'pink', 'cream', 'teal']; W, D = FX1-FX0, FZ1-FZ0; fx, fz = lambda x: x-FX0, lambda z: z-FZ0
 nz_ = np.random.RandomState(4).rand(64, 64)
 def vn(x, z, s=1.0):
@@ -26,22 +26,23 @@ with E.obj('floor'): E.ground(FX0, FZ0, FX1, FZ1, 0, 'floor', dens=1.05)
 def ht(x, z):
     dx, dz = max(0, FX0-x), max(0, FZ0-z); d = math.hypot(dx, dz); h = 2.5*(1-math.exp(-(d/1.15)**1.8)) if d > 0 else 0
     for a_, b_, r_ in ((2.6, -8.35, 2.7), (5.3, -7.95, 1.7)): h *= min(1, max(.04, (math.hypot(x-a_, z-b_)-r_*.72)/(r_*.5)))      # room for the base
-    for a_, b_, r_ in ((-8.9, 3.4, .6), (-8.6, -.9, .55), (-4.2, -8.2, .6), (-.7, -7.9, .6), (-9.2, -6.6, .6), (-8.8, 5.4, .45)): q_ = math.hypot(x-a_, z-b_)/r_; h += (-.42*(1-q_*q_) if q_ < 1 else 0)+.16*math.exp(-((q_-1.15)/.25)**2)
-    fr = max(0, x-FX1, z-FZ1); n = vn(x, z, 1.1)*.6+vn(x, z, .45)*.25; k = min(1, d/.7); fade = min(1, max(0, (FZ1+.3-z)/2.2))*min(1, max(0, (FX1+.3-x)/2.2))*1.0
+    for a_, b_, r_ in ((-8.9, 3.4, .6), (-8.6, -.9, .55), (-4.2, -8.2, .6), (-.7, -7.9, .6), (-9.2, -6.6, .6), (-8.8, 5.4, .45), (-8.2, 1.9, .4), (-8.3, -3.9, .42), (-9.3, 1.6, .5), (-2.4, -8.6, .45), (-5.2, -7.3, .4), (-1.9, -7.3, .35), (-7.9, -7.6, .5)): q_ = math.hypot(x-a_, z-b_)/r_; h += (-.55*(1-q_*q_) if q_ < 1 else 0)+.2*math.exp(-((q_-1.15)/.25)**2)
+    fr = max(0, x-FX1, z-FZ1); n = vn(x, z, 1.1)*.7+vn(x, z, .5)*.42; k = min(1, d/.7); fade = min(1, max(0, (FZ1+.3-z)/2.2))*min(1, max(0, (FX1+.3-x)/2.2))*1.0
     return h*(.35+.65*fade)*(.72+.55*vn(x+9, z, 2.3))+n*k*.75-min(1, fr*1.5)*(.05+.18*vn(x, z, .8))
-xs = sorted({*np.linspace(X0, FX0, 8), *np.linspace(FX0, FX1, 31), *np.linspace(FX1, X1, 3)}); zs = sorted({*np.linspace(Z0, FZ0, 8), *np.linspace(FZ0, FZ1, 27), *np.linspace(FZ1, Z1, 3)})
+xs = sorted({*np.linspace(X0, FX0, 12), *np.linspace(FX0, FX1, 48), *np.linspace(FX1, X1, 3)}); zs = sorted({*np.linspace(Z0, FZ0, 12), *np.linspace(FZ0, FZ1, 42), *np.linspace(FZ1, Z1, 3)})
 V = []; F = []; ix = {}
 def vert(i, j):
     if (i, j) not in ix:
         x, z = xs[i], zs[j]; y = ht(x, z); on = (abs(x-FX0) < 1e-6 or abs(x-FX1) < 1e-6 or abs(z-FZ0) < 1e-6 or abs(z-FZ1) < 1e-6) and FX0-1e-6 <= x <= FX1+1e-6 and FZ0-1e-6 <= z <= FZ1+1e-6
-        jx = 0 if on else (vn(x*3, z*3, .7)-.5)*.3; ix[i, j] = len(V); V.append((x+jx, 0 if on else y, z+jx))
+        jx = 0 if on else (vn(x*3, z*3, .7)-.5)*.22; ix[i, j] = len(V); V.append((x+jx, 0 if on else y, z+jx))
     return ix[i, j]
 for j in range(len(zs)-1):
     for i in range(len(xs)-1):
         cx, cz = (xs[i]+xs[i+1])/2, (zs[j]+zs[j+1])/2
         if FX0 < cx < FX1 and FZ0 < cz < FZ1: continue
         F.append((vert(i, j+1), vert(i+1, j+1), vert(i+1, j), vert(i, j)))
-E.add(V, F, 'reg', angle=75)
+E.add(V, F, 'reg', angle=52)
+E.keep = True; [E.ground(*q, -.006, 'reg', dens=.4) for q in ((FX0-.05, FZ0-.05, FX1+.05, FZ0+.05), (FX0-.05, FZ1-.05, FX1+.05, FZ1+.05), (FX0-.05, FZ0, FX0+.05, FZ1), (FX1-.05, FZ0, FX1+.05, FZ1))]; E.keep = False      # hides the seam
 # ---- underside: thin crust, then what everybody suspected
 per = [(i, len(zs)-1) for i in range(len(xs))]+[(len(xs)-1, j) for j in range(len(zs)-2, -1, -1)]+[(i, 0) for i in range(len(xs)-2, -1, -1)]+[(0, j) for j in range(1, len(zs)-1)]
 top = [np.array(V[vert(*q)]) for q in per]; N = len(top); C = np.array([(X0+X1)/2, 0, (Z0+Z1)/2])
@@ -58,7 +59,7 @@ for i in range(34):
         with E.at(xx_-.02, y, z, ry=90): E.ball(0, 0, 0, r, 'cheese2', 11, 7, sz=.22)
 with E.at(2.2, -.78, 7.28, rz=8): E.box(0, 0, 0, .5, .03, .12, 'wood', .01); E.box(-.0, .03, .05, .1, .08, .06, 'steel', .01)                                # mousetrap
 def boulder(x, z, r, mt='rock', y=None, sd=0): E.ball(x, (ht(x, z) if y is None else y)+r*.25, z, r, mt, 9, 6, sy=.75, wob=lambda a, h: 1+.16*math.sin(2*a+sd)+.12*math.sin(3*a+h*5/r*.3+sd*2))
-for i, (x, z, r) in enumerate(((-9.0, 5.9, .55), (-8.3, 6.6, .34), (-9.3, -2.2, .5), (-8.6, .7, .3), (-5.6, -8.6, .6), (-.2, -8.7, .5), (7.4, -8.4, .6), (7.9, -7.3, .36), (-7.95, -4.4, .25), (7.95, 6.4, .3), (7.6, 6.95, .18), (-6.4, 6.95, .25), (5.8, -7.0, .28), (-.9, -7.1, .22))): boulder(x, z, r, ('rock', 'reg', 'rock2')[i % 3], sd=i)
+for i, (x, z, r) in enumerate(((-9.0, 5.9, .55), (-8.3, 6.6, .34), (-9.3, -2.2, .5), (-8.6, .7, .3), (-5.6, -8.6, .6), (-.2, -8.7, .5), (7.4, -8.4, .6), (7.9, -7.3, .36), (-7.95, -4.4, .25), (7.95, 6.4, .3), (7.6, 6.95, .18), (-9.0, .2, .3), (-7.95, -.45, .16), (-4.9, -7.2, .2), (-7.3, -8.7, .4), (-3.0, -6.95, .15), (-9.5, 3.2, .35), (-6.4, 6.95, .25), (5.8, -7.0, .28), (-.9, -7.1, .22))): boulder(x, z, r, ('rock', 'reg', 'rock2')[i % 3], sd=i)
 
 # ---- the base: a dome of whatever was in the cupboard
 import itertools

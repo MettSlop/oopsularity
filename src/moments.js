@@ -66,7 +66,7 @@ export async function pitch(sim) {
 }
 export async function ending(sim, world, again) {
   const s = sim.s, kind = s.tapes > 70 ? 'tape' : s.hype > 88 && s.pitches > 6 ? 'hype' : s.nice >= s.odd ? 'nice' : 'odd', E = ENDINGS[kind]; snd.music('m_singularity'); snd.ambience(null); snd.play('singularity_hit');
-  world.finale = 1; world.want.dist = 9; const p = sim.crumbPos; world.focus(p); await wait(7);
+  world.finale = 1; const p = sim.crumbPos; world.focus(p); world.want.dist = innerWidth < innerHeight ? 21 : 16; world.view.y = 1.7; await wait(7);
   const f = document.createElement('div'); f.className = 'fade'; top().append(f); f.style.background = '#f6e7c8'; f.style.color = '#241f29'; f.style.transitionDuration = '2.5s'; await wait(.1); f.classList.add('on'); await wait(3);
   for (const t of E.text) { f.innerHTML = `<h1 class="d" style="font-size:30px;max-width:560px">${t}</h1>`; await wait(4.6); }
   const m = s.t / 60 | 0; const keep = s.traits;

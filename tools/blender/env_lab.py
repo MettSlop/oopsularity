@@ -25,7 +25,7 @@ E.mat('floor', img=p.save(), grime=0, bumpk=.25, bdist=.008)
 with E.obj('floor'): E.ground(X0, Z0, X1, Z1, 0, 'floor', dens=1.1)
 E.mat('foil', '#d8b04c', .4, .6, var=.1, grime=0); E.mat('earth', '#86654e', .9, var=.25, bump=.2, grime=0)
 slab(E, X0-T_, Z0-T_, X1+.1, Z1+.1, [(.14, 'panel', 0), (.1, 'brass', .05), (.34, 'earth', .03), (.34, 'brickc', .08)], y=-.02)
-E.ground(X0, Z1, X1+.1, Z1+.1, 0, 'panel'); E.ground(X1, Z0, X1+.1, Z1, 0, 'panel')
+E.ground(X0, Z1-.03, X1+.1, Z1+.1, -.004, 'panel'); E.ground(X1-.03, Z0, X1+.1, Z1-.03, -.004, 'panel')
 with E.at(0, 0, Z1+.07):      # foundations: invoices, coins and the old alley
     for i in range(9):
         with E.at(-7.6+i*1.75, -.46, 0, rz=(i*53) % 60-30): E.box(0, 0, 0, .26, .17, .03, 'paper', .004) if i % 2 else E.cyl(0, 0, 0, .09, .03, 'mustard', 14, axis='z')
@@ -51,8 +51,8 @@ with E.at(0, 0, Z0):
                 y = .2+r*.21
                 if i == 3 and r in (3, 4): continue
                 E.box(0, y, .485, .74, .17, .03, ('dsteel', 'ink', 'plum')[(r+i) % 3], .012)
-                for k in range(3): E.box(-.29+k*.085, y+.06, .503, .045, .035, .012, ('glow_mint', 'glow_mustard', 'glow_mint', 'glow_tomato', 'glow_mint')[(r*2+k*3+i) % 5], .003)
-                E.box(.17, y+.035, .503, .3, .02, .006, 'dark', .001); E.box(.17, y+.09, .503, .3, .02, .006, 'dark', .001)
+                for k in range(3): E.quad(-.29+k*.085, y+.078, .504, .048, .038, ('glow_mint', 'glow_mustard', 'glow_mint', 'glow_tomato', 'glow_mint')[(r*2+k*3+i) % 5])
+                E.quad(.17, y+.045, .503, .3, .02, 'dark'); E.quad(.17, y+.1, .503, .3, .02, 'dark')
             if i == 3:  # an actual toaster
                 with E.at(0, .86, .52): E.box(0, 0, 0, .5, .3, .24, 'chrome', .06); [E.box(-.02, .28, z, .3, .13, .035, 'ptape', .015) for z in (-.05, .06)]; E.box(.27, .16, 0, .05, .04, .07, 'ink', .01)
             if i in (1, 5): 

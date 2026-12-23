@@ -14,7 +14,7 @@ p.tiles(.25, .25, .012, '#6fa39c', .55, cvar=.055, rvar=.12, bevel=.014, z=.5, a
 p.tiles(1, 1, .02, '#4f8b87', .6, cvar=.035, bevel=.02, z=.4, x0=fx(0) % 1, y0=fz(0) % 1); p.var(.07, 1.1)
 for x in (-4, 0, 4): p.rect(fx(x)-.15, fz(-4.3), .3, 8.6, '#2c6f76', .72, wear=.1); [p.rect(fx(x)-.5, fz(z)-.15, 1.0, .3, '#2c6f76', .72, wear=.1) for z in (-4.3, 4.3)]
 p.text('DEEP', fx(-2), fz(3.4), .95, '#2c6f76', 'black', k=.6, wear=.2); p.text('(it was)', fx(-2), fz(4.12), .34, '#2c6f76', 'hand', k=.65, wear=.12)
-st = np.clip((p.noise(2.2)-.52)*3, 0, 1); p.tint(st, '#b29a72', .42, rough=.6); p.tint(np.clip(p.noise(.8)-.66, 0, 1)*2, '#6b7a5e', .5, rough=.75)
+st = np.clip((p.noise(2.2)-.52)*3, 0, 1); p.tint(st, '#b8a684', .3, rough=.6); p.tint(np.clip(p.noise(.8)-.66, 0, 1)*2, '#6b7a5e', .34, rough=.75)
 for x, z, r in ((2.0, 1.4, .95), (3.1, 2.1, .6), (-5.4, 2.6, .55), (-2.6, -2.7, .7), (5.6, -3.4, .5)): p.blob(fx(x), fz(z), r, '#5fb0ad', .6, .02, -1, ragged=.4, edge=10)
 rn = random.Random(3)
 for i in range(60):       # autumn blew in
@@ -26,7 +26,7 @@ pawtrail(p, [(fx(5.9), fz(-5)), (fx(4.5), fz(-3.4)), (fx(1.5), fz(-2.2)), (fx(-3
 E.mat('floor', img=p.save(), grime=0, bumpk=.5, bdist=.012)
 with E.obj('floor'): E.ground(PX, PZ, X1, Z1, 0, 'floor', dens=1.1)
 E.mat('screed', '#a9a698', .9, var=.2, bump=.15, grime=0); E.mat('earth', '#86654e', .9, var=.25, bump=.2, grime=0); E.mat('tilew', '#d9ebe0', .35, var=.06, grime=.1)
-slab(E, X0-T_, Z0-T_, X1+.1, Z1+.1, [(.12, 'tilew', 0), (.26, 'screed', .05), (.4, 'earth', .02), (.24, 'dteal', .18)], y=-.02); E.ground(PX, Z1, X1+.1, Z1+.1, 0, 'tilew'); E.ground(X1, PZ, X1+.1, Z1, 0, 'tilew')
+slab(E, X0-T_, Z0-T_, X1+.1, Z1+.1, [(.12, 'tilew', 0), (.26, 'screed', .05), (.4, 'earth', .02), (.24, 'dteal', .18)], y=-.02); E.ground(PX, Z1-.03, X1+.1, Z1+.1, -.004, 'tilew'); E.ground(X1-.03, PZ, X1+.1, Z1-.03, -.004, 'tilew')
 with E.at(0, 0, Z1+.06):     # plumbing, and what the filter ate
     E.tube([(-9.3, -.55, 0), (-2, -.55, 0), (-2, -.3, 0), (6.8, -.3, 0)], .08, 'steel'); 
     with E.at(-5.2, -.3, .02, rz=20): E.tube([(.09*math.cos(a)-.1, .09*math.sin(a), 0) for a in np.linspace(0, 6.28, 11)[:-1]], .02, 'tomato', 5, closed=True); E.tube([(.09*math.cos(a)+.12, .09*math.sin(a), 0) for a in np.linspace(0, 6.28, 11)[:-1]], .02, 'tomato', 5, closed=True)
@@ -93,7 +93,7 @@ def chair(h=1.5):
 with E.at(-5.7, DK, -7.0, ry=20): chair(1.25)
 with E.at(-5.45, DK+1.33, -7.0, ry=-40): E.ball(0, .12, 0, .13, 'vinylN', 9, 6)                              # lifeguard on duty
 E.tube([(-5.95, DK+1.4, -6.72), (-5.9, DK+1.0, -6.7)], .02, 'tomato', 5)
-with E.at(-3.1, DK, -7.25, ry=-155): duck(1.35)
+with E.at(-3.1, DK, -7.25, ry=128): duck(1.35)
 # springboard: technically still legal
 with E.at(-1.0, DK, -6.7): E.box(0, 0, -.35, .7, .42, .5, 'teal', .04); E.box(0, .42, .2, .56, .06, 2.0, 'cream', .02); E.box(0, .485, .75, .5, .012, .8, 'tomato', .003); [E.tube([(sx*.33, .0, -.55), (sx*.33, .95, -.55), (sx*.33, .95, .1), (sx*.33, .4, .15)], .022, 'chrome', 6) for sx in (-1, 1)]
 poster(E, 'long', .46, .2, lambda p: p.text('LONG WAY', .23, .1, .075, 'ink', wob=2), base='mustard', ppm=360)
@@ -170,7 +170,7 @@ with E.at(-7.6, DK+.39, 1.25): cup(E, 'tomato', .05, .13, 'glow_mustard')
 with E.at(-8.55, DK, 2.35, ry=90): 
     E.box(0, 0, 0, 1.3, 1.9, .6, 'steel', .03); [(E.box(-.42+k*.42, .08, .3, .39, 1.74, .025, ('mint', 'mint', 'mustard')[k], .012), E.box(-.42+k*.42, 1.5, .315, .22, .03, .01, 'dark', .002), E.box(-.3+k*.42, .9, .32, .03, .12, .02, 'steel', .005)) for k in range(3)]
     E.quad(.42, 1.2, .32, .3, .09, 'tape')
-with E.at(-8.55, DK+1.9, 2.35): duck(.55)
+with E.at(-8.55, DK+1.9, 2.35, ry=140): duck(.55)
 with E.at(-8.45, DK, 4.2, ry=90): 
     E.box(0, 0, 0, 1.6, .95, .6, 'teal', .03); E.box(0, .95, .03, 1.75, .07, .75, 'cream', .02); poster(E, 'fries', 1.2, .5, lambda p: (p.text('FRIES', .6, .17, .25, 'tomato', wob=3), p.text('(wet) (dry)', .6, .39, .13, 'ink', 'hand')), base='mustard', ppm=230); E.quad(0, .5, .305, 1.25, .52, 'fries', dens=1.6)
     with E.at(-.5, 1.02, .05): E.box(0, 0, 0, .4, .34, .4, 'cream', .03); E.box(0, .06, .2, .28, .18, .012, 'glow_mustard', .004)
