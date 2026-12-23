@@ -15,12 +15,12 @@ p.var(.12, 1.6); p.var(.08, .12); p.z += p.noise(.5)*1.6+p.noise(.06, 3)*.6; p.t
 yy, xx = np.mgrid[0:p.H, 0:p.W]/p.ppm; rn = random.Random(5)
 for i in range(46):
     x, y = rn.uniform(0, W), rn.uniform(0, D); r = rn.choice([.1, .14, .2, .3, .55]); d = np.hypot(xx-x, yy-y)/r; p.z += np.where(d < 1, (d**2-1)*3.2*min(1, r*3), 0)+np.exp(-((d-1.08)/.16)**2)*1.7*min(1, r*3); p.tint(np.clip(1.15-d, 0, 1)*3, '#7d7687', .3); p.tint(np.exp(-((d-1.1)/.18)**2), '#d5cdc8', .3)
-gx, gz = np.abs((xx-fx(0)+.5) % 1-.5), np.abs((yy-fz(0)+.5) % 1-.5); ln = np.clip(1-np.minimum(gx, gz)/.022, 0, 1)*np.clip((p.noise(.4)-.22)*4, 0, 1); p.tint(ln, '#5f586a', .62); p.z -= ln*1.2     # plots, drawn with a stick
+gx, gz = np.abs((xx-fx(0)+.5) % 1-.5), np.abs((yy-fz(0)+.5) % 1-.5); ed_ = np.minimum(np.minimum(xx, W-xx), np.minimum(yy, D-yy)); ln = np.clip(ed_*3-.6, 0, 1)*np.clip(1-np.minimum(gx, gz)/.022, 0, 1)*np.clip((p.noise(.4)-.22)*4, 0, 1); p.tint(ln, '#5f586a', .62); p.z -= ln*1.2     # plots, drawn with a stick
 for a, b, c, d_ in ((5.8, -5.6, 1.5, 6.4), (6.15, -5.5, 1.85, 6.45)):       # trolley tracks
     P = catmull([(fx(a), fz(b), 0), (fx(5.0), fz(-1), 0), (fx(2.6)+(a-5.8), fz(2.5), 0), (fx(c), fz(d_), 0)], 10); [p.line([tuple(P[i][:2]), tuple(P[i+1][:2])], .07, '#6d6577', .55, z=-1) for i in range(0, len(P)-1)]
 pawtrail(p, [(fx(2.6), fz(-6)), (fx(2), fz(-3.4)), (fx(-1), fz(-2.4)), (fx(-4.6), fz(-3.6))], c='#5f586a', k=.75, s=.1); pawtrail(p, [(fx(2.8), fz(-6)), (fx(4), fz(-2)), (fx(.5), fz(3)), (fx(-3), fz(4.5)), (fx(-6.8), fz(3.6))], c='#5f586a', k=.7, s=.1)
 p.text('HI MUM', fx(4.3), fz(4.6), .62, '#5f586a', 'hand', wob=6, k=.75, z=-1)
-E.mat('floor', img=p.save(), grime=0, bumpk=.9, bdist=.03)
+m_ = np.clip(1-(ed_+(p.noise(.6)-.5)*.9)/.85, 0, 1); p.tint(m_, '#b3a9ad', .92); p.z = p.z*(1-m_*.6); E.mat('floor', img=p.save(), grime=0, bumpk=.9, bdist=.03)
 with E.obj('floor'): E.ground(FX0, FZ0, FX1, FZ1, 0, 'floor', dens=1.05)
 # ---- crater rim
 def ht(x, z):

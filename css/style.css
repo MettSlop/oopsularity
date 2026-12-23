@@ -64,3 +64,4 @@ input[type=range]{width:100%;height:44px;-webkit-appearance:none;appearance:none
 @media (min-width:760px){.sh{left:auto;right:12px;bottom:92px;top:74px;width:400px;max-height:none;border-radius:20px;animation-name:in}.dock button{width:86px}.dock{gap:12px}.sh~*{}}
 @media (max-height:430px){.sh{max-height:92%}.goal{width:230px;font-size:12px}.dock{justify-content:flex-end}.dock button{height:54px;width:64px;font-size:13px}.dock button .i{width:21px;height:21px}.graph{height:36vh}.knob{width:80px}.full{gap:7px}.port{height:28vh}.news,.coach{bottom:calc(72px + var(--sb))}.title h1{font-size:62px}}
 @media (prefers-reduced-motion:reduce){.dock button.hot,.call,.spike{animation:none}}
+#load p{max-width:88vw;text-align:center}

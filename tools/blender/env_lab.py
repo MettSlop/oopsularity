@@ -88,9 +88,8 @@ with E.at(0, 0, Z0):
         with E.at(0, .53, 0, ry=-12, k=.82): bin_(E, 'brass', 0, w=.6)
         for sx in (-1, 1):
             for sz in (-1, 1): E.tube([(sx*.42, .5, sz*.42), (sx*.42, 1.6, sz*.42)], .015, 'brass', 5)
-        E.box(0, 1.6, 0, .95, .05, .95, 'walnut', .02); poster(E, 'began', .72, .22, lambda p: p.text('WHERE IT BEGAN', .36, .11, .075, 'cream', 'serif'), base='#3a2a20', ppm=300)
+        E.tube([(-.42, 1.6, -.42), (.42, 1.6, -.42), (.42, 1.6, .42), (-.42, 1.6, .42)], .022, 'brass', 5, closed=True); poster(E, 'began', .72, .22, lambda p: p.text('WHERE IT BEGAN', .36, .11, .075, 'cream', 'serif'), base='#3a2a20', ppm=300)
         with E.at(0, .26, .555, rx=0): E.quad(0, 0, .012, .72, .22, 'began', dens=2)
-        E.cyl(0, 1.58, 0, .1, .02, 'glow_cream', 12)
     with E.at(6.75, 2.55, .02): E.box(0, -.34, 0, 1.0, .74, .05, 'brass', .02); poster(E, 'port', .86, .6, lambda p: (p.disc(.43, .72, .34, '#6b7a80'), p.disc(.43, .3, .17, '#8c8f92'), p.disc(.31, .15, .05, '#5d6266'), p.disc(.55, .15, .05, '#5d6266'), p.disc(.36, .29, .062, 'ink'), p.disc(.5, .29, .062, 'ink'), p.disc(.36, .285, .02, 'cream'), p.disc(.5, .285, .02, 'cream'), p.disc(.43, .37, .055, 'cream'), p.disc(.43, .35, .02, 'ink')), base='#a6452f', ppm=260); E.quad(0, .03, .03, .86, .6, 'port', dens=1.6)
     with E.at(-1.03, 1.35, 0): pass
     with E.at(3.27, .4, 0): outlet(E, 1)
@@ -170,7 +169,7 @@ def ref(p): p.a = p.a*(1+np.linspace(3, 9, p.H)[:, None, None]); [p.rect(.2+i*.6
 E.card(-13, 17, -13, 44, 20, ref, .9, ry=45, rx=42)
 E.world('#7fb0ae', .58); E.light('AREA', (9, 15, 7), 2500, '#ffd6a6', 2.4, to=(-.5, 0, -.5)); E.light('AREA', (-9, 15, 13), 560, '#9fded6', 8, to=(0, 0, 0))
 E.light('AREA', (X0+.1, 1.9, 2.65), 170, '#ff9d63', 2.4, to=(-3, 0, 2.4)); E.light('SPOT', (DX+.1, 2, Z0-.1), 160, '#ffd9a0', .3, to=(DX+.3, 0, -4), spot=100)
-E.light('AREA', (1.35, 1.9, Z0+.25), 40, '#7fd8c4', 2, to=(1.35, .5, -4)); E.light('POINT', (DX, 2.8, Z0+.45), 18, '#7dffcf', .3); E.light('POINT', (-7.6, 1.1, -4.2), 34, '#7dffcf', .3); E.light('SPOT', (6.75, 3.3, Z0+1.6), 120, '#ffe0b0', .15, to=(6.75, .6, Z0+.7), spot=45)
+E.light('AREA', (1.35, 1.9, Z0+.25), 40, '#7fd8c4', 2, to=(1.35, .5, -4)); E.light('POINT', (DX, 2.8, Z0+.45), 18, '#7dffcf', .3); E.light('POINT', (-7.6, 1.1, -4.2), 18, '#7dffcf', .3); E.light('SPOT', (6.75, 3.3, Z0+1.6), 120, '#ffe0b0', .15, to=(6.75, .6, Z0+.7), spot=45)
 for z in (3.9, 2.65, 1.4): E.light('POINT', (X0+.8, 2.66, z), 16, '#ffc583', .1)
 E.light('AREA', (3, .6, 20), 1200, '#9fded6', 5, to=(0, -.6, 6)); E.light('AREA', (20, .6, 3), 1200, '#ffc890', 5, to=(8, -.6, 0))
 E.exposure = .82; E.sat = 1.15

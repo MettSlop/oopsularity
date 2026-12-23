@@ -8,9 +8,9 @@ E.mat('enamel', '#e9e3d0', .28, var=.05, grime=.35, coat=.3); E.mat('enamel2', '
 for n, c in (('cT', 'tomato'), ('cM', 'mustard'), ('cN', 'mint'), ('cP', 'pink'), ('cC', 'cream')): E.mat(n, c, .95, var=.14, grime=.05, bump=.15)
 CL = ['cT', 'cM', 'cN', 'cP', 'cC', 'denim']
 
-p = Paint('laundry_floor', W, D, 125, '#d8cdb0', .42)
-yy, xx = np.mgrid[0:p.H, 0:p.W]/p.ppm; chk = ((np.floor(xx-.5)+np.floor(yy-0.5+1)) % 2); p.tint(chk, '#a3bba6', .62)      # 1 m checker = the build grid
-p.tiles(.5, .5, .008, '#5b5a50', .55, cvar=.045, rvar=.12, bevel=.012, z=.6, x0=.5, y0=.5); p.var(.07, .8); p.var(.05, .05); p.tint(np.clip(p.noise(1.1)-.6, 0, 1)*1.6, '#8a7c62', .45, rough=.7)
+p = Paint('laundry_floor', W, D, 125, '#dccdb6', .42)
+yy, xx = np.mgrid[0:p.H, 0:p.W]/p.ppm; chk = ((np.floor(xx-.5)+np.floor(yy-0.5+1)) % 2); p.tint(chk, '#8db8b4', .66)      # 1 m checker = the build grid
+p.tiles(.5, .5, .008, '#5b5a50', .55, cvar=.045, rvar=.12, bevel=.012, z=.6, x0=.5, y0=.5); p.var(.07, .8); p.var(.05, .05); p.tint(np.clip(p.noise(1.1)-.6, 0, 1)*1.6, '#8a7468', .4, rough=.7)
 p.tint(p.noise(.5)*np.clip(1-np.minimum(xx, yy)/1.5, 0, 1), '#5d5444', .55)
 for x, z, r in ((-1.0, -3.35, .55), (-.35, -2.85, .36), (3.3, 2.4, .5), (-4.3, 1.7, .33)): p.blob(fx(x), fz(z), r, '#8fb4a8', .55, .02, -1, ragged=.4, edge=14)
 for x, z in ((1.0, 2.5), (-2.5, 3.5), (3.5, -1.5)): p.rect(fx(x), fz(z), .5, .5, '#7d6c58', .75, z=-1.2, rough=.95)              # tiles that left
@@ -184,7 +184,7 @@ bulbs(E, (X0+.05, 2.95, 4.4), (X0+.05, 2.95, -.1), 8, .16, .035, 'glow_mustard')
 E.info.update(outlets=[[1.72, 1.62, Z0+.06], [X0+.06, .6, -2.9]], smoke=[[-1.45, .9, -4.5], [-5.45, 2.1, 3.45]])
 def ref(p): p.a = p.a*(1+np.linspace(2, 6, p.H)[:, None, None]); [p.rect(.3+i*1.25, .35, .9, .07, '#fff6df') for i in range(3)]; p.rect(.6, 1.2, 1, .5, 'mustard', .5, .1)
 E.card(-9, 13, -9, 32, 16, ref, .7, ry=45, rx=42)
-E.world('#4f8f8a', .5); E.light('AREA', (6, 11, 5), 1350, '#ffd09a', 1.8, to=(-.5, 0, -.5)); E.light('AREA', (-7, 11, 9), 330, '#8fd6cc', 6, to=(0, 0, 0))
+E.world('#4f8f8a', .5); E.light('AREA', (6, 11, 5), 1450, '#ffd2a8', 1.8, to=(-.5, 0, -.5)); E.light('AREA', (-7, 11, 9), 330, '#8fd6cc', 6, to=(0, 0, 0))
 E.light('AREA', (-2.3, 2.7, -4.9), 60, '#fff0c8', 2, to=(-2.3, 0, -3.6)); E.light('SPOT', (DX+.1, 1.8, Z0-.1), 130, '#ffd08a', .3, to=(DX+.5, 0, -2.6), spot=90); E.light('POINT', (DX, 2.6, Z0+.4), 16, '#7dffcf', .3); E.light('POINT', (4.3, 1.2, -4.4), 10, '#ffd9a0', .3)
 E.light('AREA', (3, .6, 15), 700, '#8fd6cc', 4, to=(0, -.6, 4)); E.light('AREA', (15, .6, 3), 700, '#ffc890', 4, to=(4, -.6, 0))
 E.exposure = 1.0; E.sat = 1.18

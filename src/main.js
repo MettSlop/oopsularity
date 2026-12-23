@@ -6,21 +6,22 @@ import { PLACES, PLACE_ORDER, STAGES, STAFF, ITEMS, crumbForm } from './data.js'
 import { CRUMB, NEWS, INTRO } from './lines.js';
 import * as M from './moments.js';
 import * as snd from './audio.js';
+import { canInstall, install } from './app.js';
 const KEY = 'oopsularity1', pick = a => a[Math.random() * a.length | 0], el = id => document.getElementById(id), wait = s => new Promise(r => setTimeout(r, s * 1000));
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { } }, del() { try { localStorage.removeItem(KEY); } catch { } } };
 
 class Game {
   constructor() { this.pause = 1; this.queue = []; this.idleT = 12; }
   async boot() {
-    const bar = el('load').querySelector('i'), json = f => fetch(f).then(r => r.json()), got = store.get(), touch = matchMedia('(pointer:coarse)').matches;
-    const L = {}; await Promise.all(PLACE_ORDER.map(async p => L[p] = await json(`assets/env/${p}.json`))); bar.style.width = '18%';
+    const bar = el('load').querySelector('i'), json = f => fetch(f).then(r => { if (!r.ok) throw Error(f + ' is missing'); return r.json(); }), got = store.get(), touch = matchMedia('(pointer:coarse)').matches;
+    const L = this.rooms = {}; await Promise.all(PLACE_ORDER.map(async p => { try { L[p] = await json(`assets/env/${p}.json`); } catch { /* room not built yet */ } })); if (got && !L[got.s.place]) throw Error('that room is missing'); bar.style.width = '18%';
     if (got?.vol) Object.assign(snd.vol, got.vol); this.sim = new Sim(got?.s || newState(), L); this.world = new World(el('c'), this.sim, got?.q ?? (touch ? 1 : 2)); this.world.chars = await json('assets/chars/chars.json').catch(() => ({})); this.ui = new UI(this.sim, this.world, this);
     this.listen(); bar.style.width = '35%'; await this.world.enter(this.sim.s.place); bar.style.width = '72%'; await Promise.all(Object.keys(this.sim.workers).map(a => this.world.addActor(a))); this.outfit(); bar.style.width = '100%';
     this.input(); this.last = performance.now(); requestAnimationFrame(t => this.loop(t)); await wait(.3); el('load').style.opacity = 0; setTimeout(() => el('load').remove(), 500); this.title(got);
   }
   outfit() { const i = this.sim.s.stage; this.world.dress(this.sim.s.place === 'moon' ? 'space' : i >= 16 ? 'labcoat' : i >= 7 ? 'blazer' : 'hoodie'); }
   title(got) {
-    const d = document.createElement('div'); d.className = 'title'; d.innerHTML = `<div><h1><span>Oopsularity</span></h1><p>From behind the bins to the singularity,<br>by somebody who has no idea.</p></div><nav><button class="btn m">${got ? 'Keep going' : 'Look for dinner'}</button></nav>`; el('top').append(d); this.world.want.dist *= .8;
+    const d = document.createElement('div'); d.className = 'title'; d.innerHTML = `<div><h1><span>Oopsularity</span></h1><p>From behind the bins to the singularity,<br>by somebody who has no idea.</p></div><nav><button class="btn m">${got ? 'Keep going' : 'Look for dinner'}</button>${canInstall() ? '<button class="btn l inst" style="font-size:16px;padding:10px 18px">Put it on my phone</button>' : ''}</nav>`; d.querySelector('.inst')?.addEventListener('click', install); el('top').append(d); this.world.want.dist *= .8;
     d.querySelector('.btn').onclick = async () => {
       snd.unlock(); this.tune(); d.remove(); this.world.want.dist /= .8; if (!got) await this.intro(); else this.away(got); el('hud').style.display = ''; for (const n of this.sim.incidents) this.ui.addInc(n); this.pause = 0; this.started = true; setTimeout(() => this.ui.say(got ? 'you came back' : 'hello'), 900);
     };
@@ -35,7 +36,7 @@ class Game {
   train() { this.big(async () => { const r = await M.training(this.sim, this.world.crumb.face); const win = this.sim.trained(r.score); await M.trainResult(this.sim, win, r.score, r.dud); this.tune(); const f = this.world.crumb.face; f.set(win ? 'wow' : 'bad', 5); this.world.crumb.bump = 1; if (win) { const p = this.sim.crumbPos; this.world.fx.confetti({ ...p, y: 1 }); this.ui.say(pick(CRUMB.up)); } this.world.emote('raccoon', win ? 'cheer' : 'think', 3); }); }
   pitch() { this.big(async () => { await M.pitch(this.sim); this.sim.calling = false; }); }
   missed() { this.sim.calling = false; this.sim.s.callT = 100; this.ui.news('You let the shark go to voicemail. Bold.'); }
-  move() { this.big(async () => {
+  move() { const to = this.sim.nextPlace; if (!this.rooms[to]) { snd.play('ui_no'); this.ui.news(`${PLACES[to].name} is still being built. Your save waits for it.`); return; } this.big(async () => {
     const f = document.createElement('div'); f.className = 'fade'; el('top').append(f); await wait(.05); f.classList.add('on'); snd.play('whoosh'); await wait(.5); const n = this.sim.nextPlace; if (!this.sim.moveOut()) { f.remove(); return; } this.ui.clearMarks(); f.innerHTML = `<p>moving to</p><h1>${PLACES[n].name}</h1><p>${PLACES[n].blurb}</p>`; await Promise.all([this.world.enter(n), wait(2.6)]); this.tune(); this.outfit(); f.classList.remove('on'); setTimeout(() => f.remove(), 500); setTimeout(() => this.ui.say(pick(CRUMB.move)), 1500);
   }); }
   listen() {
