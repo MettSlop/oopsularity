@@ -4,13 +4,13 @@
   "tris": {
    "body": 6989,
    "outfit_hoodie": 2150,
-   "outfit_blazer": 2768,
-   "outfit_labcoat": 2440,
-   "outfit_space": 5074,
+   "outfit_blazer": 2378,
+   "outfit_labcoat": 2184,
+   "outfit_space": 4376,
    "prop_tape": 580,
    "prop_wrench": 588
   },
-  "bytes": 861576,
+  "bytes": 821360,
   "clips": {
    "idle": {
     "dur": 3.2,
@@ -70,7 +70,7 @@
   "tris": {
    "body": 6788
   },
-  "bytes": 316572,
+  "bytes": 316596,
   "clips": {
    "idle": {
     "dur": 3.4,
@@ -109,7 +109,7 @@
   "tris": {
    "body": 6598
   },
-  "bytes": 333684,
+  "bytes": 333916,
   "clips": {
    "idle": {
     "dur": 3.11,
@@ -152,7 +152,7 @@
   "tris": {
    "body": 8135
   },
-  "bytes": 365680,
+  "bytes": 365692,
   "clips": {
    "idle": {
     "dur": 3.422,
@@ -191,7 +191,7 @@
   "tris": {
    "body": 5975
   },
-  "bytes": 256520,
+  "bytes": 257528,
   "clips": {
    "idle": {
     "dur": 4.4,
@@ -230,7 +230,7 @@
   "tris": {
    "body": 6974
   },
-  "bytes": 365052,
+  "bytes": 365064,
   "clips": {
    "idle": {
     "dur": 4.0,
@@ -267,5 +267,160 @@
   },
   "walkSpeed": 0.6,
   "carrySpeed": 0.54
+ },
+ "crumb1": {
+  "height": 0.493,
+  "width": 0.814,
+  "tris": 3588,
+  "bytes": 113092,
+  "screenAspect": 1.317,
+  "screenSize": [
+   0.27,
+   0.205
+  ],
+  "screenY": 0.186,
+  "plug": [
+   0.0,
+   0.06,
+   -0.225
+  ],
+  "spin": [
+   "spin_dial"
+  ],
+  "parts": [
+   "toast_1",
+   "toast_2",
+   "lever",
+   "arm_L",
+   "arm_R"
+  ]
+ },
+ "crumb2": {
+  "height": 0.637,
+  "width": 1.227,
+  "tris": 5888,
+  "bytes": 177728,
+  "screenAspect": 1.311,
+  "screenSize": [
+   0.4,
+   0.305
+  ],
+  "screenY": 0.261,
+  "plug": [
+   0.0,
+   0.11,
+   -0.34
+  ],
+  "spin": [
+   "spinY_plate",
+   "spin_dial"
+  ],
+  "parts": [
+   "arm_L",
+   "arm_R"
+  ]
+ },
+ "crumb3": {
+  "height": 1.135,
+  "width": 1.405,
+  "tris": 7816,
+  "bytes": 225852,
+  "screenAspect": 1.053,
+  "screenSize": [
+   0.4,
+   0.38
+  ],
+  "screenY": 0.445,
+  "plug": [
+   0.0,
+   0.17,
+   -0.45
+  ],
+  "spin": [
+   "spin_drum",
+   "spin_dial"
+  ],
+  "parts": [
+   "arm_L",
+   "arm_R"
+  ]
+ },
+ "crumb4": {
+  "height": 1.951,
+  "width": 1.577,
+  "tris": 9308,
+  "bytes": 258600,
+  "screenAspect": 1.13,
+  "screenSize": [
+   0.52,
+   0.46
+  ],
+  "screenY": 1.188,
+  "plug": [
+   0.0,
+   0.25,
+   -0.46
+  ],
+  "spin": [
+   "spin_fan",
+   "spinY_dish"
+  ],
+  "parts": [
+   "arm_L",
+   "arm_R"
+  ]
+ },
+ "crumb5": {
+  "height": 2.303,
+  "width": 1.996,
+  "tris": 11408,
+  "bytes": 328012,
+  "screenAspect": 1.32,
+  "screenSize": [
+   0.66,
+   0.5
+  ],
+  "screenY": 1.51,
+  "plug": [
+   0.0,
+   0.21,
+   -0.49
+  ],
+  "spin": [
+   "spin_drum",
+   "spin_fan",
+   "spinY_dish"
+  ],
+  "parts": [
+   "arm_L",
+   "arm_R"
+  ]
+ },
+ "crumb6": {
+  "height": 2.795,
+  "width": 2.873,
+  "tris": 17954,
+  "bytes": 514860,
+  "screenAspect": 1.206,
+  "screenSize": [
+   0.82,
+   0.68
+  ],
+  "screenY": 1.632,
+  "plug": [
+   0.0,
+   1.38,
+   -1.0
+  ],
+  "spin": [
+   "spin_fan_1",
+   "spin_fan_2",
+   "spin_fan_3",
+   "spinY_orbit"
+  ],
+  "parts": [
+   "arm_L",
+   "arm_R"
+  ]
  }
 }

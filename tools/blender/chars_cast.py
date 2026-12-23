@@ -79,20 +79,20 @@ def capybara():
     w = tube(pts, .072, 'mint', None, 10, .17, up=(0, 0, 1), n=3); s_ = lambda y0, z: (lambda p: np.abs(p[:, 1] - y0) - .010 + (np.sign(p[:, 2]) != z) * 1.0)
     for y0, z, c in ((.425, 1, 'white'), (.455, 1, 'tomato'), (.40, -1, 'white')): w.paint(s_(y0, z), c)
     w.bones = ['chest', 'towel']; q = np.clip((.585 - w.v[:, 1]) / .12, 0, 1) * (w.v[:, 2] > 0); w.w = np.stack([1 - q, q], 1); P.append(w)
-    st = dict(lid=.40, tilt=-3, slouch=2, e=.45, walkT=.84, stride=.24, lift=.045, fl=.10, sway=6, bob=.012, armsw=.3, arm=(.40, -.86, .22), mouthw=.8, brow=(0, -3))
+    st = dict(lid=.25, headup=-9, tilt=-4, slouch=2, e=.45, walkT=.84, stride=.24, lift=.045, fl=.10, sway=6, bob=.012, armsw=.3, arm=(.40, -.86, .22), mouthw=.8, brow=(0, -3))
     cl, N, g, u, lg, tm = clips(sk, st)
     def calm(t, look=0):
-        b = S(t); p = N(); p.add(chest=(b * 1.5, 0, 0), spine=(b, 0, 0)); p.head = (-1 - b * 1.2, look, 0); x = max(g['lid'], blink(t, .72, w=.10)); p.lid = (x, x); p.sq = 1 + .008 * b; return p
+        b = S(t); p = N(); p.add(chest=(b * 1.5, 0, 0), spine=(b, 0, 0)); p.head = (-8 - b * 1.2, look, 0); x = max(g['lid'], blink(t, .72, w=.10)); p.lid = (x, x); p.sq = 1 + .008 * b; return p
     def idle(t): p = calm(t, K(t, (0, 0), (.2, 0), (.42, 13), (.6, 13), (.85, 0), (1, 0))); p.x['ear_L'] = ((0, 0, -26 * (bump(t, .5, .53) + bump(t, .54, .57))), (0, 0, 0), 1); return p
     def panic(t):  # everyone else is screaming
-        p = calm(t, K(t, (0, 0), (.12, 0), (.24, 17), (.40, 17), (.55, -17), (.80, -17), (.93, 0), (1, 0))); x = max(.44, blink(t, .46, w=.07)); p.lid = (x, x); e = bump(t, .60, .63) + bump(t, .64, .67); p.x['ear_R'] = ((0, 0, 30 * e), (0, 0, 0), 1); p.x['tangerine'] = ((0, 0, 7 * S(t, 0, 6)), (0, 0, 0), 1); return p
+        p = calm(t, K(t, (0, 0), (.12, 0), (.24, 17), (.40, 17), (.55, -17), (.80, -17), (.93, 0), (1, 0))); x = max(.27, blink(t, .46, w=.07)); p.lid = (x, x); e = bump(t, .60, .63) + bump(t, .64, .67); p.x['ear_R'] = ((0, 0, 30 * e), (0, 0, 0), 1); p.x['tangerine'] = ((0, 0, 7 * S(t, 0, 6)), (0, 0, 0), 1); return p
     def cheer(t):
-        k = K(t, (0, 0), (.22, 1), (.72, 1), (1, 0)); p = calm(t); p.hR = np.array((.40, -.86, .22)) * (1 - k) + np.array((.72, .62, .42)) * k; p.hrR = (0, 0, k * 14 * S(t, 0, 3)); p.head = (-5 * k + 3 * k * S(t, 0, 3), 0, -5 * k); p.lidb = .55 * k; p.lid = (.40, .40); return tm(p, .22 * k)
+        k = K(t, (0, 0), (.22, 1), (.72, 1), (1, 0)); p = calm(t); p.hR = np.array((.40, -.86, .22)) * (1 - k) + np.array((.72, .62, .42)) * k; p.hrR = (0, 0, k * 14 * S(t, 0, 3)); p.head = (-8 - 5 * k + 3 * k * S(t, 0, 3), 0, -5 * k); p.lidb = .55 * k; p.lid = (.27, .27); return tm(p, .22 * k)
     def work(t):
         n = S(t); a = S(t, 0, 2); p = calm(t); p.hL = (-.02, -.16 + .05 * max(0, a), .86); p.hR = (-.02 + .05 * n, -.16 + .07 * max(0, -a), .86); p.pole = (1, -.5, -.3); p.head = (9 + a, 5 * n, 0); p.chest = (5, 3 * n, 0); p.gaze = (4 * n, -12); return p
     cl.update(idle=(4.4, True, idle), panic=(4.0, True, panic), cheer=(2.2, True, cheer), work=(1.8, True, work)); t0 = cl['talk'][2]
     def talk(t):
-        p = calm(t); q = t0(t); p.hL = np.array(q.hL) * .35 + np.array(p.hL) * .65; p.head = (2 * S(t, 0, 2), 4 * S(t), 3 * S(t, .2)); return tm(p, q.mouth[1] * .7)
+        p = calm(t); q = t0(t); p.hL = np.array(q.hL) * .35 + np.array(p.hL) * .65; p.head = (-7 + 2 * S(t, 0, 2), 4 * S(t), 3 * S(t, .2)); return tm(p, q.mouth[1] * .7)
     cl['talk'] = (2.6, True, talk); export('capybara', sk, dict(body=P), cl, 1.0, dict(walkSpeed=speed(.24, .84), carrySpeed=speed(.24, .84 * 1.12)), warp=(1.0, .88, 1.17))
 
 # ------------------------------------------------------------------ goose, head of security
@@ -137,7 +137,7 @@ def goose():
         k = K((t * 2) % 1, (0, 0), (.3, -.25), (.48, 1, 'out'), (.7, .85), (1, 0)); p = N(); p.set(hipr=(6 + 10 * k, 0, 0), hL=(.7, -.62, -.35 - .2 * k), hR=(.7, -.62, -.35 - .2 * k), hip=V(0, -.01, -.01), lid=(.34, .34)); nk(p, k * 1.05, 14 * S(t), 10 * S(t, .1)); p.jaw = 26 * (k > .5); return p
     def honk(t):
         k = K(t, (0, 0), (.24, -.75), (.34, 1.25, 'out'), (.72, 1.05), (1, 0)); o = K(t, (0, 0), (.25, 0), (.32, 1, 'out'), (.70, 1), (.78, 0), (1, 0)); sh = o * S(t, 0, 13); p = N(); w = K(t, (0, 0), (.24, -.2), (.36, 1, 'back'), (.72, 1), (1, 0)); a = np.array(g['arm'])
-        up = np.array((1.0, .42 + .10 * sh, -.25)); p.hL = a * (1 - w) + up * w; p.hR = a * (1 - w) + up * w; p.set(hipr=(-8 * (k < 0) * abs(k) + 14 * max(k, 0), 0, 0), hip=V(0, -.014 + .008 * k, -.02 * k), lid=(.30 - .15 * o, .30 - .15 * o), brow=(-.1 + .3 * o, 22), pup=.85 - .25 * o); nk(p, k, 2.5 * sh, 0); p.jaw = 40 * o + 3 * sh; p.sq = K(t, (0, 1), (.24, .90), (.36, 1.08, 'back'), (.72, 1.03), (.85, .98), (1, 1)); return p
+        up = np.array((1.0, .42 + .10 * sh, -.25)); p.hL = a * (1 - w) + up * w; p.hR = a * (1 - w) + up * w; p.set(hipr=(-8 * (k < 0) * abs(k) + 14 * max(k, 0), 0, 0), hip=V(0, -.014 + .008 * k, -.02 * k), lid=(.30 - .15 * o, .30 - .15 * o), brow=(-.1 + .3 * o, 22), pup=.85 - .25 * o); nk(p, k * .85, 2.5 * sh, 0); p.head = (p.head[0] - 24 * max(k, 0), p.head[1], 0); p.jaw = 44 * o + 3 * sh; p.sq = K(t, (0, 1), (.24, .90), (.36, 1.08, 'back'), (.72, 1.03), (.85, .98), (1, 1)); return p
     cl['work'] = (1.3, True, work); cl['honk'] = (.95, False, honk); export('goose', sk, dict(body=P), cl, .95, dict(walkSpeed=speed(.19, .50), carrySpeed=speed(.19, .56)), warp=(1.05, .90, 1.38))
 
 # ------------------------------------------------------------------ possum, PR
@@ -230,7 +230,7 @@ def shark():
     P.append(mouth(h, shape, C['mouth'], (-.165, 1.175), (.165, 1.335), .026, teeth=union(lambda u, v: top(u) - .042 + Z(u, .044) * 1.7 - v, lambda u, v: v - bot(u) - .032 + Z(u + .022, .044) * 1.5), h=.006))
     P.append(line(h, [(-.168, 1.330), (-.150, 1.312), (-.075, 1.290), (0, 1.284), (.075, 1.290), (.150, 1.312), (.168, 1.330)], .008, '#a99fa0', n=2)); 
     t = Blob(.04); t.cap('hips', (0, .53, -.12), (0, .47, -.26), .13, .11); t.cap('tail1', (0, .52, -.18), (0, .42, -.40), .125, .080); t.cap('tail2', (0, .42, -.40), (0, .49, -.58), .078, .045); t.cap('tail2', (0, .47, -.55), (0, .74, -.74), .062, .020, flat=((1, 0, 0), 2)); t.cap('tail2', (0, .47, -.55), (0, .30, -.70), .050, .016, flat=((1, 0, 0), 2)); P.append(blob_mesh(t, .018, 560, G, [(lambda p: p[:, 1] - .40 - .45 * np.maximum(0, -.42 - p[:, 2]) * 0 + (p[:, 2] < -.5) * 1.0, B)], smooth=4))
-    st = dict(lid=.36, tilt=10, brow=(0, 9), slouch=-2, e=.8, walkT=.86, stride=.52, lift=.09, fl=.15, sway=4, bob=.022, armsw=.45, arm=(.42, -.84, .18), headup=0, mouthw=1, pup=1)
+    st = dict(lid=.36, tilt=10, brow=(0, 9), slouch=-2, e=.8, walkT=.86, stride=.52, lift=.09, fl=.15, sway=4, bob=.022, armsw=.45, arm=(.42, -.84, .18), headup=-9, mouthw=1, pup=1)
     cl, N, g, u, lg, tm = clips(sk, st); grin = lambda p, a=.42: p.set(mouth=(1, max(a, p.mouth[1])))
     def gr(n, a=.42): d, l, f = cl[n]; cl[n] = (d, l, lambda t: grin(f(t), a))
     for n in ('idle', 'walk', 'carry', 'talk'): gr(n)

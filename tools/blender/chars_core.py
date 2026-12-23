@@ -401,8 +401,8 @@ class GLB:
         s.j['accessors'].append(d); s.cache[key] = len(s.j['accessors']) - 1; return s.cache[key]
     def mat(s, name):
         if name not in s.m:
-            r, m, em, al = MATS[name]; d = dict(name=name, pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=m, roughnessFactor=r))
-            if em: d['emissiveFactor'] = [float(x) for x in col(em)]
+            r, m, em, al = MATS[name]; d = dict(name=name, pbrMetallicRoughness=dict(baseColorFactor=[float(x) for x in col('night')] + [1] if name == 'screen' else [1, 1, 1, 1], metallicFactor=m, roughnessFactor=r))
+            if em: d['emissiveFactor'] = [float(x) for x in col(em)]; d['pbrMetallicRoughness']['baseColorFactor'] = [float(x) for x in col(em)] + [1]
             if al: d['alphaMode'] = 'BLEND'; d['doubleSided'] = False
             s.j['materials'].append(d); s.m[name] = len(s.j['materials']) - 1
         return s.m[name]

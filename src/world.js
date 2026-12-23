@@ -24,9 +24,9 @@ export class World {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, .5, 200);
     const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; this.scene.environmentIntensity = .32;
-    this.key = new THREE.DirectionalLight('#ffe2b0', 2.5); this.key.position.set(4, 8, 3); this.key.castShadow = true;
+    this.key = new THREE.DirectionalLight('#ffe2b0', 1.85); this.key.position.set(4, 8, 3); this.key.castShadow = true;
     this.key.shadow.mapSize.set(2048, 2048); this.key.shadow.bias = -.0006; this.key.shadow.normalBias = .02; this.key.shadow.radius = 3;
-    this.hemi = new THREE.HemisphereLight('#bfe6dc', '#5b4636', 1.0);
+    this.hemi = new THREE.HemisphereLight('#bfe6dc', '#5b4636', 1.15);
     this.scene.add(this.key, this.key.target, this.hemi);
     this.floorShade = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: .42, color: '#0d1416' }));
     this.floorShade.position.y = .012; this.floorShade.receiveShadow = true; this.scene.add(this.floorShade);
@@ -43,7 +43,7 @@ export class World {
     this.q = q; const dpr = Math.min(devicePixelRatio || 1, [1.1, 1.6, 2][q]); this.r.setPixelRatio(dpr); this.key.shadow.mapSize.setScalar([1024, 2048, 2048][q]); this.key.shadow.map?.dispose(); this.key.shadow.map = null;
     if (q > 0) {
       const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
-      this.comp = new EffectComposer(this.r, rt); this.comp.addPass(new RenderPass(this.scene, this.cam)); this.comp.addPass(this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .42, .55, .92)); this.comp.addPass(new OutputPass());
+      this.comp = new EffectComposer(this.r, rt); this.comp.addPass(new RenderPass(this.scene, this.cam)); this.comp.addPass(this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .34, .5, .96)); this.comp.addPass(new OutputPass());
     } else this.comp = null;
     this.resize();
   }
@@ -79,7 +79,7 @@ export class World {
     for (const m of this.cables.values()) this.scene.remove(m.mesh); this.cables.clear();
     for (const m of this.spots.values()) this.scene.remove(m); this.spots.clear();
     this.grid.visible = false; this.layGrid();
-    await this.setCrumb(crumbForm(place));
+    await this.setCrumb(crumbForm(place, this.sim.s.stage));
     for (const it of this.sim.s.items) await this.addItem(it, true);
     this.syncCables();
   }
@@ -100,7 +100,7 @@ export class World {
   async setCrumb(form) {
     const g = await this.glb(`assets/chars/crumb${form}.glb`); if (this.crumb) this.scene.remove(this.crumb.root);
     const root = new THREE.Group(), body = g.scene.clone(true); root.add(body); const p = this.sim.crumbPos; root.position.set(p.x, 0, p.z); root.rotation.y = Math.PI / 4;
-    let face, spins = [], screen; body.traverse(o => {
+    let face, spins = [], screen, arms = [], toast = []; body.traverse(o => { if (/^arm_[LR]$/.test(o.name)) arms.push([o, o.rotation.z]); if (/^toast_\d$/.test(o.name)) toast.push([o, o.position.y]);
       if (/^spinY?_/.test(o.name)) spins.push(o);
       if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.name === 'screen' || o.name === 'screen') screen = o; }
     });
@@ -109,7 +109,7 @@ export class World {
     const tex = new THREE.CanvasTexture(face.c); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false;
     if (screen) { screen.material = new THREE.MeshBasicMaterial({ map: tex }); screen.material.color.setScalar(1.12); screen.castShadow = false; }
     if (form < 3) { const s = form === 1 ? 1.75 : 1.5; const crate = new THREE.Mesh(new THREE.BoxGeometry(1.15, .5, .95), this.boxMat); crate.position.y = .25; crate.castShadow = crate.receiveShadow = true; root.add(crate); body.position.y = .5; body.scale.setScalar(s); }
-    this.crumb = { root, body, face, tex, spins, form, h: form < 3 ? .5 + h * (form === 1 ? 1.75 : 1.5) : h, base: body.position.y, bump: 0 }; root.userData.crumb = true; this.scene.add(root);
+    this.crumb = { arms, toast, root, body, face, tex, spins, form, h: form < 3 ? .5 + h * (form === 1 ? 1.75 : 1.5) : h, base: body.position.y, bump: 0 }; root.userData.crumb = true; this.scene.add(root);
   }
   // ---- machines ---------------------------------------------------------------------------------
   async addItem(it, old) {
@@ -136,7 +136,7 @@ export class World {
   removeItem(uid) { const M = this.items.get(uid); if (M) { this.scene.remove(M.root); this.items.delete(uid); this.syncCables(); } }
   top(uid) { const M = this.items.get(uid); return V(M.root.position.x, M.root.position.y + (M.it.state === 'box' ? .8 : (M.h || 1)) + .1, M.root.position.z); }
   // ---- cables --------------------------------------------------------------------------------------
-  plugPos(uid) { const M = this.items.get(uid); if (M?.plug) { this.scene.updateMatrixWorld(); return M.plug.getWorldPosition(V(0, 0, 0)); } const p = this.sim.pos(this.sim.item(uid)); return V(p.x, .15, p.z - .35); }
+  plugPos(uid) { const M = this.items.get(uid); if (M?.plug) { const y = M.root.position.y; M.root.position.y = 0; M.root.scale.set(1, 1, 1); M.root.updateMatrixWorld(true); const p = M.plug.getWorldPosition(V(0, 0, 0)); M.root.position.y = y; return p; } const p = this.sim.pos(this.sim.item(uid)); return V(p.x, .15, p.z - .35); }
   srcPos(id) { if (typeof id === 'string') { const o = this.sim.srcOf(id); return V(o.x, o.y, o.z); } return this.plugPos(id); }
   curve(a, b, seed) {
     const rnd = i => { const s = Math.sin(seed * 91.7 + i * 47.3) * 43758.5; return s - Math.floor(s) - .5; }, d = Math.hypot(a.x - b.x, a.z - b.z), n = Math.max(2, Math.round(d * 1.1)), pts = [a.clone()];
@@ -174,7 +174,7 @@ export class World {
   }
   dress(o) { this.outfit = o; const A = this.actors.get('raccoon'); if (!A?.nodes) return; for (const n in A.nodes) if (n.startsWith('outfit_') && A.nodes[n].name.startsWith('outfit_')) A.nodes[n].visible = n.startsWith('outfit_' + o); }
   prop(p) { const A = this.actors.get('raccoon'); if (!A?.nodes) return; for (const n in A.nodes) if (n.startsWith('prop_')) A.nodes[n].visible = n.startsWith('prop_' + p); }
-  play(A, name, speed = 1) { if (!A.act[name]) name = A.act.work && name !== 'idle' ? 'work' : 'idle'; const a = A.act[name]; if (!a) return; a.timeScale = speed; if (A.clip === name) return; a.reset().setEffectiveWeight(1).play(); if (A.act[A.clip]) a.crossFadeFrom(A.act[A.clip], .14, false); A.clip = name; }
+  play(A, name, speed = 1) { if (!A.act[name]) name = A.act.work && name !== 'idle' ? 'work' : 'idle'; const a = A.act[name]; if (!a) return; a.timeScale = speed; if (A.clip === name) return; a.reset().setEffectiveWeight(1); if (name === 'playdead' || name === 'honk') { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; } a.play(); if (A.act[A.clip]) a.crossFadeFrom(A.act[A.clip], .14, false); A.clip = name; }
   emote(id, clip, secs) { const A = this.actors.get(id); if (A) { A.emo = clip; A.emoT = secs; } }
   // ---- looking and touching --------------------------------------------------------------------------------
   ndc(x, y) { return new THREE.Vector2(x / this.w * 2 - 1, 1 - y / this.h * 2); }
@@ -221,13 +221,14 @@ export class World {
     }
     const C = this.crumb; if (C) {
       C.bump = Math.max(0, C.bump - dt * 2.5); const k = Math.sin(C.bump * 15) * C.bump * .14 + Math.sin(t * 2.1) * .008; C.body.scale.y = C.body.scale.x * (1 + k); C.body.position.y = C.base + (C.form === 6 ? Math.sin(t * .9) * .12 : 0); if (sim.sulk) C.body.rotation.z = Math.sin(t * 26) * .025; else C.body.rotation.z = 0;
+      const wv = C.face.mood === 'happy' || C.face.mood === 'wow' ? 1 : C.face.mood === 'fire' ? 1.4 : .12; C.arms.forEach(([o, z], i) => o.rotation.z = z + (i ? 1 : -1) * Math.sin(t * (wv > .5 ? 13 : 2) + i) * .45 * wv); C.toast.forEach(([o, y], i) => o.position.y = y + Math.max(0, Math.sin(C.bump * 3.1)) * (.16 + i * .05));
       for (const o of C.spins) turn(o, dt * (o.name.startsWith('spinY') ? .8 : 1 + sim.s.split * 4)); const W = sim.workers.raccoon, dx = W.x - C.root.position.x, dz = W.z - C.root.position.z, a = Math.atan2(dx, dz) - C.root.rotation.y; C.face.look = [clamp(Math.sin(a), -1, 1), .2]; C.face.base = sim.sulk ? 'sulk' : sim.ready ? 'wow' : 'ok'; if (!C.face.hold) C.face.mood = C.face.base; C.face.level = sim.s.brain; if (C.face.draw(dt)) C.tex.needsUpdate = true;
       if (sim.tps > 0 && Math.random() < dt * 3 * sim.s.split) { const a = [...this.items.values()].filter(m => m.it.eff); if (a.length) { const p = a[Math.random() * a.length | 0]; fx.suck({ x: p.root.position.x, y: p.h || 1, z: p.root.position.z }, { x: C.root.position.x, y: C.h * .7, z: C.root.position.z }); } }
     }
     if (this.finale && C) { // everything goes into Crumb
       const F = this.finale += dt; this.shake = Math.min(1, .25 + F * .06); w.yaw += dt * .12 * Math.min(4, F); C.face.mood = 'wow'; C.face.hold = 1; C.body.scale.setScalar(1 + F * .07); C.body.rotation.y += dt * F * .6; let i = 0; const c = C.root.position;
       for (const M of this.items.values()) { const st = 1.2 + i++ * .13; if (F < st) continue; const k = Math.min(1, (F - st) / 2.2), a = k * 7 + i, r = (1 - k) * 3 + .1; M.vy = 0; M.root.position.lerp(V(c.x + Math.cos(a) * r, 1.2 + k * 2, c.z + Math.sin(a) * r), Math.min(1, dt * 4)); M.root.rotation.x += dt * 4 * k; M.root.rotation.y += dt * 6 * k; M.root.scale.setScalar(Math.max(.01, 1 - k)); }
-      for (const q of this.cables.values()) q.mesh.visible = F < 1.2; this.pulse.count = 0; for (let j = 0; j < 4; j++) { const a = Math.random() * 6.3, r = 5 + Math.random() * 3; fx.suck({ x: c.x + Math.cos(a) * r, y: Math.random() * 3, z: c.z + Math.sin(a) * r }, { x: c.x, y: C.h * .6, z: c.z }, 1, ['#fff3c9', '#9fe0c4', '#f0b13c', '#e4572e'][j]); } if (this.bloom) this.bloom.strength = .42 + F * .14;
+      for (const q of this.cables.values()) q.mesh.visible = F < 1.2; this.pulse.count = 0; for (let j = 0; j < 4; j++) { const a = Math.random() * 6.3, r = 5 + Math.random() * 3; fx.suck({ x: c.x + Math.cos(a) * r, y: Math.random() * 3, z: c.z + Math.sin(a) * r }, { x: c.x, y: C.h * .6, z: c.z }, 1, ['#fff3c9', '#9fe0c4', '#f0b13c', '#e4572e'][j]); } if (this.bloom) this.bloom.strength = .34 + F * .14;
       for (const A of this.actors.values()) if (A.root) { this.play(A, 'cheer'); }
     }
     fx.tick(dt); this.comp ? this.comp.render(dt) : this.r.render(this.scene, this.cam);

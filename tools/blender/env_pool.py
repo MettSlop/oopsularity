@@ -26,7 +26,7 @@ pawtrail(p, [(fx(5.9), fz(-5)), (fx(4.5), fz(-3.4)), (fx(1.5), fz(-2.2)), (fx(-3
 E.mat('floor', img=p.save(), grime=0, bumpk=.5, bdist=.012)
 with E.obj('floor'): E.ground(PX, PZ, X1, Z1, 0, 'floor', dens=1.1)
 E.mat('screed', '#a9a698', .9, var=.2, bump=.15, grime=0); E.mat('earth', '#86654e', .9, var=.25, bump=.2, grime=0); E.mat('tilew', '#d9ebe0', .35, var=.06, grime=.1)
-slab(E, X0-T_, Z0-T_, X1+.1, Z1+.1, [(.12, 'tilew', 0), (.26, 'screed', .05), (.4, 'earth', .02), (.24, 'dteal', .18)], y=-.004)
+slab(E, X0-T_, Z0-T_, X1+.1, Z1+.1, [(.12, 'tilew', 0), (.26, 'screed', .05), (.4, 'earth', .02), (.24, 'dteal', .18)], y=-.02); E.ground(PX, Z1, X1+.1, Z1+.1, 0, 'tilew'); E.ground(X1, PZ, X1+.1, Z1, 0, 'tilew')
 with E.at(0, 0, Z1+.06):     # plumbing, and what the filter ate
     E.tube([(-9.3, -.55, 0), (-2, -.55, 0), (-2, -.3, 0), (6.8, -.3, 0)], .08, 'steel'); 
     with E.at(-5.2, -.3, .02, rz=20): E.tube([(.09*math.cos(a)-.1, .09*math.sin(a), 0) for a in np.linspace(0, 6.28, 11)[:-1]], .02, 'tomato', 5, closed=True); E.tube([(.09*math.cos(a)+.12, .09*math.sin(a), 0) for a in np.linspace(0, 6.28, 11)[:-1]], .02, 'tomato', 5, closed=True)
@@ -190,11 +190,11 @@ E.info.update(outlets=[[-.35, .5, PZ+.06], [PX+.06, .5, -.75], [2.9, .95, PZ+.06
 with E.at(6.0, 0, 4.6): E.box(0, -.01, 0, .6, .02, .6, 'dsteel', .006); [E.box(0, .008, -.2+i*.1, .46, .01, .045, 'dark', .002) for i in range(5)]
 def ref(p): p.a = p.a*(1+np.linspace(3, 8, p.H)[:, None, None]); [(p.rect(.2+i*1.3, .3, .95, .55, '#ffc18a'), p.rect(.2+i*1.3, .55, .95, .3, '#ffe0b0', .8, .05)) for i in range(3)]
 E.card(-12, 16, -12, 40, 18, ref, 1.3, ry=45, rx=42)
-E.world('#5fa5ab', .7); E.light('AREA', (8, 14, 6), 1900, '#ffcf9c', 2.2, to=(-.5, 0, -.5)); E.light('AREA', (-8, 14, 12), 520, '#8fdad8', 7, to=(0, 0, 0))
+E.world('#5fa5ab', .7); E.light('AREA', (8, 14, 6), 2250, '#ffcf9c', 2.2, to=(-.5, 0, -.5)); E.light('AREA', (-8, 14, 12), 520, '#8fdad8', 7, to=(0, 0, 0))
 for a, b in WINS: E.light('AREA', (X0+(a+b)/2, DK+1.4, Z0+.05), 95, '#ffb27a', 1.6, to=(X0+(a+b)/2, 0, -4))
 for x in (-5.6, -1.9): E.light('POINT', (x, .72, PZ+.3), 12, '#7dffcf', .15)
 for z in (-2.2, 2.6): E.light('POINT', (PX+.3, .72, z), 12, '#7dffcf', .15)
 E.light('POINT', (3.5, DK+1.7, Z0+.5), 22, '#ff5a35', .4); E.light('SPOT', (5.5, DK+1.6, Z0+.2), 110, '#ffb05a', .3, to=(5.5, 0, -5), spot=100)
-E.light('AREA', (3, .6, 18), 420, '#8fd6cc', 5, to=(0, -.6, 5)); E.light('AREA', (18, .6, 3), 420, '#ffc890', 5, to=(6, -.6, 0))
+E.light('AREA', (3, .6, 18), 1000, '#8fd6cc', 5, to=(0, -.6, 5)); E.light('AREA', (18, .6, 3), 1000, '#ffc890', 5, to=(6, -.6, 0))
 E.exposure = .95; E.sat = 1.15
 E.main()

@@ -14,13 +14,13 @@ p.rect(8.72, .2, .1, D-.3, 'mustard', .75, wear=.42); p.rect(8.92, .2, .1, D-.3,
 p.blob(fx(.9), fz(-2.7), .7, '#2d2524', .5, .4)                                                                     # kebab grease
 for x, z, r in ((2.35, .9, .62), (2.95, 1.45, .4), (-1.1, 2.15, .6), (-1.75, 2.5, .33), (3.35, -2.2, .42), (-3.95, -.1, .3)): p.blob(fx(x), fz(z), r, '#1d2c33', .85, .02, -1.6, ragged=.42, edge=12)
 pawtrail(p, [(fx(-3.6), fz(.9)), (fx(-2.2), fz(1.3)), (fx(-.4), fz(.6)), (fx(.4), fz(-1.2)), (fx(.8), fz(-3))], c='#2a2628', k=.5, s=.085)
-p.text('PLAN', fx(.55), fz(2.2), .34, 'cream', 'hand', wob=7, k=.85, wear=.16); p.line([(fx(.1), fz(2.47)), (fx(1.0), fz(2.44))], .03, 'cream', .8, wear=.2)
-p.text('1. toaster\n2. ???\n3. big', fx(.6), fz(2.93), .23, 'cream', 'hand', wob=6, k=.8, wear=.16)
+p.text('PLAN', fx(.55), fz(2.2), .34, 'cream', 'hand', wob=7, k=.85, wear=.04); p.line([(fx(.1), fz(2.47)), (fx(1.0), fz(2.44))], .03, 'cream', .8, wear=.2)
+p.text('1. toaster\n2. ???\n3. big', fx(.6), fz(2.93), .23, 'cream', 'hand', wob=6, k=.85, wear=.03)
 E.mat('floor', img=p.save(), grime=0, bumpk=.8, bdist=.02)
 with E.obj('floor'): E.ground(X0, Z0, X1, Z1, 0, 'floor', dens=1.15)
 T_ = .5; E.mat('earth', '#9a6c48', .9, var=.25, bump=.2, grime=0); E.mat('earth2', '#6b5568', .9, var=.25, bump=.2, grime=0)
-slab(E, X0-T_, Z0-T_, X1+.12, Z1+.12, [(.14, 'concrete', 0), (.34, 'earth', .05), (.4, 'earth2', .02), (.22, 'dteal', .16)], y=-.004)
-E.ground(X0, Z1, X1+.1, Z1+.1, -.003, 'concrete'); E.ground(X1, Z0, X1+.1, Z1, -.003, 'concrete')
+slab(E, X0-T_, Z0-T_, X1+.12, Z1+.12, [(.14, 'concrete', 0), (.34, 'earth', .05), (.4, 'earth2', .02), (.22, 'dteal', .16)], y=-.02)
+E.ground(X0, Z1, X1+.1, Z1+.1, 0, 'concrete'); E.ground(X1, Z0, X1+.1, Z1, 0, 'concrete')
 with E.at(X1+.09, 0, 0, ry=90):   # things in the soil, right side
     for a, y, r in ((-2.6, -.36, .1), (-1.1, -.3, .07), (.7, -.4, .12), (2.4, -.33, .08)): E.ball(a, y, 0, r, 'concrete', 7, 5, sy=.7)
     E.tube([(-3.6, -.28, .0), (1.9, -.28, .0)], .055, 'copper')
@@ -51,6 +51,7 @@ with E.at(0, 0, Z0):
     for sx in (-1, 1): E.box(DX+sx*.53, .3, 0, .1, 2.16, .14, 'dteal', .02)
     E.box(DX, 2.4, 0, 1.18, .1, .16, 'dteal', .02)
     E.quad(DX, 1.35, -.31, 1, 2.1, 'glow_mustard')
+    for i in range(6): E.box(DX-.32+i*.15, .32+.03*(i % 2), -.24, .1, 2.0, .02, 'tomato' if i % 2 else 'cream', .005)      # strip curtain
     with E.at(DX-.48, .3, -.02, ry=-24):    # door ajar, hinged on the left, light spills
         E.box(.42, 0, -.03, .84, 2.08, .06, 'teal', .012); E.box(.42, .18, .0, .62, .7, .03, 'dteal', .015); E.box(.42, 1.1, .0, .62, .74, .03, 'dteal', .015)
         E.cyl(.76, .98, .0, .035, .08, 'mustard', 10, axis='z')
@@ -208,16 +209,16 @@ with E.at(X0, 1.95, 1.75, ry=90): caged(E, 'glow_mustard', 'flicker_lamp')
 E.info.update(outlets=[[-1.75, .78, Z0+.06], [X0+.06, .72, Z1-3.55]], smoke=[[3.72, .04, .2], [-.55, 3.7, Z0+.14]])
 # ---- light: teal night, warm key that matches the game, warm shop
 E.world('#2a7488', .6); E.light('AREA', (5, 9, 4.2), 620, '#ffcf98', 1.6, to=(-.5, 0, -.5)); E.light('AREA', (-6, 9, 7), 260, '#5fb4c4', 5, to=(0, 0, 0))
-E.light('POINT', (DX, 2.68, Z0+.3), 46, '#ffb765', .1); E.light('SPOT', (DX+.05, 1.9, Z0-.15), 160, '#ffa84a', .3, to=(DX+.5, 0, -2), spot=95)
+E.light('POINT', (DX, 2.68, Z0+.3), 46, '#ffb765', .1); E.light('SPOT', (DX+.05, 1.9, Z0-.15), 270, '#ffa84a', .3, to=(DX+.6, 0, -1.8), spot=100)
 E.light('AREA', (WX, 1.7, Z0-.02), 26, '#ffb14f', 1.2, to=(WX, .4, -2)); E.light('POINT', (WX, 2.8, Z0+.45), 30, '#ff4a28', .3); E.light('POINT', (-4.25, .85, .95), 9, '#ffb052', .12); E.light('POINT', (X0+.25, 1.95, 1.75), 9, '#ffb052', .06)
 def city(p):     # what the puddles see
-    p.a = p.a*(1+np.linspace(0, 5, p.H)[:, None, None]); rn = random.Random(3); p.disc(2.6, .5, .16, '#fff3d0'); p.disc(2.6, .5, .4, '#7fb7bd', .5, .12)
-    for i in range(16):
-        x = i*.25; h = rn.uniform(.5, 1.3); p.rect(x, p.h-h, .24, h, '#16262e')
+    p.a = p.a*(1.2+np.linspace(0, 2.6, p.H)[:, None, None]); rn = random.Random(3); p.disc(2.62, .62, .07, '#fff3d0'); p.disc(2.62, .62, .3, '#7fb7bd', .5, .1)
+    for i in range(40):
+        x = i*.1; h = rn.uniform(.35, 1.15); p.rect(x, p.h-h, .097, h, '#1b3540')
         for a in range(3):
-            for b in range(int(h/.14)):
-                if rn.random() < .5: p.rect(x+.03+a*.07, p.h-h+.04+b*.14, .04, .07, rn.choice(['mustard', 'cream', 'mustard', 'mint', 'tomato']))
-E.card(-9, 13, -9, 30, 14, city, 1.6, ry=45, rx=42)
-E.light('AREA', (3, .6, 12), 170, '#7fc0c8', 4, to=(0, -.6, 3)); E.light('AREA', (12, .6, 3), 170, '#ffc890', 4, to=(3, -.6, 0))
-E.exposure = 1.25; E.sat = 1.2
+            for b in range(int(h/.05)):
+                if rn.random() < .45: p.rect(x+.012+a*.028, p.h-h+.015+b*.05, .016, .026, rn.choice(['mustard', 'cream', 'mustard', 'mint', 'tomato']))
+E.card(-9, 17, -9, 32, 15, city, 1.7, ry=45, rx=42)
+E.light('AREA', (3, .6, 12), 480, '#7fc0c8', 4, to=(0, -.6, 3)); E.light('AREA', (12, .6, 3), 480, '#ffc890', 4, to=(3, -.6, 0))
+E.exposure = 1.36; E.sat = 1.2
 E.main()

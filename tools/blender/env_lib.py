@@ -347,7 +347,10 @@ class Env:
         k = h/6; w = sum(NARROW.get(c, 4)+gap for c in text)-gap; cx = -w/2
         for ch in text:
             for st in STROKES[ch]:
-                s.tube([((cx+float(a))*k+x, float(b)*k+y, z) for a, b in (p.split(',') for p in st.split())], r, mat, seg=5)
+                P = [np.array([(cx+float(a))*k+x, float(b)*k+y, z]) for a, b in (p.split(',') for p in st.split())]; run = [P[0]]
+                for i in range(1, len(P)):
+                    run.append(P[i])
+                    if i == len(P)-1 or np.dot(P[i]-P[i-1], P[i+1]-P[i]) < .1*np.linalg.norm(P[i]-P[i-1])*np.linalg.norm(P[i+1]-P[i]): s.tube(run, r, mat, seg=5); run = [P[i]]      # sharp corners start a new tube
             cx += NARROW.get(ch, 4)+gap
         return w*k
     # -- lights
@@ -362,7 +365,7 @@ class Env:
         o.visible_camera = False; return o
     def card(s, x, y, z, w, h, paint, k=1.0, ry=0, rx=0):
         """Something out of frame that only shiny things can see (puddle reflections)."""
-        p = Paint(s.id+'_card', 4, 4*h/w, 128, '#0b1c24'); paint(p); f = p.save()+'_a.png'; m = bpy.data.materials.new('card'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+        p = Paint(s.id+'_card', 4, 4*h/w, 300, '#0b1c24'); paint(p); f = p.save()+'_a.png'; m = bpy.data.materials.new('card'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
         e = nt.nodes.new('ShaderNodeEmission'); o = nt.nodes.new('ShaderNodeOutputMaterial'); t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(f); nt.links.new(t.outputs[0], e.inputs[0]); e.inputs[1].default_value = k; nt.links.new(e.outputs[0], o.inputs[0])
         M = s.M@T(x, y, z)@R('y', ry)@R('x', rx); V = [(M@np.array([a*w/2, b*h/2, 0, 1]))[:3] for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; me = bpy.data.meshes.new('card'); me.from_pydata([(v[0], -v[2], v[1]) for v in V], [], [(0, 1, 2, 3)]); u = me.uv_layers.new(); u.data.foreach_set('uv', [0, 0, 1, 0, 1, 1, 0, 1]); me.materials.append(m)
         ob = bpy.data.objects.new('card', me); s.sc.collection.objects.link(ob); ob.visible_camera = ob.visible_diffuse = ob.visible_shadow = ob.visible_transmission = False
@@ -401,6 +404,7 @@ class Env:
     def grade(s, a):
         a = np.clip(np.asarray(a, dtype=np.float32), 0, None)*getattr(s, 'exposure', 1.0)
         lum = (a@np.array([.2126, .7152, .0722], np.float32))[..., None]; a = np.clip(lum+(a-lum)*getattr(s, 'sat', 1.08), 0, None)
+        t = np.clip((a.max(-1, keepdims=True)-.9)/5, 0, 1)**.6*.5; a = a*(1-t)+t*a.max(-1, keepdims=True)*np.array([1, .86, .62], np.float32)*.9      # hot things go creamy, not neon yellow
         k = .55; a = np.where(a > k, k+(1-k)*(1-np.exp(-(a-k)/(1-k))), a)
         lift = getattr(s, 'lift', None)
         if lift: a = a+np.array(lin(lift[0]))*lift[1]*np.clip(1-a*4, 0, 1)
@@ -445,7 +449,7 @@ class Env:
                 if hit: out.append((p, i))
         print('visible %d / %d faces' % (len(out), tot), flush=True); return out
     # -- bake + export
-    def bake(s, spp=128, res=2048, q=84, margin=3):
+    def bake(s, spp=128, res=2048, q=90, margin=3):
         glow = [p for p in s.prims if p['mat'].startswith('glow_')]; solid = [p for p in s.prims if not p['mat'].startswith('glow_')]
         if getattr(s, 'pv', None): bpy.data.objects.remove(s.pv); s.pv = None
         vis = s.visible(s.prims); vs = {(id(p), i) for p, i in vis}; faces = [(p, i) for p, i in vis if not p['mat'].startswith('glow_')]

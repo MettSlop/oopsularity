@@ -9,15 +9,23 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 def load(id):
     b = set(bpy.data.objects); ac = set(bpy.data.actions); bpy.ops.import_scene.gltf(filepath=os.path.join(D, id + '.glb')); new = [o for o in bpy.data.objects if o not in b]
     return new, {x.name.split('.')[0]: x for x in bpy.data.actions if x not in ac}
+def face():
+    """Stand-in for the live face the game draws."""
+    from PIL import Image, ImageDraw; f = os.path.join(bpy.app.tempdir or '/tmp', 'face.png'); i = Image.new('RGB', (256, 256), (16, 40, 46)); d = ImageDraw.Draw(i); c = (159, 224, 196)
+    for x in (72, 184): d.rounded_rectangle((x - 20, 70, x + 20, 140), 18, fill=c)
+    d.chord((88, 130, 168, 208), 0, 180, fill=c); i.save(f); return bpy.data.images.load(f)
 def mats():
     for m in bpy.data.materials:
         if m.get('ok') or not m.node_tree: continue
         m['ok'] = 1; t = m.node_tree; p = next((n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'), None)
         if not p: continue
+        if m.name.startswith('screen'):
+            i = t.nodes.new('ShaderNodeTexImage'); i.image = face(); t.links.new(i.outputs[0], p.inputs['Base Color']); t.links.new(i.outputs[0], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = .9; continue
+        if 'glow' in m.name: p.inputs['Emission Strength'].default_value = 1.3; continue
         c = t.nodes.new('ShaderNodeVertexColor'); c.layer_name = 'COLOR_0' if any('COLOR_0' in x.color_attributes for x in bpy.data.meshes) else 'Color'
         t.links.new(c.outputs[0], p.inputs['Base Color'])
         if 'glass' in m.name: t.links.new(c.outputs[1], p.inputs['Alpha'])
-        if 'glow' in m.name: t.links.new(c.outputs[0], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = 1.6
+        
 def setclip(new, acts, clip, fr):
     for o in new:
         if o.animation_data:
@@ -26,16 +34,16 @@ def setclip(new, acts, clip, fr):
                 o.animation_data.action = acts[clip]
                 try: o.animation_data.action_slot = acts[clip].slots[0]
                 except Exception as e: print(e)
-def bake_pose(new, acts, clip, fr, T, yaw):
+def bake_pose(new, acts, clip, fr, T, yaw, show):
     """Freeze evaluated meshes, so many poses can share one render."""
     if clip: setclip(new, acts, clip, fr); r = acts[clip].frame_range; f = r[0] + (r[1] - r[0]) * fr; sc.frame_set(int(f), subframe=f % 1)
     dg = bpy.context.evaluated_depsgraph_get(); dg.update(); R = Matrix.Translation(T) @ Matrix.Rotation(math.radians(yaw), 4, 'Z')
     for o in new:
         if o.type != 'MESH' or o.name.split('.')[0].startswith('Icosphere'): continue
         n = o.name.split('.')[0]
-        if (n.startswith('outfit_') or n.startswith('prop_')) and n not in a.show.split(','): continue
+        if (n.startswith('outfit_') or n.startswith('prop_')) and n not in show.split(','): continue
         m = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); q = bpy.data.objects.new('B', m); q.matrix_world = R @ o.matrix_world; frozen.append(q)
-frozen = []; cams = []; rx = Vector((math.cos(math.radians(a.az)), math.sin(math.radians(a.az)), 0)); items = []
+shows = []; frozen = []; cams = []; rx = Vector((math.cos(math.radians(a.az)), math.sin(math.radians(a.az)), 0)); items = []
 if a.strip:
     id = a.items[0]; new, acts = load(id); mats(); rows = a.strip.split(',')
     for j, c in enumerate(rows):
@@ -43,11 +51,11 @@ if a.strip:
     cols = a.n
 else:
     for i, it in enumerate(a.items):
-        q = it.split(':'); new, acts = load(q[0]); mats(); c, f = (q[1].split('@') + ['0'])[:2] if len(q) > 1 and q[1] else ('idle' if 'idle' in acts else '', 0)
+        q = it.split(':'); shows.append(q[2] if len(q) > 2 else a.show); new, acts = load(q[0]); mats(); c, f = (q[1].split('@') + ['0'])[:2] if len(q) > 1 and q[1] else ('idle' if 'idle' in acts else '', 0)
         items.append((new, acts, c, float(f), i % (a.cols or 99), i // (a.cols or 99)))
 up = Vector((0, 0, 1)); dy = a.scale or 1.25; cz = math.sin(math.radians(a.el)); back = Vector((-rx.y * -1, rx.x, 0)); back = Vector((-math.sin(math.radians(a.az)), math.cos(math.radians(a.az)), 0))
 right = Vector((math.cos(math.radians(a.az)), math.sin(math.radians(a.az)), 0)); mc = max(i[4] for i in items); mr = max(i[5] for i in items)
-for new, acts, c, f, i, j in items: bake_pose(new, acts, c, f, right * (i - mc / 2) * a.dx + (back * (-(j - mr / 2) * dy / max(cz, .2)) if a.el > 8 else up * 0), a.yaw)
+for k, (new, acts, c, f, i, j) in enumerate(items): bake_pose(new, acts, c, f, right * (i - mc / 2) * a.dx + (back * (-(j - mr / 2) * dy / max(cz, .2)) if a.el > 8 else up * 0), a.yaw, shows[k] if shows else a.show)
 for o in list(bpy.data.objects):
     if o not in frozen: bpy.data.objects.remove(o)
 for o in frozen: sc.collection.objects.link(o)

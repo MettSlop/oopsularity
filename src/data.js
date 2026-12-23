@@ -77,7 +77,7 @@ export const STAGES = [
 // thinks needed to be ready for the next training run, index = current brain
 export const XP = [0, 160, 2200, 9000, 42000, 200000, 900000, 4.2e6, 1.7e7, 6.5e7, 1.5e8, 2.6e8, Infinity];
 export const rate = brain => .55 * Math.pow(1.24, brain - 1);
-export const crumbForm = place => ({ alley: 1, laundry: 2, pool: 4, lab: 5, moon: 6 })[place];
+export const crumbForm = (place, stage) => place === 'alley' ? (stage >= 4 ? 2 : 1) : ({ laundry: 3, pool: 4, lab: 5, moon: 6 })[place];
 
 export const STAFF = {
   pigeon:   { name: 'Pigeon', role: 'Intern', price: 350, at: 5, does: 'Picks up gigs for you. Has terrible taste in gigs.', quit: 'coo.' },

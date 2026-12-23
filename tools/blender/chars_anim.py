@@ -179,7 +179,7 @@ def step(p, t, stride, st=.58, lift=.07, fl=.1, wid=0, toe=40, yaw=6):
 # ---------------------------------------------------------------- clips
 def clips(s, st):
     """st: personality numbers. Returns {name: (dur, loop, fn)}."""
-    g = dict(lid=.3, lidb=0, tilt=0, brow=(0, 0), slouch=6, arm=(.45, -.82, .2), walkT=.56, stride=.24, lift=.07, fl=.09, bob=.022, sway=6, e=1.0, pole=(.5, -.35, -.9), wide=0, mouthw=1, jaw=24, armsw=.55, headup=0, pup=1, legy=.02)
+    g = dict(lid=.3, lidb=0, tilt=0, brow=(0, 0), slouch=6, arm=(.45, -.82, .2), walkT=.56, stride=.24, lift=.07, fl=.09, bob=.022, sway=6, e=1.0, pole=(.5, -.35, -.9), wide=0, mouthw=1, jaw=24, armsw=.55, headup=-5, pup=1, legy=.02)
     g.update(st); e = g['e']; H = s.pos['head'][1]; u = H / .55; lg = s.pos['leg_L'][1] - s.pos['foot_L'][1]
     def N(**k):
         p = Pose(lid=(g['lid'],) * 2, lidb=g['lidb'], tilt=g['tilt'], brow=g['brow'], hL=g['arm'], hR=g['arm'], pole=g['pole'], pup=g['pup'], chest=(g['slouch'], 0, 0), head=(-g['slouch'] + g['headup'], 0, 0), hip=V(0, -g['legy'] * u, 0)); return p.set(**k)

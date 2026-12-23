@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Sim, newState } from './sim.js';
 import { World } from './world.js';
 import { UI } from './ui.js';
-import { PLACES, PLACE_ORDER, STAGES, STAFF, ITEMS } from './data.js';
+import { PLACES, PLACE_ORDER, STAGES, STAFF, ITEMS, crumbForm } from './data.js';
 import { CRUMB, NEWS, INTRO } from './lines.js';
 import * as M from './moments.js';
 import * as snd from './audio.js';
@@ -49,7 +49,7 @@ class Game {
       solved: (n, a, tape) => { u.unmark('i' + n.id); w.removeSpot(n.id); if (n.uid) { const it = sim.item(n.uid), m = w.items.get(n.uid); if (it) { w.look(it); m.bump = 1; } w.syncCables(); } const p = a; w.fx.puff({ x: p.x, z: p.z }, 8); snd.play(n.kind === 'fire' ? 'extinguish' : tape ? 'tape3' : 'fix_done'); if (n.kind === 'tantrum') { if (a.id === 'raccoon') u.talk(); } else if (a.id === 'raccoon' && !sim.incidents.length) w.emote('raccoon', 'cheer', 1.4); },
       cleared: n => { u.unmark('i' + n.id); w.removeSpot(n.id); }, begin: (a, j) => { if (j.kind === 'tape') { snd.any('tape', 3); setTimeout(() => snd.any('tape', 3), 450); } else if (j.kind === 'fix' || j.kind === 'untape') { snd.any('wrench', 2, { vol: a.id === 'raccoon' ? 1 : .4 }); if (j.dur > 3) setTimeout(() => snd.any('wrench', 2, { vol: .7 }), 1500); } else if (j.kind === 'douse') snd.play('extinguish'); if (a.id === 'goose') snd.play('goose_honk'); if (a.id === 'capybara') snd.play('capy_hum'); if (a.id === 'goose') w.emote('goose', 'honk', 1); },
       queued: a => { if (a.id === 'raccoon' && this.started) snd.any('rac_chitter', 3, { vol: .6, gap: .5 }); }, hired: (id, l) => { snd.play('levelup'); if (l === 1) { w.addActor(id); u.news(`<b>${STAFF[id].name}</b> works here now. Nobody signed anything.`, 'good'); setTimeout(() => u.say(STAFF[id].quit, id), 1200); if (id === 'pigeon') snd.play('pigeon_coo'); } },
-      tick: g => { if (this.started) { snd.play('levelup'); u.news(`${g[2]}: done`, 'good'); } }, stage: (S, prev) => this.big(async () => { w.fx.confetti({ x: sim.workers.raccoon.x, z: sim.workers.raccoon.z, y: 0 }); w.emote('raccoon', 'cheer', 3); await wait(.7); await M.stageCard(S, prev, sim.s.stage + 1); this.outfit(); }),
+      tick: g => { if (this.started) { snd.play('levelup'); u.news(`${g[2]}: done`, 'good'); } }, stage: (S, prev) => this.big(async () => { w.fx.confetti({ x: sim.workers.raccoon.x, z: sim.workers.raccoon.z, y: 0 }); w.emote('raccoon', 'cheer', 3); await wait(.7); await M.stageCard(S, prev, sim.s.stage + 1); this.outfit(); const n = crumbForm(sim.s.place, sim.s.stage); if (n !== w.crumb.form) { await w.setCrumb(n); w.crumb.bump = 1; w.fx.puff(w.crumb.root.position, 20); setTimeout(() => u.say('i am in the microwave now. it is roomy'), 900); } }),
       promise: ok => { u.news(ok ? NEWS.promiseOk : NEWS.promiseBad, ok ? 'good' : 'bad'); snd.play(ok ? 'hype' : 'wind_down'); }, call: () => u.call(), offer: () => { },
       singularity: () => this.big(async () => { u.clearMarks(); el('hud').style.display = 'none'; store.del(); await M.ending(sim, w, async keep => { const n = newState({ keep, ng: sim.s.ng }); this.wiped = false; store.set({ at: Date.now(), q: w.q, vol: snd.vol, s: n }); this.wiped = true; location.reload(); }); }),
     };

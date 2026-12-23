@@ -102,7 +102,7 @@ def blazer():
     cl, dk = '#454a78', '#33375e'; b = suit(cl, dk, .105, .195, .165, .066, .062)
     V1 = poly2([(-.062, .53), (.062, .53), (.004, .285), (-.004, .285)])
     btm = poly2([(-.045, .06), (.045, .06), (.004, .20), (-.004, .20)])
-    P = [blob_mesh(b, .0125, 1500, cl, [(front(V1, .02), 'cream'), (armonly(cuffpaint(1.80)), 'cream')])]
+    P = [blob_mesh(b, .0125, 1200, cl, [(front(V1, .02), 'cream'), (armonly(cuffpaint(1.80)), 'cream')], tol=.005)]
     for s in (1, -1):
         P.append(patch(poly2([(s * .004, .275), (s * .066, .50), (s * .118, .455), (s * .098, .415), (s * .118, .405)][::s]), (min(0, s * .13), .26), (max(0, s * .13), .51), .024, b, .010, dk, edge=.004))
         P.append(patch(poly2([(s * .065, .205), (s * .15, .205), (s * .15, .228), (s * .065, .228)], .002), (min(0, s * .16), .19), (max(0, s * .16), .24), .03, b, .009, dk, edge=.004))
@@ -116,7 +116,7 @@ def blazer():
 def labcoat():
     b = suit('white', 'cream', .085, .205, .150, .062, 0); 
     V1 = poly2([(-.07, .53), (.07, .53), (.052, .30), (.075, .05), (-.075, .05), (-.052, .30)])
-    P = [blob_mesh(b, .0125, 1500, 'white', [(front(V1, .02), 'teal'), (front(inter(V1, lambda u, v: v - .215), .02), 'plum')])]
+    P = [blob_mesh(b, .0125, 1300, 'white', [(front(V1, .02), 'teal'), (front(inter(V1, lambda u, v: v - .215), .02), 'plum')])]
     lc = '#e4dcc8'
     for s in (1, -1):
         P.append(patch(poly2([(s * .054, .30), (s * .070, .505), (s * .125, .46), (s * .108, .425), (s * .128, .41)][::s]), (min(0, s * .14), .28), (max(0, s * .14), .515), .024, b, .010, lc, edge=.004))
@@ -139,7 +139,7 @@ def space():
         b.ell('foot_' + d, f((.099, .050, .040)), (.082, .058, .116), k=.015); b.box('foot_' + d, f((.099, .014, .036)), (.076, .014, .110), .014, k=.008); b.torus('foot_' + d, f((.092, .098, 0)), .044, .018, k=.006)
     hand = armonly(cuffpaint(1.06)); boot = lambda p: p[:, 1] - .088
     ring = lambda p: np.abs(p[:, 1] - .468) - .024 + np.maximum(0, np.hypot(p[:, 0], p[:, 2]) - .155) * 9
-    P = [blob_mesh(b, .0125, 1900, '#aab3b8', [(hand, 'tomato'), (boot, 'tomato'), (lambda p: np.maximum(boot(p), p[:, 1] - .026), 'cream'), (ring, 'mustard')], mat='metal')]
+    P = [blob_mesh(b, .0125, 1500, '#aab3b8', [(hand, 'tomato'), (boot, 'tomato'), (lambda p: np.maximum(boot(p), p[:, 1] - .026), 'cream'), (ring, 'mustard')], mat='metal', tol=.006)]
     bx = [rbox((0, .345, .158), (.068, .046, .026), .012, 'cream', 'chest', 2), sphere((-.036, .358, .186), (.013, .013, .010), 'tomato', 'chest', 10, 6, 'gloss'), sphere((0, .358, .186), (.013, .013, .010), 'mint', 'chest', 10, 6, 'gloss'), rbox((.036, .345, .185), (.016, .024, .006), .004, 'ink', 'chest', 1), rbox((-.018, .328, .185), (.03, .006, .004), .003, 'plum', 'chest', 1)]
     P += bx + [rbox((0, .355, -.185), (.105, .115, .052), .028, 'cream', 'chest', 2), rbox((0, .355, -.236), (.11, .020, .006), .005, 'tape', 'chest', 1), sphere((.052, .475, -.19), (.03, .02, .03), 'tomato', 'chest', 10, 6), sphere((-.052, .475, -.19), (.03, .02, .03), 'mustard', 'chest', 10, 6)]
     P.append(tube([(.10, .43, -.19), (.17, .40, -.12), (.175, .345, .04), (.12, .31, .145), (.065, .335, .165)], .014, 'mustard', 'chest', 7, n=4))
@@ -147,7 +147,7 @@ def space():
     # fishbowl: open at the neck, painted reflections
     R0 = .345; c = vec(0, .765, .0); gl = sphere(c, (R0, R0 * .93, R0 * .96), '#cfeee6', 'head', 22, 11, 'glass', 26, 180); gl.a[:] = .13; gl.noao = True
     G = [gl, lathe([(.150, 0), (.168, .004), (.172, .02), (.160, .036), (.146, .036)], 24, 'mustard', 'head').xf(T=(0, .452, 0))]
-    for th, a0, a1, w in ((126, 18, 62, 7.5), (118, 68, 76, 6)):
+    for th, a0, a1, w in ((128, 74, 112, 6.5), (120, 118, 126, 5)):
         q = []
         for i in range(13):
             for j in (-1, 0, 1): u = np.radians(a0 + (a1 - a0) * i / 12); v = np.radians(th + j * w * np.sin(np.pi * min(1, (i + .6) / 12.6)) ** .5); q.append(vec(np.sin(v) * np.sin(u), -np.cos(v), np.sin(v) * np.cos(u)))
@@ -178,13 +178,13 @@ def hero_clips():
     def tape(t):
         q = t * 3; a = TAU * q; b = S(t, 0, 3); n = S(t); p = N(); r = .42
         p.hR = (.02 + r * np.cos(a) * 1.0, .02 + r * np.sin(a) * 1.05, .86); p.hL = (.05 - r * .55 * np.cos(a), -.08 - r * .6 * np.sin(a), .80); p.pole = (1, -.1, -.5); p.hrR = (0, 0, 40 * np.sin(a))
-        h = abs(S(t, 0, 1.5)); p.set(hip=V(.028 * np.cos(a), .012 * b - .012, .01), hipr=(4, 11 * np.cos(a), 6 * n), spine=(5, 9 * np.cos(a), -4 * n), chest=(7 + 4 * b, 12 * np.cos(a), 5 * b), head=(-4 + 8 * S(t, .1, 3), -14 * np.cos(a + .5), 13 * S(t, .15)))
+        h = abs(S(t, 0, 1.5)); p.set(hip=V(.028 * np.cos(a), .012 * b - .012, .01), hipr=(4, 11 * np.cos(a), 6 * n), spine=(5, 9 * np.cos(a), -4 * n), chest=(7 + 4 * b, 12 * np.cos(a), 5 * b), head=(-14 + 8 * S(t, .1, 3), -14 * np.cos(a + .5), 13 * S(t, .15)))
         p.fL = (.02, max(0, n) * .07, 0, max(0, n) * 25, 14); p.fR = (.02, max(0, -n) * .07, 0, max(0, -n) * 25, 14); p.set(lid=(.0, .45 + .3 * max(0, b)), tilt=10, brow=(.25, 10), brow2=-.4, gaze=(12 * np.cos(a), 10 * np.sin(a)), pup=.8); p.sq = 1 + .035 * b
         return tm(p, .28 + .2 * b)
     def fix(t):
         k = K(t, (0, 0), (.16, -.3), (.27, 1, 'out'), (.36, .85), (.5, -.3), (.61, 1, 'out'), (.70, .88), (.80, -.65), (.90, 1.2, 'inn'), (.95, .95), (1, 0)); sh = S(t, 0, 14) * .5 * (k > .8); p = N()
         p.hR = (.12, .52 - .92 * k, .80 + .06 * sh); p.hL = (-.02, -.45, .78); p.pole = (1, -.1, -.4); p.hrR = (-12 + 42 * k, 0, 0)
-        p.set(hip=V(-.02, -.028 - .016 * k, .02 * k), hipr=(8 + 5 * k, 9 - 11 * k, -5), spine=(5 + 6 * k, 6 - 8 * k, 0), chest=(4 + 9 * k, 7 - 12 * k, 2 * sh), head=(-4 - 7 * k, -8 + 9 * k, 9 + 3 * sh), fL=(.035, 0, .06, 0, 16), fR=(.035, 0, -.04, 0, 26))
+        p.set(hip=V(-.02, -.028 - .016 * k, .02 * k), hipr=(8 + 5 * k, 9 - 11 * k, -5), spine=(5 + 6 * k, 6 - 8 * k, 0), chest=(4 + 9 * k, 7 - 12 * k, 2 * sh), head=(-15 - 8 * k, -8 + 9 * k, 9 + 3 * sh), fL=(.035, 0, .06, 0, 16), fR=(.035, 0, -.04, 0, 26))
         sq = np.clip(k, 0, 1); p.set(lid=(.30 + .32 * sq, .16 + .22 * sq), lidb=.45 * sq, tilt=14, brow=(-.05 - .2 * sq, 16), gaze=(-6, -12)); p.sq = 1 - .035 * k; return tm(p, .14 + .22 * sq, .4)
     def think(t):
         a = S(t, 0, 8) * smooth(bump(t, .06, .52) * 2); b = S(t); p = N(); tp = max(0, S(t, 0, 5)) if t > .5 else 0
