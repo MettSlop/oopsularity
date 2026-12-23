@@ -57,7 +57,7 @@ with E.at(0, 0, Z0):
                 E.cyl(0, .47, .40, .28, .025, 'dark', 20, axis='z', b=0)
                 ring(.3, .045, 'steel', .43)
                 if i == 2:       # the only one that works
-                    with E.obj('spin_drum') if False else E.at(0, .47, .43):
+                    with E.at(0, .47, .43):
                         with E.obj('spin_drum'):
                             E.cyl(0, 0, 0, .27, .012, 'dteal', 18, axis='z', b=0)
                             for k in range(7): a = k*.9; E.ball(.15*math.cos(a), .15*math.sin(a), .015, .085, CL[k % 6], 8, 4, sy=.8, sz=.4)
@@ -101,7 +101,6 @@ with E.at(0, 0, Z0):
     with E.at(DX, 2.55, .06): E.neon('OPEN-ISH', 0, 0, .03, .26, 'glow_mint', r=.018); E.box(0, -.08, -.03, 1.62, .42, .05, 'ink', .02)
     pipe(E, [(-5.9, 2.0, .1), (.3, 2.0, .1)], .05, 'copper'); pipe(E, [(-5.9, 1.86, .08), (.3, 1.86, .08)], .035, 'steel'); [pipe(E, [(-4.45+i, 1.86, .1), (-4.45+i, 1.5, .1)], .03, 'steel' if i % 2 else 'copper', flange=False) for i in range(5)]
     with E.at(-3.2, 2.0, .16): E.tube([(.1*math.cos(a), .1*math.sin(a), .03) for a in np.linspace(0, 6.283, 13)[:-1]], .016, 'tomato', 5, closed=True); E.box(0, -.012, .02, .2, .024, .02, 'tomato', .005)
-    pin(E, 'socks', 1.72, 2.2, .7, .5, rz=2, z=.01) if False else None
     # tube lamps, one of them dying
     for x, nm in ((-3.6, None), (-.9, 'flicker_tube')):
         E.box(x, 2.93, .14, 1.5, .07, .2, 'white', .02)

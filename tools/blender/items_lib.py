@@ -15,6 +15,7 @@ PAL = dict(night='16323a', teal='2f7f7a', mint='9fe0c4', cream='f6e7c8', mustard
            gold='e3a83a', copper='c4703f', pcb='2f8a5b', ice='cfeef0', skin='d9a06b', grey='6d6874', navy='2b4a63',
            lilac='a48cb8', tan='dcb98a', potato='c99a5b', rubber='2d2833')
 MATS = dict(matte=(.85, 0, 1), satin=(.42, 0, 1), metal=(.34, .65, 1), glass=(.12, 0, .5))
+SHADER = dict(plasma='ff9ad0', disk='f7ad24', hole='05040a')   # own materials with UVs; the game swaps in shaders
 GLOW = dict(glow_mint='74e8bd', glow_mustard='f7ad24', glow_tomato='f04a20', glow_cream='f6e0b4')
 
 
@@ -50,6 +51,7 @@ def aim(a, b):
 
 
 class M:
+    UV = N = None
     def __init__(s, V, F, C=None): s.V = np.array(V, float).reshape(-1, 3); s.F = [tuple(f) for f in F]; s.C = C
     def d(s, fn): s.V = np.array([fn(*v) for v in s.V], float); return s     # deform
     def mv(s, pos=(0, 0, 0), rot=(0, 0, 0), sc=1):
@@ -246,6 +248,35 @@ def blob(parts, k=.05, res=.03):
     return M(V, F, w @ np.array([lin(p[-1]) for p in parts]))
 
 
+def bar(pts, w, h, b=.02, closed=False, up=(1, 0, 0)):
+    """chamfered rectangular bar swept along pts; w along `up`, h across it"""
+    P = np.array(pts, float); N = len(P); T = np.roll(P, -1, 0) - np.roll(P, 1, 0) if closed else np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
+    x, y = w / 2, h / 2; S = [(x, y - b), (x - b, y), (b - x, y), (-x, y - b), (-x, b - y), (b - x, -y), (x - b, -y), (x, b - y)]; V, F = [], []; u = np.array(up, float)
+    for i in range(N):
+        a = u - T[i] * (u @ T[i]); a /= np.linalg.norm(a); c = np.cross(T[i], a); V += [P[i] + a * q + c * r for q, r in S]
+    for i in range(N if closed else N - 1):
+        j = (i + 1) % N; F += [(i * 8 + k, i * 8 + (k + 1) % 8, j * 8 + (k + 1) % 8, j * 8 + k) for k in range(8)]
+    if not closed: F += [tuple(range(8))[::-1], tuple((N - 1) * 8 + k for k in range(8))]
+    return M(V, F)
+
+
+def uvtorus(R_, r, nu=96, nv=20):
+    """horizontal torus, UV u round the ring, v round the tube, seams split, analytic normals"""
+    V, N, UV = [], [], []
+    for i in range(nu + 1):
+        for j in range(nv + 1):
+            a, b = 2 * math.pi * i / nu, 2 * math.pi * j / nv; n = (math.cos(b) * math.sin(a), math.sin(b), math.cos(b) * math.cos(a)); N.append(n); UV.append((i / nu, j / nv)); V.append((R_ * math.sin(a) + r * n[0], r * n[1], R_ * math.cos(a) + r * n[2]))
+    w = nv + 1; m = M(V, [(i * w + j, (i + 1) * w + j, (i + 1) * w + j + 1, i * w + j + 1) for i in range(nu) for j in range(nv)]); m.N = np.array(N); m.UV = np.array(UV); return m
+
+
+def uvdisk(r0, r1, nu=96, nv=6):
+    """flat annulus facing +Y; UV u = angle, v = 0 inner .. 1 outer"""
+    V, UV = [], []
+    for i in range(nu + 1):
+        for j in range(nv + 1): a, t = 2 * math.pi * i / nu, j / nv; q = r0 + (r1 - r0) * t; V.append((q * math.sin(a), 0, q * math.cos(a))); UV.append((i / nu, t))
+    w = nv + 1; m = M(V, [(i * w + j, i * w + j + 1, (i + 1) * w + j + 1, (i + 1) * w + j) for i in range(nu) for j in range(nv)]); m.N = np.tile([0., 1, 0], (len(V), 1)); m.UV = np.array(UV); return m
+
+
 # marker-pen stroke font on a 4x6 grid
 FONT = {'A': '00 26 40|12 32', 'B': '00 06 36 45 33 03|33 42 41 30 00', 'C': '45 36 16 05 01 10 30 41', 'D': '00 06 26 44 42 20 00',
         'E': '40 00 06 46|03 33', 'F': '00 06 46|03 33', 'G': '45 36 16 05 01 10 30 41 43 23', 'H': '00 06|40 46|03 43', 'I': '20 26',
@@ -284,7 +315,7 @@ def text(s, h=.1, w=.18, wob=.05, seed=1, cen=True):
 class Item:
     def __init__(s, id, w, d):
         s.id, s.w, s.d = id, w, d; s.rng = np.random.default_rng(zlib.crc32(id.encode())); s.stack = [np.eye(4)]
-        s.nodes = [['body', np.eye(4), []]]; s.cur = 0; s.empties = {}
+        s.nodes = [['body', np.eye(4), [], None, 0]]; s.ph = 0; s.top = None; s.cur = 0; s.empties = {}
 
     def u(s, a, b=None): return s.rng.uniform(-a, a) if b is None else s.rng.uniform(a, b)
 
@@ -293,20 +324,31 @@ class Item:
         s.stack.append(s.stack[-1] @ (xf(pos, rot, sc) if m is None else m)); yield s; s.stack.pop()
 
     @contextmanager
+    def phase(s, k):
+        """build stage k: an empty `phase_k` holding `body_k` and any moving nodes made inside"""
+        old = s.cur, s.ph, s.top; s.nodes.append([f'phase_{k}', np.eye(4), [], None, k]); s.top = len(s.nodes) - 1
+        s.nodes.append([f'body_{k}', np.eye(4), [], s.top, k]); s.cur = len(s.nodes) - 1; s.ph = k; yield s
+        s.cur, s.ph, s.top = old
+
+    @contextmanager
     def node(s, name, pos=(0, 0, 0), rot=(0, 0, 0)):
         """a moving part, pivot at pos; parts inside use its local space"""
         m = s.stack[-1] @ xf(pos, rot); r = m[:3, :3]; m = m.copy(); m[:3, :3] = r / np.linalg.norm(r, axis=0)
-        old = s.cur; s.nodes.append([name, m, []]); s.cur = len(s.nodes) - 1; s.stack.append(s.stack[-1] @ xf(pos, rot)); yield s
-        s.stack.pop(); s.cur = old
+        old, ot = s.cur, s.top; s.nodes.append([name, m, [], s.top, s.ph]); s.cur = len(s.nodes) - 1; s.top = s.cur if s.top is not None else None; s.stack.append(s.stack[-1] @ xf(pos, rot)); yield s
+        s.stack.pop(); s.cur, s.top = old, ot
 
     def empty(s, name, pos): s.empties[name] = (s.stack[-1] @ np.array([*pos, 1]))[:3]
 
     def add(s, m, col='cream', mat='matte', pos=(0, 0, 0), rot=(0, 0, 0), sc=1, ang=62, jit=.035, a=1, mx=None, ao=1):
         assert m.F, 'empty mesh'
+        if os.environ.get('PROF'):
+            import sys; f = sys._getframe(1); ks = []
+            while f and 'items' in f.f_code.co_filename and 'build' not in f.f_code.co_filename: ks.append(f'{f.f_code.co_name}:{f.f_lineno}'); f = f.f_back
+            k = ' < '.join(ks[:2]); s.prof = getattr(s, 'prof', {}); s.prof[k] = s.prof.get(k, 0) + sum(len(q) - 2 for q in m.F)
         T = s.stack[-1] @ (xf(pos, rot, sc) if mx is None else mx); V = m.V @ T[:3, :3].T + T[:3, 3]; V[:, 1] = np.maximum(V[:, 1], 0)
         F = m.F if np.linalg.det(T[:3, :3]) > 0 else [f[::-1] for f in m.F]
         C = m.C if m.C is not None else np.tile(lin(col), (len(V), 1)); C = C * (1 + s.rng.uniform(-jit, jit, 3) * .6 + s.rng.uniform(-jit, jit))
-        s.nodes[s.cur][2].append((V, F, np.clip(C, 0, 1), mat, ang, a, ao)); return s
+        s.nodes[s.cur][2].append((V, F, np.clip(C, 0, 1), mat, ang, a, ao, None if m.N is None else m.N @ np.linalg.inv(T[:3, :3]), m.UV)); return s
 
     # --- small things every prop wants ---
     def led(s, pos, c='mint', r=.012, rot=(0, 0, 0)): s.add(cyl(r, r * 1.1, r * .4, 6), mat='glow_' + c, pos=pos, rot=(90 + rot[0], rot[1], rot[2]))
@@ -376,21 +418,24 @@ class Item:
 
     # --- bake + write ---
     def save(s, out):
-        rng = np.random.default_rng(3); tV, tF = [], []; off = 0; allV = []
-        for _, _, ps in s.nodes:
-            for V, F, C, mat, *_ in ps:
-                allV.append(V)
-                if mat == 'glass' or mat.startswith('glow'): continue
-                for f in F:
-                    for i in range(1, len(f) - 1): tF.append((f[0] + off, f[i] + off, f[i + 1] + off))
-                tV.append(V); off += len(V)
-        allV = np.vstack(allV); lo, hi = allV.min(0), allV.max(0)
+        for k, v in sorted(getattr(s, 'prof', {}).items(), key=lambda q: -q[1])[:34]: print('   ', v, k)
+        allV = np.vstack([p[0] for n in s.nodes for p in n[2]]); lo, hi = allV.min(0), allV.max(0)
         if max(-lo[0], hi[0]) > s.w / 2 + .002 or max(-lo[2], hi[2]) > s.d / 2 + .002 or lo[1] < -.012: print('  !! OUT OF BOUNDS', s.id, lo.round(3), hi.round(3))
-        G = 3; tF += [(off, off + 1, off + 2), (off, off + 2, off + 3)]; tV.append(np.array([(-G, -.002, -G), (-G, -.002, G), (G, -.002, G), (G, -.002, -G)]))
-        bvh = BVHTree.FromPolygons([tuple(v) for v in np.vstack(tV)], tF, epsilon=0.0)
+        def occluders(ph):      # a stage is only shaded by what is already built
+            tV, tF, off, G = [], [], 0, 4
+            for n in s.nodes:
+                if n[4] > ph: continue
+                for V, F, C, mat, *_ in n[2]:
+                    if mat == 'glass' or mat.startswith('glow') or mat in SHADER: continue
+                    for f in F:
+                        for i in range(1, len(f) - 1): tF.append((f[0] + off, f[i] + off, f[i + 1] + off))
+                    tV.append(V); off += len(V)
+            tF += [(off, off + 1, off + 2), (off, off + 2, off + 3)]; tV.append(np.array([(-G, -.002, -G), (-G, -.002, G), (G, -.002, G), (G, -.002, -G)]))
+            return BVHTree.FromPolygons([tuple(v) for v in np.vstack(tV)], tF, epsilon=0.0)
+        trees = {p: occluders(p) for p in {n[4] for n in s.nodes}}
         N = 44; ph = np.arange(N) * 2.399963; zz = np.sqrt(1 - (np.arange(N) + .5) / N); rr = np.sqrt(1 - zz * zz)
         H = np.stack([rr * np.cos(ph), rr * np.sin(ph), zz], 1); REACH = .55
-        def bake(P, Nn, st):
+        def bake(P, Nn, st, bvh):
             z = Nn; x = np.cross(z, [0, 1, 0] if abs(z[1]) < .9 else [1, 0, 0]); x /= np.linalg.norm(x); y = np.cross(z, x)
             D = H @ np.stack([x, y, z]); o = Vector(P + z * .004); q = 0
             for d in D:
@@ -398,34 +443,35 @@ class Item:
                 if h[0] is not None: q += (1 - h[3] / REACH) ** .8
             return 1 - st * min(1, q / N * 1.12)
         gl, tris = [], 0
-        for name, T, ps in s.nodes:
+        for name, T, ps, par, ph_ in s.nodes:
             Ti = np.linalg.inv(T); by = {}
-            for V, F, C, mat, ang, al, aos in ps:
+            for V, F, C, mat, ang, al, aos, NN, UV in ps:
                 fn = []
                 for f in F:
                     p = V[list(f)]; q = np.roll(p, -1, 0); fn.append(np.cross(p, q).sum(0) if len(f) > 3 else np.cross(p[1] - p[0], p[2] - p[0]))
                 fn = np.array(fn); ar = np.linalg.norm(fn, axis=1) + 1e-14; un = fn / ar[:, None]; adj = [[] for _ in V]
                 for i, f in enumerate(F):
                     for v in f: adj[v].append(i)
-                ct = math.cos(math.radians(ang)); B = by.setdefault(mat, dict(k={}, P=[], N=[], C=[], I=[]))
+                ct = math.cos(math.radians(ang)); B = by.setdefault(mat, dict(k={}, P=[], N=[], C=[], I=[], UV=[]))
                 loc = {}
                 for i, f in enumerate(F):
                     if ar[i] < 1e-11: continue
                     idx = []
                     for v in f:
-                        A = [j for j in adj[v] if un[j] @ un[i] >= ct]; nn = fn[A].sum(0); nn /= np.linalg.norm(nn) + 1e-14
+                        A = [j for j in adj[v] if un[j] @ un[i] >= ct]; nn = fn[A].sum(0) if NN is None else NN[v]; nn = nn / 1; nn /= np.linalg.norm(nn) + 1e-14
                         k = (v, *np.round(nn, 2))
                         if k not in loc:
                             loc[k] = len(B['P'])
                             m = np.ones(3)
-                            if not mat.startswith('glow') and mat != 'glass':
-                                ao = bake(V[v], nn, aos); fl = np.array([.17, .12, .2]); m = fl + (1 - fl) * ao; m = m * (.93 + .07 * nn[1])
+                            if not mat.startswith('glow') and mat != 'glass' and mat not in SHADER:
+                                ao = bake(V[v], nn, aos, trees[ph_]); fl = np.array([.17, .12, .2]); m = fl + (1 - fl) * ao; m = m * (.93 + .07 * nn[1])
                             B['P'].append(Ti[:3, :3] @ V[v] + Ti[:3, 3]); B['N'].append(Ti[:3, :3] @ nn); B['C'].append([*np.clip(C[v] * m, 0, 1), al])
+                            if UV is not None: B['UV'].append(UV[v])
                         idx.append(loc[k])
                     for t in range(1, len(idx) - 1): B['I'].append((idx[0], idx[t], idx[t + 1]))
-            tris += sum(len(b['I']) for b in by.values()); gl.append((name, T, by))
+            tris += sum(len(b['I']) for b in by.values()); gl.append((name, T, by, par))
         size = write_glb(os.path.join(out, s.id + '.glb'), s.id, gl, s.empties)
-        info = dict(w=s.w, d=s.d, h=round(float(hi[1]), 3), tris=tris); print(f"{s.id:11s} {info} {size // 1024}KB prims={sum(len(b) for _, _, b in gl)}", flush=True)
+        info = dict(w=s.w, d=s.d, h=round(float(hi[1]), 3), tris=tris); print(f"{s.id:11s} {info} {size // 1024}KB prims={sum(len(b[2]) for b in gl)}", flush=True)
         for e in ('plug', 'smoke'):
             if e not in s.empties: print('  !! missing', e)
         return info
@@ -443,7 +489,9 @@ def write_glb(path, id, nodes, empties):
         accs.append(d); return len(accs) - 1
     def mat(n):
         if n in mi: return mi[n]
-        if n in GLOW:
+        if n in SHADER:
+            c = lin(SHADER[n]); d = dict(name=n, doubleSided=n == 'disk', pbrMetallicRoughness=dict(baseColorFactor=[*(c * .25).round(4).tolist(), 1], metallicFactor=0, roughnessFactor=.5), emissiveFactor=c.round(4).tolist())
+        elif n in GLOW:
             c = lin(GLOW[n]); d = dict(name=n, pbrMetallicRoughness=dict(baseColorFactor=[*(c * .25).round(4).tolist(), 1], metallicFactor=0, roughnessFactor=.5), emissiveFactor=c.round(4).tolist())
         else:
             r, m, a = MATS[n]; d = dict(name=n, pbrMetallicRoughness=dict(metallicFactor=m, roughnessFactor=r))
@@ -454,20 +502,28 @@ def write_glb(path, id, nodes, empties):
         w = math.sqrt(max(0, 1 + np.trace(R_))) / 2
         if w > 1e-3: return [(R_[2, 1] - R_[1, 2]) / (4 * w), (R_[0, 2] - R_[2, 0]) / (4 * w), (R_[1, 0] - R_[0, 1]) / (4 * w), w]
         v = np.linalg.eigh(R_ + R_.T)[1][:, -1]; return [*v, 0]
-    for name, T, by in nodes:
+    kids = {}
+    for ix, (name, T, by, par) in enumerate(nodes):
         pr = []
         for m, b in by.items():
             if not b['I']: continue
             P = np.array(b['P'], '<f4'); N = np.zeros((len(P), 4), 'i1'); N[:, :3] = np.round(np.array(b['N']) * 127); I = np.array(b['I'])
             at = dict(POSITION=acc(P, 5126, 'VEC3', mm=True), NORMAL=len(accs)); accs.append(dict(bufferView=view(N, 34962), componentType=5120, normalized=True, count=len(P), type='VEC3')); views[-1]['byteStride'] = 4
-            if not m.startswith('glow'): at['COLOR_0'] = acc(np.round(np.array(b['C']) * 65535).astype('<u2'), 5123, 'VEC4', norm=True)
+            if b['UV']: at['TEXCOORD_0'] = acc(np.array(b['UV'], '<f4'), 5126, 'VEC2')
+            if not m.startswith('glow') and m not in SHADER: at['COLOR_0'] = acc(np.round(np.array(b['C']) * 65535).astype('<u2'), 5123, 'VEC4', norm=True)
             pr.append(dict(attributes=at, indices=acc(I.astype('<u2' if len(P) < 65535 else '<u4'), 5123 if len(P) < 65535 else 5125, 'SCALAR', 34963), material=mat(m)))
-        n = dict(name=name)
+        n = dict(name=name); kids.setdefault(par, []).append(ix + 1)
+        if par is not None: T = np.linalg.inv(nodes[par][1]) @ T
         if pr: meshes.append(dict(name=f'{id}_{name}', primitives=pr)); n['mesh'] = len(meshes) - 1
         if not np.allclose(T, np.eye(4)): n['translation'] = T[:3, 3].round(5).tolist(); n['rotation'] = [round(float(q), 6) for q in quat(T[:3, :3])]
+        if name == 'body' and not pr and len(nodes) > 1: kids[None].remove(ix + 1); n['name'] = 'unused'
         gn.append(n)
+    for p, k in kids.items():
+        if p is not None: gn[p + 1]['children'] = k
+    top = kids[None] + list(range(len(gn), len(gn) + len(empties)))
     for e, p in empties.items(): gn.append(dict(name=e, translation=p.round(4).tolist()))
-    gn[0]['children'] = list(range(1, len(gn)))
+    gn[0]['children'] = top
+    if any(n['name'] == id for n in gn[1:]): gn[0]['name'] = id + '_root'      # node names stay unique, or the loader renames one
     js = dict(asset=dict(version='2.0', generator='oopsularity items'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=[0])], nodes=gn, meshes=meshes, materials=mats, accessors=accs, bufferViews=views, buffers=[dict(byteLength=0)])
     while len(bin_) % 4: bin_.append(0)
     js['buffers'][0]['byteLength'] = len(bin_); j = json.dumps(js, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)

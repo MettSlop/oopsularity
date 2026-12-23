@@ -162,6 +162,73 @@ SFX = [(ui_tap, -26), (ui_open, -23), (ui_close, -24), (ui_no, -22), (buy, -19),
        (thunder, -17), (hype, -17), (wind_down, -19), (singularity_hit, -13)]
 
 
+# ---------------------------------------------------------------- second sprite: the endgame megaprojects
+def spin(L, partials, wob=0):
+    """steady partials locked to the loop: (Hz, amp, tremolo turns, depth)"""
+    return sum(a * cyc(L, round(f * L), i * 1.7) * (1 - d + d * (.5 + .5 * cyc(L, k, i))) for i, (f, a, k, d) in enumerate(partials))
+def clank(m, seed, f):
+    return verb(mix((0, ratchet(3, 78, seed)), (.17, kick(1, f, 170, .16, 1)), (.17, metal('pipe', .9, seed, 1.0)), (.172, metal('lid', .55, seed, .7)), (.175, modes(.8, hz(m) * np.array([1, 2.32, 4.25, 6.6]), [.5, .35, .2, .1], [.8, .5, .3, .15])), (.36, metal('pan', .25, seed, .3))), .9, .2)
+def build_clank1(): return clank(43, 1, 58)
+def build_clank2(): return clank(40, 2, 50)
+def build_clank3(): return clank(46, 4, 64)
+def build_done():
+    p = [(0, metal('pipe', .5, 1, .5)), (.0, ratchet(4, 74, 3)), (.27, kick(1, 40, 240, .4, 1.2)), (.27, bucket(1)), (.27, metal('gong', .7, 1, 2.0) * .7), (.27, metal('lid', .8, 2, 1.)), (.27, upright(36, 1.2, .9))]
+    for t, d, m in ((.55, .14, 67), (.69, .14, 72), (.83, .14, 76), (.97, .95, 81)): p += [(t, toy(m, d, .8)), (t, synbrass(m - 12, d, .6, .02, .3, 2600, .1) * .6)]
+    p += [(.97, synbrass(m, .95, .6, .02, .3, 2600, .1) * .5) for m in (53, 60, 65, 72)] + [(.97, till(105, .3))]
+    return verb(mix(*p), 1.2, .18)
+def plasma_loop():
+    L = loop_len(3); y = spin(L, [(55, .55, 1, .2), (82.5, .3, 2, .4), (110, .5, 1, .3), (110.67, .4, 3, .3), (165, .28, 2, .5), (220, .22, 3, .5), (221, .16, 1, .5), (330, .10, 4, .6), (440, .05, 5, .7)])
+    y = np.tanh(1.2 * y) + .10 * cnoise(L, lambda f: np.exp(-((f - 420) / 260) ** 2), 1) * (1 + .5 * cyc(L, 6)); return y + .018 * cnoise(L, lambda f: np.exp(-((f - 3200) / 1500) ** 2), 2) * (1 + .7 * cyc(L, 12))
+def plasma_charge():
+    s = 2.0; f = 55 * 2 ** (curve(s, (0, 0), (1, 1)) ** 1.6 * 2.6); u = np.linspace(0, 1, n_(s)); ph = np.cumsum(f) / SR
+    y = svf(saw(ph) + saw(ph * 1.503) * .6 + saw(ph * 2.007) * .4, 180 + 3800 * u ** 2.2, 1.6, 0) * (.2 + .8 * u) * (1 - .45 * u + .45 * u * np.sin(PI2 * np.cumsum(5 + 22 * u ** 2) / SR))
+    return fade(.5 * y + .35 * svf(nz(s, 3), 400 + 5000 * u ** 2, 1.5, 1) * u ** 2, .03, .03)
+def plasma_ignite():
+    s = 2.6; t = tt(s); w = np.clip(t / .16, 0, 1) ** 2 * np.exp(-np.maximum(t - .16, 0) * 1.9)
+    y = svf(nz(s, 8), 130 + 2200 * w ** 1.3, .7, 0) * w * 1.5 + np.sin(PI2 * np.cumsum(36 + 70 * np.exp(-t * 5)) / SR) * w * 1.1
+    ch = sum(choir(m, 1.1, .6, 'a', .35, 1.1)[:len(t)] for m in (57, 64, 69, 73)) + sum(strings(m, 1.1, .6, .3, 1.1)[:len(t)] for m in (45, 52, 76, 81)) * .7
+    return verb(np.tanh(mix(y, (.10, ch * .5), *[(.35 + .09 * i, celesta(float(m), 1.2, .4) * .35) for i, m in enumerate((81, 88, 93, 97, 100))])), 1.6, .22)
+def plasma_fail():
+    s = 1.5; f = curve(s, (0, 310), (.15, 340), (.7, 150), (1, 62)) * (1 + .05 * np.sin(PI2 * np.cumsum(curve(s, (0, 24), (1, 9))) / SR)); fl = .55 + .45 * np.sign(np.sin(PI2 * np.cumsum(curve(s, (0, 46), (1, 13))) / SR)); fl = filt(fl, None, 160)
+    y = voice(f, [(0, 'ae'), (.5, 'o'), (1, 'u')], .5, 4, 6) ; y = y / np.abs(y).max() * fl * curve(s, (0, 0), (.03, 1), (.6, .7), (1, 0))
+    return mix(fade(y * .7), (0, fade(filt(nz(s, 5), 700, 4000) * curve(s, (0, .2), (.4, .1), (1, 0)))), (1.52, bucket(.6)), (1.60, fade(line([(0, .35, 58, .6, .8)], 'mute', .5) * .6)))
+def quantum_loop():
+    L = loop_len(3); y = np.zeros(n_(L))
+    for i, m in enumerate((76, 76.13, 81, 81.1, 83, 88, 90, 95.1)): y += cyc(L, round(float(hz(m)) * L), i * 2.1) * (.5 + .5 * cyc(L, 1 + i % 5, i * 1.3)) ** 2 * .3 / (1 + i * .22)
+    r = np.random.default_rng(4)
+    for i in range(16):
+        g = celesta(float(r.choice([88, 90, 93, 95, 100, 102])) + r.choice([0, .3]), .4, .4)[:n_(.7)]; g = fade(g[::-1] if i % 3 == 0 else g, .01, .1); np.add.at(y, (r.integers(len(y)) + np.arange(len(g))) % len(y), g * r.uniform(.15, .5))
+    return y + .02 * cnoise(L, lambda f: np.exp(-((f - 6500) / 2000) ** 2), 6) * (1 + .8 * cyc(L, 7))
+def quantum_flip():
+    a = fade(celesta(88, .4, .8)[:n_(.16)][::-1], .02, .002); w = fade(tone(curve(.14, (0, 1300), (.5, 420), (1, 1900)), [1, .2]) * curve(.14, (0, .1), (.5, .4), (1, 0)))
+    return verb(mix(a, (.10, w), (.22, wood(88, .8, 1, .03)), (.22, celesta(93, .6, .8)[:n_(.7)]), (.225, celesta(99, .6, .5)[:n_(.6)])), .6, .18)
+def quantum_peek():
+    g = lambda m: fade(celesta(m, .05, .6)[:n_(.055)], .001, .02)
+    return mix(*[(.06 * i, g(m)) for i, m in enumerate((88, 95, 90, 97, 93))], (.32, fade(tone(curve(.13, (0, 900), (.3, 1500), (1, 1420)), [1, .15]) * curve(.13, (0, 0), (.15, .6), (.8, .5), (1, 0)))), (.32, wood(90, .7)), (.62, fade(tone(curve(.22, (0, 620), (1, 430)), [1, .1]) * curve(.22, (0, 0), (.2, .25), (1, 0)))))
+def fling():
+    s = .75; r = np.random.default_rng(2); ph = np.cumsum(curve(s, (0, 26), (.6, 60), (1, 95)) * (1 + .3 * drift(n_(s), 9))) / SR; c = np.zeros(n_(s)); c[np.where(np.diff(np.floor(ph)) > 0)[0]] = 1
+    creak = conv(c, np.pad(modes(.05, [340, 710, 1180, 2300], [1, .8, .6, .3], [.04, .03, .02, .01]), (0, 50))) * curve(s, (0, .3), (1, 1)) * .4
+    w = 1.5; u = np.linspace(0, 1, n_(w)); away = svf(nz(w, 9), 3200 * np.exp(-u * 2.6) + 200, 1.4, 1) * np.clip(u * 25, 0, 1) * np.exp(-u * 4.5) * .9 + tone(1250 * np.exp(-u * 1.1), [1, .1]) * np.exp(-u * 4) * np.clip(u * 12, 0, 1) * .16
+    return verb(mix(creak, (.70, fade(svf(nz(.12, 4), curve(.12, (0, 500), (1, 6000)), 1.5, 1) * curve(.12, (0, 0), (1, .8)), .01, .002)), (.81, en(nz(.05, 5), .0004, 100)), (.81, wood(66, 1, 1, .06)), (.81, bucket(.9)), (.82, fade(away))), .8, .15)
+def orbit_ping(): x = mix(celesta(100, .8, .5), (.004, till(112, .12))); return verb(filt(x, 700, 5000), 2.2, .7)
+def hole_loop():
+    L = loop_len(3); t = np.arange(n_(L)); r = 1 + .25 * cyc(L, 1); p = (.5 + .5 * np.sin(PI2 * (66 * t / n_(L)) + 1.6 * cyc(L, 2))) ** 3                  # purr: 22 flaps a second
+    b = spin(L, [(41, .6, 1, .3), (61.67, .4, 2, .3), (82, .45, 1, .3), (123, .3, 2, .4), (185, .2, 3, .4), (246.67, .14, 2, .5)]) + .35 * cnoise(L, lambda f: np.exp(-((f - 260) / 170) ** 2), 3)
+    return np.tanh(1.3 * b * (.22 + .9 * p) * r) + .05 * cnoise(L, lambda f: np.exp(-((f - 900) / 400) ** 2), 4) * (.5 + .5 * cyc(L, 1, 2)) ** 2
+def hole_gulp():
+    s = .34; suck = fade(svf(nz(s, 2), curve(s, (0, 2600), (1, 320)), 2.5, 1) * curve(s, (0, 0), (.9, 1), (1, 0)) ** 2); g = lambda a, b, d: fade(tone(curve(d, (0, a), (.35, b), (1, a * 1.7)), [1, .5, .25, .1]) * curve(d, (0, 0), (.2, 1), (1, 0)))
+    return verb(mix(suck * .8, (.32, g(210, 75, .16)), (.33, kick(.9, 46, 90, .16, .2)), (.50, g(150, 62, .20) * .7), (.52, en(tone(curve(.07, (0, 300), (1, 760))), .003, 34) * .35)), .7, .18)
+def hole_burp():
+    s = .85; f = curve(s, (0, 72), (.25, 98), (.7, 84), (1, 52)) * (1 + .10 * drift(n_(s), 28)); y = voice(f, [(0, 'u'), (.2, 'a'), (.65, 'ae'), (1, 'o')], .3, 4, 7, .5); y = np.tanh(2.4 * y / np.abs(y).max()) * curve(s, (0, 0), (.06, 1), (.7, .8), (1, 0))
+    return verb(mix(fade(y * .6, .004, .05), (.02, kick(.6, 44, 60, .2, 0)), (.98, metal('coin', .5, 2, .35) * .5), (1.10, metal('bottle', .3, 1, .3) * .5)), 1.5, .28)
+def hole_hungry():
+    s = 1.25; f = curve(s, (0, 250), (.25, 430), (.45, 390), (.65, 470), (1, 215)) * (1 + .03 * np.sin(PI2 * 6.5 * tt(s))); y = voice(f, [(0, 'u'), (.3, 'i'), (.6, 'e'), (1, 'u')], .08, 6, 8)
+    return verb(mix(fade(y / np.abs(y).max() * curve(s, (0, 0), (.12, .8), (.65, 1), (1, 0)), .02, .08) * .6, (.75, fade(voice(curve(.7, (0, 62), (.5, 90), (1, 48)), [(0, 'w'), (.5, 'o'), (1, 'w')], .2, 4, 3, .4) * curve(.7, (0, 0), (.4, .5), (1, 0)) * .5))), 1.2, .22)
+
+
+SFX2 = [(build_clank1, -18), (build_clank2, -18), (build_clank3, -18), (build_done, -15), (plasma_loop, -25), (plasma_charge, -19), (plasma_ignite, -14), (plasma_fail, -18), (quantum_loop, -28), (quantum_flip, -20), (quantum_peek, -20),
+        (fling, -18), (orbit_ping, -28), (hole_loop, -25), (hole_gulp, -18), (hole_burp, -17), (hole_hungry, -19)]
+
 # ---------------------------------------------------------------- ambiences: 20 s, circular, stereo
 def bed(sec, *layers):
     """layers of (gain dB, spectrum fn, modulation array or 1), decorrelated left/right"""

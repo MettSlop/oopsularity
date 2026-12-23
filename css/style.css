@@ -65,3 +65,5 @@ input[type=range]{width:100%;height:44px;-webkit-appearance:none;appearance:none
 @media (max-height:430px){.sh{max-height:92%}.goal{width:230px;font-size:12px}.dock{justify-content:flex-end}.dock button{height:54px;width:64px;font-size:13px}.dock button .i{width:21px;height:21px}.graph{height:36vh}.knob{width:80px}.full{gap:7px}.port{height:28vh}.news,.coach{bottom:calc(72px + var(--sb))}.title h1{font-size:62px}}
 @media (prefers-reduced-motion:reduce){.dock button.hot,.call,.spike{animation:none}}
 #load p{max-width:88vw;text-align:center}
+.duel{width:min(400px,86vw,46vh);aspect-ratio:1;border-radius:22px;border:5px solid var(--card);touch-action:none}.lives{font-size:14px}.steps{display:flex;gap:5px}.steps i{flex:1;height:9px;border-radius:6px;background:#d9c59d}.steps .y{background:var(--teal)}.pg.big{width:104px;height:14px}
+.flash{position:absolute;inset:0;background:#fff3d9;animation:flash .9s forwards;pointer-events:none}@keyframes flash{to{opacity:0}}.it .sp b{font-weight:500;color:#1d6a60}

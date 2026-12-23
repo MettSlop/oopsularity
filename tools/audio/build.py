@@ -1,4 +1,4 @@
-"""Render everything to assets/snd. python build.py [music|sfx|amb|names...]
+"""Render everything to assets/snd. python build.py [music|sfx|sfx2|amb|names...]
 Loops are encoded with half a second of themselves on either side, so any mp3 decoder delay is harmless:
 the game loops loopStart..loopEnd, whose length is exact, and the waveform repeats with that period everywhere."""
 import sys, os, json, subprocess, tempfile
@@ -32,9 +32,9 @@ def one(name):
     e.update(dict(loopStart=PAD, loopEnd=round(PAD + L, 6)) if loop else dict(duration=L)); return name, e, size, float(np.abs(x).max())
 
 
-def sprites():
+def sprites(out='sfx', bank=sfx.SFX):
     synth.rng = np.random.default_rng(3); o = [np.zeros(n_(.1))]; pos = .1; js = {}
-    for f, target in sfx.SFX:
+    for f, target in bank:
         x = np.asarray(f(), float); loop = f.__name__.endswith('_loop'); name = f.__name__
         if not loop:
             x = synth.filt(x, 45); e = np.abs(x) > np.abs(x).max() * .006; i = np.where(e)[0]; x = synth.fade(x[max(0, i[0] - 40):i[-1] + n_(.02)], .0005, .03)
@@ -46,14 +46,15 @@ def sprites():
         if loop: o.append(np.concatenate([x[-p:], x, x[:p]])); js[name] = [round(pos + p / SR, 4), round(len(x) / SR, 6)]
         else: o.append(x); js[name] = [round(pos, 4), round(len(x) / SR + .03, 4)]
         used = len(o[-1]); gap = n_(.12) + (-(sum(map(len, o)) + n_(.12))) % 441; o.append(np.zeros(gap)); pos += (used + gap) / SR
-    x = np.concatenate(o); size = mp3(x, 'sfx', 96); json.dump(js, open(f'{OUT}/sfx.json', 'w'), indent=0); return size, len(x) / SR, js
+    x = np.concatenate(o); size = mp3(x, out, 96); json.dump(js, open(f'{OUT}/{out}.json', 'w'), indent=0); return size, len(x) / SR, js
 
 
 if __name__ == '__main__':
-    os.makedirs(OUT, exist_ok=True); a = sys.argv[1:] or ['music', 'amb', 'sfx']
+    os.makedirs(OUT, exist_ok=True); a = sys.argv[1:] or ['music', 'amb', 'sfx', 'sfx2']
     names = [n for n in list(places.ALL) + list(sfx.AMB) if n in a or ('music' in a and n[0] == 'm') or ('amb' in a and n[0] == 'a')]
     p = f'{OUT}/music.json'; J = json.load(open(p)) if os.path.exists(p) else {}
     with ProcessPoolExecutor(4) as ex:
         for n, e, size, pk in ex.map(one, names): J[n] = e; print(f'{n:14s} {size/1e3:7.0f} kB  peak {20*np.log10(pk):.1f}  {e}')
     J = {n: J[n] for n in list(places.ALL) + list(sfx.AMB) if n in J}; json.dump(J, open(p, 'w'), indent=1)
-    if 'sfx' in a: size, sec, js = sprites(); print(f'sfx {size/1e3:.0f} kB {sec:.1f}s {len(js)} sounds')
+    for k, bank in (('sfx', sfx.SFX), ('sfx2', sfx.SFX2)):
+        if k in a: size, sec, js = sprites(k, bank); print(f'{k} {size/1e3:.0f} kB {sec:.1f}s {len(js)} sounds')

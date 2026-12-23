@@ -4,7 +4,7 @@ export const PLACES = {
   laundry: { name: 'Laundromat, back room', watts: 5200, ambient: 26, cost: 2500, blurb: 'The heat was already here when we came.' },
   pool:    { name: 'Municipal pool (empty)', watts: 42000, ambient: 19, cost: 90000, blurb: 'No water. No lifeguard. No questions.' },
   lab:     { name: 'An actual lab', watts: 260000, ambient: 21, cost: 3000000, blurb: 'There is a lobby. There is a plant in the lobby.' },
-  moon:    { name: 'The Moon', watts: 420000, ambient: -8, cost: 60000000, blurb: 'Zoning laws do not mention it.' },
+  moon:    { name: 'The Moon', watts: 420000, ambient: -8, cost: 1500000000, blurb: 'Zoning laws do not mention it.' },
 };
 export const PLACE_ORDER = ['alley', 'laundry', 'pool', 'lab', 'moon'];
 
@@ -41,8 +41,20 @@ export const ITEMS = {
   board:    { k: 'comfy', w: 1, d: 1, name: 'Strategy', desc: 'Red string from "toaster" to "???" to "money". Hype sticks around longer.', price: 3000, watts: 0, fx: 'hype', amt: .25, at: 8 },
   beanbag:  { k: 'comfy', w: 1, d: 1, name: 'Culture', desc: 'One beanbag. Legally we are a tech company now. Gigs pay 5% more.', price: 9000, watts: 0, fx: 'pay', amt: .05, at: 10 },
   trophy:   { k: 'comfy', w: 1, d: 1, name: 'Award-Winning', desc: 'Best AI Company, Bowling, 1987. Gigs pay 10% more.', price: 180000, watts: 0, fx: 'pay', amt: .1, at: 15 },
+
+  // Huge things: one of each, built in phases, switched on by hand, and they come along when you move.
+  donut:    { k: 'mega', w: 4, d: 4, name: 'The Donut', desc: 'A fusion reactor. There is a small sun in the cake tin. It is fine. It is a tin.', price: 6e7, gen: 9e6, sockets: 14, heat: 20, at: 21, game: 'squeeze',
+    phases: [['Slab and pipes', 0, 0], ['The cake tin', 6e7, 34], ['Fridge magnets (large)', 9e7, 42], ['Sprinkles and plasma', 1.2e8, 50]], does: 'Makes a stupid amount of electricity.' },
+  maybe:    { k: 'mega', w: 3, d: 3, name: 'The Maybe Machine', desc: 'Every answer at once, as long as nobody looks. Thinks between hardly and hugely.', price: 1.8e8, t: 520000, watts: 1500000, heat: 6, at: 22, game: 'peek',
+    phases: [['A cage and a curtain', 0, 0], ['The chandelier', 1.6e8, 36], ['Colder than the cold', 2.2e8, 44], ['The Eye', 2.7e8, 52]], does: 'Changes its mind every few seconds.' },
+  flinger:  { k: 'mega', w: 3, d: 3, name: 'The Tray Flinger', desc: 'Throws baking trays at the sun. Some of them stay up there. That is called an orbit.', price: 6e8, at: 24, game: 'aim',
+    phases: [['A very big table', 0, 0], ['The arm', 7e8, 38], ['A bucket of rocks', 8e8, 46], ['Trays, lots of', 9e8, 54]], does: 'Every tray in orbit adds 3% thinks, everywhere.' },
+  hole:     { k: 'mega', w: 3, d: 3, name: 'The Small Hole', desc: 'A black hole, but little. Answers to Spot. It followed the pigeon home. It is always hungry.', price: 1.6e9, watts: 900000, at: 26, game: 'leash', cool: 70, r: 99,
+    phases: [['A bed and a bowl', 0, 0], ['The cage', 1.8e9, 40], ['A second cage', 2.2e9, 48], ['The hole itself', 2.8e9, 58]], does: 'Eats all the heat in the room, bends +40% thinks out of nowhere, and pays full price for old junk. Feed it.' },
 };
-export const KINDS = { compute: 'Thinking', power: 'Zap', cool: 'Cold', comfy: 'Vibes' };
+export const MAX_TRAYS = 48;
+export const trayCost = n => Math.round(9e7 * Math.pow(1.09, n));
+export const KINDS = { compute: 'Thinking', power: 'Zap', cool: 'Cold', comfy: 'Vibes', mega: 'Huge' };
 export const MAX_COMFY = 3;          // copies of one comfy item that still help
 export const CABLE = 6.6;            // metres
 export const inflate = 1.13;
@@ -69,13 +81,17 @@ export const STAGES = [
   { place: 'lab', title: 'Frontier lab', note: 'This is the frontier. You had expected more cows.', goals: [['tps', 110000, 'Reach 110K thinks per second'], ['brain', 8, 'Get Crumb to brain 8']], cash: 4000000 },
   { place: 'lab', title: 'Too big to understand', note: 'You nodded in a meeting for four hours. They made you chairman of it.', goals: [['brain', 9, 'Get Crumb to brain 9'], ['pitches', 6, 'Pitch 6 times in total']], cash: 9000000 },
   { place: 'lab', title: 'State of the art', note: 'You asked which art. They think you are a genius.', goals: [['tps', 480000, 'Reach 480K thinks per second'], ['earned', 250000000, 'Earn $250M in total']], cash: 20000000 },
-  { place: 'lab', title: 'Out of planet', note: 'Crumb did the maths on the electricity. Crumb pointed up.', goals: [['place', 'moon', 'Move to the Moon']], cash: 40000000 },
-  { place: 'moon', title: 'Nobody is driving', note: 'It is very quiet here. Crumb has started finishing your sentences, then starting them.', goals: [['tps', 1500000, 'Reach 1.5M thinks per second'], ['brain', 11, 'Get Crumb to brain 11']], cash: 90000000 },
+  { place: 'lab', title: 'Fusion, allegedly', note: 'You asked the electricity company for more. They laughed, then stopped, then hung up. Crumb has drawn a donut.', goals: [['mega', 'donut', 'Build The Donut and light it']], cash: 1.5e8 },
+  { place: 'lab', title: 'Quantum leap of faith', note: 'It both works and does not. You feel seen.', goals: [['mega', 'maybe', 'Get The Maybe Machine going']], cash: 3e8 },
+  { place: 'lab', title: 'Out of planet', note: 'Crumb did the maths on the electricity. Crumb pointed up.', goals: [['place', 'moon', 'Move to the Moon']], cash: 5e8 },
+  { place: 'moon', title: 'A second sky', note: 'The Earth called. Something is twinkling and it is ours.', goals: [['trays', 10, 'Fling 10 trays into orbit']], cash: 1e9 },
+  { place: 'moon', title: 'Nobody is driving', note: 'It is very quiet here. Crumb has started finishing your sentences, then starting them.', goals: [['tps', 6000000, 'Reach 6M thinks per second'], ['brain', 11, 'Get Crumb to brain 11']], cash: 3e9 },
+  { place: 'moon', title: 'Something small and hungry', note: 'The pigeon came back with a friend. The friend has no edges.', goals: [['mega', 'hole', 'Give The Small Hole a home']], cash: 5e9 },
   { place: 'moon', title: 'The last training run', note: 'There is one knob left and it is not labelled either.', goals: [['brain', 12, 'Do the last training run']], cash: 0 },
 ];
 
 // thinks needed to be ready for the next training run, index = current brain
-export const XP = [0, 160, 2200, 9000, 42000, 200000, 900000, 4.2e6, 1.7e7, 6.5e7, 1.5e8, 2.6e8, Infinity];
+export const XP = [0, 160, 2200, 9000, 42000, 200000, 900000, 4.2e6, 1.7e7, 6.5e7, 2.4e8, 6e8, Infinity];
 export const rate = brain => .55 * Math.pow(1.24, brain - 1);
 export const crumbForm = (place, stage) => place === 'alley' ? (stage >= 4 ? 2 : 1) : ({ laundry: 3, pool: 4, lab: 5, moon: 6 })[place];
 
@@ -111,6 +127,7 @@ export const INCIDENTS = {
   tripped:  { name: 'Power went pop', prop: 2.4, who: 'goose', verb: 'Flip the thing' },
   chewed:   { name: 'Something ate the cable', prop: 4, tape: .9, who: 'capybara' },
   tantrum:  { name: 'Crumb is upset', prop: 2.5, who: 'possum', verb: 'Go talk to it' },
+  hungry:   { name: 'It is hungry', prop: 2.6, who: 'possum', verb: 'Feed it' },
   spot:     { name: 'A situation', prop: 4.5, tape: 1.4, who: 'goose' },
 };
 export const SPOTS = {

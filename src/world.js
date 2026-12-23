@@ -9,10 +9,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ITEMS, crumbForm } from './data.js';
 import { Fx } from './fx.js';
 import { Face } from './face.js';
+import { Huge, Orbit } from './huge.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
 const CABLES = ['#e4572e', '#f0b13c', '#9fe0c4', '#f6e7c8', '#2f7f7a', '#c69664'];
-const ACT = { run: 'run', walk: 'walk', stroll: 'walk', idle: 'idle', unbox: 'work', fix: 'fix', tape: 'tape', douse: 'panic', talk: 'talk', untape: 'fix' };
+const ACT = { run: 'run', walk: 'walk', stroll: 'walk', idle: 'idle', unbox: 'work', fix: 'fix', tape: 'tape', douse: 'panic', talk: 'talk', untape: 'fix', build: 'fix', feed: 'work' };
 
 // spin around the part's own axis, on top of however it was posed
 const turn = (o, a) => o.name.startsWith('spinY') ? o.rotateY(a) : o.rotateZ(a);
@@ -81,8 +82,12 @@ export class World {
     this.grid.visible = false; this.layGrid();
     await this.setCrumb(crumbForm(place, this.sim.s.stage));
     for (const it of this.sim.s.items) await this.addItem(it, true);
-    this.syncCables();
+    await this.setOrbit(); this.syncCables();
   }
+  async setOrbit() { if (this.orbit || !this.sim.unlocked('flinger')) return; const g = await this.glb('assets/items/tray.glb').catch(() => null); if (g) this.orbit ||= new Orbit(this, this.scene, g.scene); }
+  async launch(from, n) { await this.setOrbit(); this.orbit?.launch(from, n); }
+  // the hole helps itself
+  eat(uid, hole) { const M = this.items.get(uid), H = this.items.get(hole)?.huge; if (!M || !H) return this.removeItem(uid); this.items.delete(uid); this.syncCables(); (this.eaten ||= []).push({ M, H, t: 0, from: M.root.position.clone() }); }
   makeStars() {
     const n = 900, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const v = V(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize().multiplyScalar(90); v.toArray(a, i * 3); }
     this.stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(a, 3)), new THREE.PointsMaterial({ color: '#f6e7c8', size: 1.7, sizeAttenuation: false, transparent: true, opacity: .8 })); this.scene.add(this.stars);
@@ -124,12 +129,12 @@ export class World {
       if (o.isMesh) { o.receiveShadow = true; const gl = o.material.name?.startsWith('glow_'); o.castShadow = !gl && o.material.name !== 'glass'; if (gl) { M.glows.push([o, o.material]); } }
     });
     const h = new THREE.Box3().setFromObject(b).max.y; M.h = h; M.hit.scale.y = h; M.hit.position.y = h / 2;
-    b.visible = it.state !== 'box'; root.add(b); this.look(it); this.syncCables();
+    b.visible = it.state !== 'box'; root.add(b); if (I.k === 'mega') M.huge = new Huge(this, M); this.look(it); this.syncCables();
   }
   placeItem(it) { const M = this.items.get(it.uid), p = this.sim.pos(it); M.root.position.set(p.x, M.root.position.y, p.z); M.root.rotation.y = -it.rot * Math.PI / 2; }
   look(it) {
     const M = this.items.get(it.uid); if (!M?.body) return; M.box.visible = it.state === 'box'; M.body.visible = it.state !== 'box';
-    if (M.on !== it.live) { M.on = it.live; for (const [o, m] of M.glows) o.material = it.live ? m : this.dead; }
+    M.huge?.sync(); if (M.on !== it.live) { M.on = it.live; for (const [o, m] of M.glows) if (o.material !== M.huge?.holo) o.material = it.live ? m : this.dead; }
     while (M.tape < it.tape && M.tape < 5) { const I = ITEMS[it.id], k = M.tape++, h = M.h, b = new THREE.Mesh(new THREE.BoxGeometry(I.w * .86, .085, I.d * .86), this.tapeMat); b.position.y = h * (.28 + (k * .37 % .55)); b.rotation.set(((k * 7) % 5 - 2) * .07, 0, ((k * 5) % 7 - 3) * .07); b.name = 'tape'; b.castShadow = true; M.root.add(b); }
     if (M.tape > it.tape) { M.tape = it.tape; M.root.children.filter(c => c.name === 'tape').slice(it.tape).forEach(c => M.root.remove(c)); }
   }
@@ -197,7 +202,7 @@ export class World {
     for (const o of this.flick || []) o.visible = Math.sin(t * 3.1) + Math.sin(t * 7.7) * .7 > -1.1 || Math.sin(t * 60) > 0;
     for (const p of sim.L.smoke || []) if (Math.random() < dt * 2.2) fx.smoke({ x: p[0], y: p[1], z: p[2] }, 1, '#9fb0ac');
     for (const M of this.items.values()) {
-      const it = M.it, R = M.root; M.t += dt;
+      const it = M.it, R = M.root; M.t += dt; if (M.huge && !this.finale) M.huge.frame(dt, t);
       if (R.position.y > 0 && !this.finale) { M.vy -= 26 * dt; R.position.y += M.vy * dt; if (R.position.y <= 0) { R.position.y = 0; M.bump = 1; fx.puff(R.position); this.onLand?.(it); } }
       M.bump = Math.max(0, M.bump - dt * 3.2); const b = Math.sin(M.bump * 14) * M.bump * .16; R.scale.set(1 - b, 1 + b, 1 - b); if (!M.body) continue;
       if (M.on !== it.live) this.look(it);
@@ -207,6 +212,8 @@ export class World {
       else if (it.state === 'fire') { fx.flame({ ...sp, y: M.h * .4 }, 2); if (Math.random() < dt * 9) fx.smoke(sp, 1, '#2c2830'); M.body.rotation.z = Math.sin(t * 40) * .02; }
       else { M.body.rotation.z = it.live && it.temp > 74 ? Math.sin(t * 34) * .012 : 0; if (it.live && it.temp > 74 && Math.random() < dt * 3) fx.smoke(sp, 1, '#a59d98'); }
     }
+    this.orbit?.frame(dt, t); if (this.orbit && this.finale) this.orbit.suck = Math.min(1, this.finale / 5);
+    for (const e of this.eaten || []) { e.t += dt / 1.5; const k = Math.min(1, e.t), h = e.H.at('hole'), a = k * k * 11, r = e.from.distanceTo(h) * (1 - k), b = Math.atan2(e.from.z - h.z, e.from.x - h.x) + a; e.M.root.position.set(h.x + Math.cos(b) * r, h.y * k, h.z + Math.sin(b) * r); e.M.root.rotation.x += dt * 9 * k; e.M.root.scale.set(1 - k * .97, (1 - k) * (1 + k), 1 - k * .97); if (k >= 1) { this.scene.remove(e.M.root); e.H.gulp = 1; e.end = 1; this.onGulp?.(); } } if (this.eaten) this.eaten = this.eaten.filter(e => !e.end);
     // little pulses of electricity
     let n = 0; const m = this.m4 ||= new THREE.Matrix4(); for (const [uid, c] of this.cables) { const it = sim.item(uid); if (it?.live && n < 160) { const p = c.curve.getPointAt(1 - (t * 1.1 / c.len + uid * .37) % 1); this.pulse.setMatrixAt(n++, m.makeTranslation(p.x, p.y, p.z)); } } this.pulse.count = n; this.pulse.instanceMatrix.needsUpdate = true;
     for (const A of this.actors.values()) {

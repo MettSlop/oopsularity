@@ -125,7 +125,6 @@ with E.at(2.68, 0, -3.62, rz=90): cup(E, 'tomato')
 p = brickwall('alley_left', D, '#3f7673', '#2f5f61')
 bare = np.clip((p.noise(1.5)-.72)*9, 0, 1); q = brickwall('alley_tmp', D, '#a5573f', '#7c3d35'); p.a = p.a*(1-bare[..., None])+q.a*bare[..., None]; p.z -= bare*.5
 p.tint(np.linspace(0, 1, p.H)[:, None]**5*np.ones((1, p.W)), '#20242b', .6); p.rect(0, 2.55, D, .05, 'cream', .35, wear=.45)
-p.text('?', 5.55, .9, .001+.55, 'mustard', wob=0, ang=-8, k=.0)
 # a raccoon-made mural: how AI works
 def mural(p):
     c = 'cream'; p.rect(4.75, .62, .5, .34, c, .9, wear=.12); p.rect(4.81, .68, .38, .22, '#2f5f61', .9); p.disc(4.92, .77, .028, c); p.disc(5.08, .77, .028, c); p.line([(4.93, .84), (5.0, .865), (5.08, .84)], .022, c)
@@ -168,7 +167,7 @@ with E.at(-4.32, 0, .95, ry=90):
     # bed
     E.mat('blanket', 'tomato', .95, var=.2, bump=.2, grime=.1); E.box(-.12, .03, -.05, 1.25, .16, .95, 'blue', .06); E.box(-.52, .17, -.12, .36, .13, .62, 'cream', .06)
     E.ground(-.34, -.5, .56, .66, .25, 'blanket', n=(9, 9), fn=lambda x, z: .035*math.sin(x*9+z*4)+.03*math.sin(z*11)-(max(0, z-.38)*.62)+.05*math.exp(-((x-.1)**2+(z+.1)**2)*9))
-    E.quad(0, .62, -d/2+.02, .1, .1, 'paper'); pin(E, 'home', .06, h-.2, .62, .34, z=d/2+.075, rz=-5, tape=True) if False else None
+    E.quad(0, .62, -d/2+.02, .1, .1, 'paper')
     with E.at(.05, h+.19, d/2-.02, rx=-8, rz=3): E.box(0, -.17, -.015, .66, .37, .02, 'card2', .005); pin(E, 'home', 0, .015, .62, .34, tape=False, z=.004)
     bulbs(E, (-w/2, h-.0, d/2+.08), (w/2, h-.0, d/2+.08), 8, .12, .03, 'glow_mustard')
     with E.at(-.62, h+.035, .1, ry=20): books(E)
@@ -194,7 +193,7 @@ with E.at(-4.3, 0, -3.25): bucket(E, 'mustard')
 with E.at(3.72, 0, 3.32, ry=15): cone(E)
 with E.at(-2.7, 0, 3.4, ry=25, rz=0): crate(E, .5, .26, .36)
 with E.at(-2.7, .02, 3.4): bag(E, .16, 'bag2', 3)
-with E.at(2.2, .03, 3.42, ry=30, rx=0): pizza(E); E.prism([(-.12, 0), (.12, 0), (0, .24)], .02, 'mustard') if False else None
+with E.at(2.2, .03, 3.42, ry=30, rx=0): pizza(E)
 # washing line + fairy bulbs across the corner
 E.tube([(X0+.03, 2.35, -1.4), (-3.9, 2.18, -2.7), (-2.6, 2.4, Z0+.03)], .009, 'cream', 4, n=4)
 for t, m, k in ((.22, 'tomato', .95), (.38, 'mint', .85), (.55, 'mustard', 1.0), (.72, 'pink', .85)):

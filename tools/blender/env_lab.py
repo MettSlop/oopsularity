@@ -81,7 +81,7 @@ with E.at(0, 0, Z0):
     for sx in (-1, 1): E.box(DX+sx*.68, 0, .02, .14, 2.42, .2, 'brass', .03)
     E.box(DX, 2.3, .02, 1.5, .14, .2, 'brass', .03); E.quad(DX, 1.15, -.29, 1.24, 2.3, 'glow_cream'); E.box(DX-.42, 0, -.12, .5, 2.3, .07, 'mint', .015); E.box(DX+.56, 0, -.12, .16, 2.3, .07, 'mint', .012); E.cyl(DX-.42, 1.5, -.08, .15, .02, 'glow_cream', 14, axis='z', b=0)
     with E.at(DX+.86, 1.2, 0): E.box(0, 0, .03, .16, .24, .05, 'blackg', .012); E.box(0, .13, .06, .1, .06, .01, 'glow_mint', .003)
-    with E.at(DX, 2.72, .08): E.box(0, -.12, -.04, 1.75, .56, .06, 'ink', .025); E.neon('LAB-ISH', 0, 0, .03, .32, 'glow_mint', r=.022)
+    with E.at(DX, 2.72, .08): E.box(0, -.12, -.04, 2.1, .56, .06, 'ink', .025); E.neon('LAB-ISH', 0, 0, .03, .32, 'glow_mint', r=.022)
     # the holy bin
     with E.at(6.75, 0, .72):
         E.cyl(0, 0, 0, .56, .5, 'marble', 20, b=.03); E.cyl(0, .5, 0, .5, .03, 'brass', 20)
@@ -91,7 +91,6 @@ with E.at(0, 0, Z0):
         E.tube([(-.42, 1.6, -.42), (.42, 1.6, -.42), (.42, 1.6, .42), (-.42, 1.6, .42)], .022, 'brass', 5, closed=True); poster(E, 'began', .72, .22, lambda p: p.text('WHERE IT BEGAN', .36, .11, .075, 'cream', 'serif'), base='#3a2a20', ppm=300)
         with E.at(0, .26, .555, rx=0): E.quad(0, 0, .012, .72, .22, 'began', dens=2)
     with E.at(6.75, 2.55, .02): E.box(0, -.34, 0, 1.0, .74, .05, 'brass', .02); poster(E, 'port', .86, .6, lambda p: (p.disc(.43, .72, .34, '#6b7a80'), p.disc(.43, .3, .17, '#8c8f92'), p.disc(.31, .15, .05, '#5d6266'), p.disc(.55, .15, .05, '#5d6266'), p.disc(.36, .29, .062, 'ink'), p.disc(.5, .29, .062, 'ink'), p.disc(.36, .285, .02, 'cream'), p.disc(.5, .285, .02, 'cream'), p.disc(.43, .37, .055, 'cream'), p.disc(.43, .35, .02, 'ink')), base='#a6452f', ppm=260); E.quad(0, .03, .03, .86, .6, 'port', dens=1.6)
-    with E.at(-1.03, 1.35, 0): pass
     with E.at(3.27, .4, 0): outlet(E, 1)
 # corner: the quantum chandelier (it is a lamp)
 with E.at(-7.95, 0, -5.95):
@@ -115,7 +114,7 @@ with E.at(X0, 0, Z1, ry=90):
     with E.at(b-.45, 1.01, .1, ry=10): books(E)
     with E.at(b-.95, 1.01, .1): can(E); 
     # whiteboard
-    poster(E, 'plan', 2.0, 1.2, lambda p: (p.text('THE PLAN', .62, .15, .17, 'tomato', wob=3), p.text('1. A.I.\n2. ???\n3. nap', .52, .56, .2, '#2f6f7a', 'hand', wob=3), p.disc(1.42, .52, .3, '#2f6f7a'), p.disc(1.42, .52, .275, 'white' if False else '#f4f0e6'), p.disc(1.32, .46, .035, '#2f6f7a'), p.disc(1.52, .46, .035, '#2f6f7a'), p.line([(1.3, .6), (1.42, .66), (1.54, .6)], .025, '#2f6f7a'), p.text('big toaster?', 1.42, .96, .14, 'tomato', 'hand', wob=3), p.line([(.2, 1.02), (.9, .98)], .02, 'mustard')), base='#f4f0e6', ppm=190)
+    poster(E, 'plan', 2.0, 1.2, lambda p: (p.text('THE PLAN', .62, .15, .17, 'tomato', wob=3), p.text('1. A.I.\n2. ???\n3. nap', .52, .56, .2, '#2f6f7a', 'hand', wob=3), p.disc(1.42, .52, .3, '#2f6f7a'), p.disc(1.42, .52, .275, '#f4f0e6'), p.disc(1.32, .46, .035, '#2f6f7a'), p.disc(1.52, .46, .035, '#2f6f7a'), p.line([(1.3, .6), (1.42, .66), (1.54, .6)], .025, '#2f6f7a'), p.text('big toaster?', 1.42, .96, .14, 'tomato', 'hand', wob=3), p.line([(.2, 1.02), (.9, .98)], .02, 'mustard')), base='#f4f0e6', ppm=190)
     with E.at(L(-1.35), 2.0, 0): E.box(0, -.68, .0, 2.14, 1.34, .06, 'brass', .025); E.quad(0, 0, .036, 2.0, 1.2, 'plan', dens=1.6); E.box(.2, -.72, .07, 1.2, .035, .12, 'brass', .01); [E.cyl(0+.15*i, -.68, .06, .015, .12, CL[i], 6, axis='x', b=0) for i in range(3)]
     # coffee counter
     with E.at(L(-1.35), 0, .42):

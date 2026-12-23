@@ -13,7 +13,7 @@ export async function card(title, text, btn = 'Okay', extra = '') { const d = fu
 export async function stageCard(S, prev, n) {
   const news = [...Object.keys(ITEMS).filter(i => ITEMS[i].at === n).map(i => [pic(i), ITEMS[i].name]), ...Object.keys(STAFF).filter(i => STAFF[i].at === n).map(i => [pic(i), STAFF[i].name + ' wants a job'])];
   snd.play('stage_up'); snd.duck(2.8);
-  await card(S.title, `<p style="color:#8a786b;font-weight:700;font-size:13px">You are now, officially:</p><p>${S.note}</p>${prev.cash ? `<p><b>+$${short(prev.cash)}</b>, from somewhere</p>` : ''}`, n === 23 ? 'Oh no' : 'Sure', news.length ? `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">${news.map(([p, t]) => `<div style="width:92px;font:500 12px R"><img src="${p}" alt="" style="width:76px;height:64px;object-fit:contain"><br>${t}</div>`).join('')}</div>` : '');
+  await card(S.title, `<p style="color:#8a786b;font-weight:700;font-size:13px">You are now, officially:</p><p>${S.note}</p>${prev.cash ? `<p><b>+$${short(prev.cash)}</b>, from somewhere</p>` : ''}`, n === STAGES.length ? 'Oh no' : 'Sure', news.length ? `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">${news.map(([p, t]) => `<div style="width:92px;font:500 12px R"><img src="${p}" alt="" style="width:76px;height:64px;object-fit:contain"><br>${t}</div>`).join('')}</div>` : '');
 }
 export const short = n => { n = Math.max(0, n); if (n < 1000) return n < 10 && n % 1 ? n.toFixed(1) : String(Math.floor(n)); const u = ['K', 'M', 'B', 'T', 'Q']; let i = -1; while (n >= 1000 && i < 4) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : n | 0).toString().replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') + u[i]; };
 

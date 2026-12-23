@@ -72,7 +72,6 @@ with E.at(X0, DK, Z0):
         with E.at(-.46, 0, .09, ry=-35): E.box(.45, 0, 0, .9, 1.96, .05, 'tomato', .012); E.box(.45, 1.15, .02, .55, .5, .02, 'cream', .01); E.box(.8, .95, .03, .05, .2, .03, 'steel', .008)
     with E.at(11.05, 1.9, .05): fan(E, 'spin_vent', .26, 5, 'steel'); E.cyl(0, 0, -.04, .31, .05, 'dark', 16, axis='z', b=0)
     pipe(E, [(.3, 2.2, .1), (2.3, 2.2, .1)], .06, 'copper')
-E.quad
 p = hall('pool_left', Z1-Z0); p.text('SHALLOW THOUGHTS ONLY', 7.2, .55, .46, '#2f7f7a', 'black', wob=1.5, k=.9, wear=.12); E.mat('leftwall', img=p.save(), grime=0, bumpk=.4)
 with E.at(X0, DK, Z1, ry=90): wall(E, Z1-Z0, H, T_, 'leftwall', 'cream'); E.box((Z1-Z0)/2, H, -T_/2, Z1-Z0+.1, .12, T_+.12, 'teal', .03)
 
@@ -157,7 +156,7 @@ for i in range(3):
         E.box(0, 0, 0, 1.22, 1.85, 1.1, 'cream', .03); E.box(0, 1.85, .04, 1.32, .08, 1.24, m, .03)
         for k in range(5): E.box(-.42+k*.21, .16, .56, .2, 1.52, .03, m if k % 2 == 0 else 'cream', .008)
         E.cyl(.3, .9, .57, .03, .04, 'chrome', 8, axis='z'); t = ('1', '2', 'NAP')[i]; poster(E, 'cab%d' % i, .34, .26, lambda p, t=t: p.text(t, .17, .13, .2 if len(t) < 3 else .13, 'ink', wob=3), ppm=260); E.quad(0, 1.42, .58, .34, .26, 'cab%d' % i, dens=1.8)
-        if i == 1: cloth(E, 0, 0, 'cT') if False else E.box(-.3, .95, .6, .34, .62, .05, 'cN', .02)
+        if i == 1: E.box(-.3, .95, .6, .34, .62, .05, 'cN', .02)
 with E.at(-8.45, DK+1.93, -5.5): cardbox(E, .6, .4, .5)
 with E.at(-8.5, DK+1.93, -4.3, ry=30): ring('vinylN', 'vinylC'); 
 with E.at(-8.6, DK, -1.2): plant(E, 1.15, 12, 'tomato', seed=4, r=.24, spread=.42)
@@ -177,8 +176,6 @@ with E.at(-8.45, DK, 4.2, ry=90):
     with E.at(.1, 1.02, 0): can(E); 
     with E.at(.3, 1.02, .1): can(E, 'mint')
     with E.at(.6, 1.02, 0): plant(E, .4, 7, 'cream', seed=9, r=.07, spread=.13)
-for i, m in enumerate(('cT', 'cM', 'cP')):
-    with E.at(PX-.1, DK+.09, -.1+0-1.6-.9*i*0, ry=90): pass
 with E.at(PX+.075, DK+.06, -3.0, ry=90): cloth(E, .55, .62, 'cT', .015, 2, (5, 4)); 
 with E.at(PX+.075, DK+.06, -1.55, ry=90): cloth(E, .5, .5, 'cM', .015, 2, (5, 4))
 # bunting + bulbs
