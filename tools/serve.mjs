@@ -1,0 +1,4 @@
+// node tools/serve.mjs [port]
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const root = path.resolve(new URL('..', import.meta.url).pathname), T = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', mp3: 'audio/mpeg', m4a: 'audio/mp4', woff2: 'font/woff2', glb: 'model/gltf-binary' };
+http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html'; if (!p.startsWith(root) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[p.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(p).pipe(r); }).listen(+process.argv[2] || 8080);

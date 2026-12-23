@@ -1,0 +1,14 @@
+<!doctype html><script type="importmap">{"imports":{"three":"/lib/three.module.js"}}</script><canvas id=c></canvas><script type=module>
+import * as T from 'three';import{GLTFLoader}from'/lib/addons/loaders/GLTFLoader.js';import{RoomEnvironment}from'/lib/addons/environments/RoomEnvironment.js'
+const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
+r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05
+const s=new T.Scene();s.background=new T.Color('#2b5a5c');s.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.45
+const k=new T.DirectionalLight('#ffdfb0',2.6);k.position.set(1.2,4,3);k.castShadow=true;k.shadow.mapSize.set(2048,2048);k.shadow.normalBias=.012;const o=k.shadow.camera;o.left=o.bottom=-2;o.right=o.top=2;s.add(k)
+s.add(new T.HemisphereLight('#9fd8d8','#4b3f4e',.8))
+const f=new T.Mesh(new T.PlaneGeometry(30,30),new T.MeshStandardMaterial({color:'#7d6a5a',roughness:.95}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f)
+const L=new GLTFLoader();let g
+window.shot=async(id,w,h,size,yaw,pitch,cy)=>{if(g)s.remove(g);g=(await L.loadAsync('/assets/items/'+id+'.glb?'+Math.random())).scene
+g.traverse(m=>{if(m.isMesh){m.castShadow=!m.material.transparent;m.receiveShadow=true;if(m.material.transparent)m.material.depthWrite=false;if(m.material.name.startsWith('glow'))m.material.emissiveIntensity=1.1}});s.add(g)
+r.setSize(w,h,false);const p=new T.PerspectiveCamera(24,w/h,.1,60),a=yaw*Math.PI/180,b=pitch*Math.PI/180,D=size/2/Math.tan(12*Math.PI/180)
+p.position.set(Math.sin(a)*Math.cos(b)*D,cy+Math.sin(b)*D,Math.cos(a)*Math.cos(b)*D);p.lookAt(0,cy,0);r.render(s,p);return c.toDataURL('image/png')}
+window.ready=1</script>

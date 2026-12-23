@@ -1,0 +1,11 @@
+<!doctype html><script type="importmap">{"imports":{"three":"../lib/three.module.js","three/addons/":"../lib/addons/"}}</script><canvas id="c"></canvas><script type="module">
+import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const r = new T.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }), L = new GLTFLoader();
+window.shot = async (url, w, h, o = {}) => {
+  r.setSize(w * 2, h * 2, false); const s = new T.Scene(); s.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .45; const k = new T.DirectionalLight('#ffe9c4', 2.8); k.position.set(4, 8, 3); s.add(k, new T.HemisphereLight('#d8f0e6', '#8b6b50', 1.1));
+  const g = await L.loadAsync(url), b = g.scene; b.traverse(m => { if (m.isMesh) { if (m.name.startsWith('prop_') || (/^outfit_/.test(m.name) && !m.name.includes(o.outfit || 'hoodie'))) m.visible = false; if (m.parent.name.startsWith('outfit_') && !m.parent.name.includes(o.outfit || 'hoodie')) m.visible = false; } }); s.add(b);
+  if (g.animations.length) { const m = new T.AnimationMixer(b), a = g.animations.find(a => a.name === (o.clip || 'idle')); if (a) { m.clipAction(a).play(); m.update(o.t || .4); } } b.updateMatrixWorld(true);
+  const cam = new T.PerspectiveCamera(22, w / h, .1, 60), dir = o.front ? new T.Vector3(.35, .12, 1) : new T.Vector3(.75, .62, 1); dir.normalize(); const box = new T.Box3(); b.traverse(m => { if (m.isMesh && m.visible && m.parent.visible) box.expandByObject(m, true); }); if (o.bust) box.min.y = box.max.y * o.bust; const ctr = box.getCenter(new T.Vector3());
+  let d = 6; for (let i = 0; i < 12; i++) { cam.position.copy(ctr).addScaledVector(dir, d); cam.lookAt(ctr); cam.updateMatrixWorld(); let m = 0; for (let j = 0; j < 8; j++) { const v = new T.Vector3(j & 1 ? box.max.x : box.min.x, j & 2 ? box.max.y : box.min.y, j & 4 ? box.max.z : box.min.z).project(cam); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); } d *= m / .95; }
+  r.render(s, cam); const q = document.createElement('canvas'); q.width = w; q.height = h; const x = q.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(r.domElement, 0, 0, w, h); return q.toDataURL('image/webp', .86); }; window.ok = 1;
+</script>
