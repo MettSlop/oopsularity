@@ -404,7 +404,7 @@ class Env:
     def grade(s, a):
         a = np.clip(np.asarray(a, dtype=np.float32), 0, None)*getattr(s, 'exposure', 1.0)
         lum = (a@np.array([.2126, .7152, .0722], np.float32))[..., None]; a = np.clip(lum+(a-lum)*getattr(s, 'sat', 1.08), 0, None)
-        t = np.clip((a.max(-1, keepdims=True)-.9)/5, 0, 1)**.6*.5; a = a*(1-t)+t*a.max(-1, keepdims=True)*np.array([1, .86, .62], np.float32)*.9      # hot things go creamy, not neon yellow
+        lum = (a@np.array([.2126, .7152, .0722], np.float32))[..., None]; t = np.clip((lum-.9)/4, 0, 1)**.6*.5; a = a*(1-t)+t*a.max(-1, keepdims=True)*np.array([1, .86, .62], np.float32)*.9      # hot things go creamy, not neon yellow
         k = .55; a = np.where(a > k, k+(1-k)*(1-np.exp(-(a-k)/(1-k))), a)
         lift = getattr(s, 'lift', None)
         if lift: a = a+np.array(lin(lift[0]))*lift[1]*np.clip(1-a*4, 0, 1)

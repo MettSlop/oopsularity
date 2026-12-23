@@ -1,6 +1,6 @@
 """1. The alley: bins behind a kebab shop. Night, puddles, a warm back door and somebody's cardboard house."""
 from env_props import *
-E = Env('alley', 7, 6); palette(E)
+E = Env('alley', 7, 6); palette(E); E.mats['glow_mustard'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 5
 X0, X1, Z0, Z1 = -5.0, 4.2, -4.5, 3.8; W, D = X1-X0, Z1-Z0; H = 3.3
 E.info.update(crumb=[0, 0], door=[0.9, -3.3], sky='#10272e', key='#ffd7a0', fill='#3f7f86', look=[-.3, .3, -.3], dist=18.5)
 
@@ -11,7 +11,7 @@ p.tint(np.clip(p.noise(.9)-.62, 0, 1)*1.8, '#4a4a52', .5)
 p.z += p.noise(.05, 3)*.35
 for a in ((1.2, 5.6, .9, 20), (6.9, 3.0, 1.1, 130), (4.6, 6.9, .8, -30), (7.7, 6.6, 1.0, 200), (2.8, 3.1, .7, 60)): p.crack(*a)
 p.rect(8.72, .2, .1, D-.3, 'mustard', .75, wear=.42); p.rect(8.92, .2, .1, D-.3, 'mustard', .75, wear=.42)           # yellow lines nobody obeys
-p.blob(fx(.9), fz(-2.7), .7, '#2d2524', .5, .4)                                                                     # kebab grease
+p.blob(fx(.9), fz(-2.7), .7, '#2d2524', .36, .4, edge=3)                                                                     # kebab grease
 for x, z, r in ((2.35, .9, .62), (2.95, 1.45, .4), (-1.1, 2.15, .6), (-1.75, 2.5, .33), (3.35, -2.2, .42), (-3.95, -.1, .3)): p.blob(fx(x), fz(z), r, '#1d2c33', .85, .02, -1.6, ragged=.42, edge=12)
 pawtrail(p, [(fx(-3.6), fz(.9)), (fx(-2.2), fz(1.3)), (fx(-.4), fz(.6)), (fx(.4), fz(-1.2)), (fx(.8), fz(-3))], c='#2a2628', k=.5, s=.085)
 p.text('PLAN', fx(.55), fz(2.2), .34, 'cream', 'hand', wob=7, k=.85, wear=.04); p.line([(fx(.1), fz(2.47)), (fx(1.0), fz(2.44))], .03, 'cream', .8, wear=.2)
@@ -167,7 +167,7 @@ with E.at(-4.32, 0, .95, ry=90):
     with E.at(-w/2-.02, .05, d/2, ry=-30): E.box(-.2, 0, 0, .4, .98, .02, 'card2', .006)
     # bed
     E.mat('blanket', 'tomato', .95, var=.2, bump=.2, grime=.1); E.box(-.12, .03, -.05, 1.25, .16, .95, 'blue', .06); E.box(-.52, .17, -.12, .36, .13, .62, 'cream', .06)
-    E.ground(-.34, -.56, .56, .66, .2, 'blanket', n=(9, 9), fn=lambda x, z: .035*math.sin(x*9+z*4)+.03*math.sin(z*11)-(max(0, z-.38)*.62)+.05*math.exp(-((x-.1)**2+(z+.1)**2)*9))
+    E.ground(-.34, -.5, .56, .66, .25, 'blanket', n=(9, 9), fn=lambda x, z: .035*math.sin(x*9+z*4)+.03*math.sin(z*11)-(max(0, z-.38)*.62)+.05*math.exp(-((x-.1)**2+(z+.1)**2)*9))
     E.quad(0, .62, -d/2+.02, .1, .1, 'paper'); pin(E, 'home', .06, h-.2, .62, .34, z=d/2+.075, rz=-5, tape=True) if False else None
     with E.at(.05, h+.19, d/2-.02, rx=-8, rz=3): E.box(0, -.17, -.015, .66, .37, .02, 'card2', .005); pin(E, 'home', 0, .015, .62, .34, tape=False, z=.004)
     bulbs(E, (-w/2, h-.0, d/2+.08), (w/2, h-.0, d/2+.08), 8, .12, .03, 'glow_mustard')
@@ -210,11 +210,11 @@ E.info.update(outlets=[[-1.75, .78, Z0+.06], [X0+.06, .72, Z1-3.55]], smoke=[[3.
 # ---- light: teal night, warm key that matches the game, warm shop
 E.world('#2a7488', .6); E.light('AREA', (5, 9, 4.2), 620, '#ffcf98', 1.6, to=(-.5, 0, -.5)); E.light('AREA', (-6, 9, 7), 260, '#5fb4c4', 5, to=(0, 0, 0))
 E.light('POINT', (DX, 2.68, Z0+.3), 46, '#ffb765', .1); E.light('SPOT', (DX+.05, 1.9, Z0-.15), 270, '#ffa84a', .3, to=(DX+.6, 0, -1.8), spot=100)
-E.light('AREA', (WX, 1.7, Z0-.02), 26, '#ffb14f', 1.2, to=(WX, .4, -2)); E.light('POINT', (WX, 2.8, Z0+.45), 30, '#ff4a28', .3); E.light('POINT', (-4.25, .85, .95), 9, '#ffb052', .12); E.light('POINT', (X0+.25, 1.95, 1.75), 9, '#ffb052', .06)
+E.light('AREA', (WX, 1.7, Z0-.02), 16, '#ffb14f', 1.2, to=(WX, .4, -2)); E.light('POINT', (WX, 2.8, Z0+.45), 18, '#ff4a28', .3); E.light('POINT', (-4.25, .9, .95), 5, '#ffb052', .12); E.light('POINT', (X0+.25, 1.95, 1.75), 9, '#ffb052', .06)
 def city(p):     # what the puddles see
     p.a = p.a*(1.2+np.linspace(0, 2.6, p.H)[:, None, None]); rn = random.Random(3); p.disc(2.62, .62, .07, '#fff3d0'); p.disc(2.62, .62, .3, '#7fb7bd', .5, .1)
     for i in range(40):
-        x = i*.1; h = rn.uniform(.35, 1.15); p.rect(x, p.h-h, .097, h, '#1b3540')
+        x = i*.1; h = rn.uniform(.6, 1.5); p.rect(x, p.h-h, .097, h, '#1b3540')
         for a in range(3):
             for b in range(int(h/.05)):
                 if rn.random() < .45: p.rect(x+.012+a*.028, p.h-h+.015+b*.05, .016, .026, rn.choice(['mustard', 'cream', 'mustard', 'mint', 'tomato']))
