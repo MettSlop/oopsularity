@@ -13,7 +13,7 @@ const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } ca
 class Game {
   constructor() { this.pause = 1; this.queue = []; this.idleT = 12; }
   async boot() {
-    const bar = el('load').querySelector('i'), json = f => fetch(f).then(r => { if (!r.ok) throw Error(f + ' is missing'); return r.json(); }), got = store.get(), touch = matchMedia('(pointer:coarse)').matches;
+    const bar = el('load').querySelector('i'), json = f => fetch(f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error(f + ' is missing'); return r.json(); }), got = store.get(), touch = matchMedia('(pointer:coarse)').matches;
     const L = this.rooms = {}; await Promise.all(PLACE_ORDER.map(async p => { try { L[p] = await json(`assets/env/${p}.json`); } catch { /* room not built yet */ } })); if (got && !L[got.s.place]) throw Error('that room is missing'); bar.style.width = '18%';
     if (got?.vol) Object.assign(snd.vol, got.vol); this.sim = new Sim(got?.s || newState(), L); this.world = new World(el('c'), this.sim, got?.q ?? (touch ? 1 : 2)); this.world.chars = await json('assets/chars/chars.json').catch(() => ({})); this.ui = new UI(this.sim, this.world, this);
     this.listen(); bar.style.width = '35%'; await this.world.enter(this.sim.s.place); bar.style.width = '72%'; await Promise.all(Object.keys(this.sim.workers).map(a => this.world.addActor(a))); this.outfit(); bar.style.width = '100%';
@@ -90,4 +90,4 @@ class Game {
   // step the picture down once if this device cannot keep up
   watch(dt) { if (document.hidden || dt > .5) return; this.n = (this.n || 0) + 1; this.acc = (this.acc || 0) + dt; if (this.n === 150) { const f = this.n / this.acc; if (f < 33 && this.world.q > 0 && !this.noauto) this.world.setQuality(this.world.q - 1); this.n = this.acc = 0; } }
 }
-const g = window.game = new Game(); g.boot().catch(e => { console.error(e); el('load').querySelector('p').textContent = 'It broke before you could break it: ' + e.message; });
+const g = window.game = new Game(); g.boot().catch(e => { console.error(e); const p = el('load').querySelector('p'); if (!p) return; p.textContent = 'It broke before you could break it: ' + e.message; const b = document.createElement('button'); b.className = 'btn m'; b.textContent = 'Turn it off and on again'; b.onclick = async () => { try { for (const r of await navigator.serviceWorker?.getRegistrations() || []) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch { } location.replace(location.pathname + '?fresh=' + Date.now()); }; el('load').append(b); });
