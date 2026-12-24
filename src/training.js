@@ -1,6 +1,6 @@
 // Training: pick how brave you are, look at the odds, then watch the graphs and hope.
 import { icon } from './icons.js';
-import { TRAITS } from './data.js';
+import { TRAITS, SKILLS, SKILL_MAX } from './data.js';
 import { TRAIN } from './lines.js';
 import { full, tap, card } from './moments.js';
 import * as snd from './audio.js';
@@ -8,11 +8,18 @@ const pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => Math.max
 const C = { bg: '#0c2226', grid: '#17393e', mint: '#9fe0c4', must: '#f0b13c', tom: '#ff7a52', cream: '#f6e7c8', dim: '#5f9a94' }, ZONE = ['#e4572e', '#3f9f97', '#f0b13c', '#d9f7ea'];
 const oddsBar = o => `<div class="odds">${o.map((v, i) => v < .5 ? '' : `<i style="flex:${v};background:${ZONE[i]}">${v >= 9 ? Math.round(v) + '%' : ''}</i>`).join('')}</div>`;
 
+export async function pickBook(sim, text) {
+  const s = sim.s, b = full(`<h1 class="d">What should it read?</h1><p style="max-width:360px">${text}</p><div class="pick books">${Object.entries(SKILLS).map(([k, K]) => `<button class="paper" data-v="${k}" ${s.skills[k] >= SKILL_MAX ? 'disabled' : ''}>${icon(K.icon)}<div><h3>${K.name} <em>${s.skills[k]}</em></h3><p>${K.book}. ${K.does}.</p></div></button>`).join('')}</div><button class="btn l" data-v="no">Not yet</button>`);
+  const v = await tap(b, 'button'); b.remove(); return v === 'no' ? null : v;
+}
 export async function training(sim, face) {
-  const s = sim.s, last = s.brain === 11, runs = s.runs || [];
+  const s = sim.s, last = s.brain === 11, runs = s.runs || []; let skill = null;
+  if (!last) { // first a subject, then how brave
+    skill = await pickBook(sim, TRAIN.read); if (!skill) return null;
+  }
   const d = full(`<h1 class="d">${last ? 'The last training run' : 'Training run ' + (runs.length + 1)}</h1><p style="max-width:360px">${last ? TRAIN.last : s.brain === 1 ? TRAIN.first : pick(TRAIN.intro)}</p><div class="pick plans">${['safe', 'usual', 'send'].map(p => { const o = sim.odds(p), T = TRAIN.plans[p]; return `<button class="paper" data-v="${p}"><h3>${T[0]}</h3><p>${T[1]}</p>${oddsBar(o)}<small>If it flops you keep ${Math.round(sim.keeps(p) * 100)}% of the study</small></button>`; }).join('')}</div><div class="key">${TRAIN.out.map((n, i) => `<span><i style="background:${ZONE[i]}"></i>${n}</span>`).join('')}</div>${sim.jank > 25 ? `<p style="font-size:13px;color:#ffb59c">All that tape is making it worse.</p>` : ''}<button class="btn l" data-v="no">Not yet</button>`);
   const plan = await tap(d, 'button'); d.remove(); if (plan === 'no') return null;
-  const out = sim.roll(plan); await show(sim, face, out, sim.odds(plan), last); return { out, plan };
+  const out = sim.roll(plan); await show(sim, face, out, sim.odds(plan), last, skill); return { out, plan, skill };
 }
 
 // what the wrongness does on its way: every run wobbles in the middle, the end depends on the dice
@@ -23,8 +30,8 @@ function curve(out, seed) {
     if (out === 0) return v + k * k * 9 + Math.abs(n(u, 160)) * k * 2.6; if (out === 1) return mix(v, .13, step(0, .12, k)); if (out === 2) return mix(v, .06, step(.02, .07, k)); return mix(v, -.3, step(.03, .15, k));
   };
 }
-function show(sim, face, out, odds, last) {
-  const LEN = window.TRAIN_LEN || (last ? 17 : 12.5), seed = Math.random() * 50 + 1, L = curve(out, seed), brain = sim.s.brain, S = pick(TRAIN.tests), skills = [...TRAIN.skills].sort(() => Math.random() - .5).slice(0, 3).map(n => ({ n, to: [.12, .55, .78, 1.12][out] + Math.random() * .16, a: Math.random() * .3 }));
+function show(sim, face, out, odds, last, skill) {
+  const LEN = window.TRAIN_LEN || (last ? 17 : 12.5), seed = Math.random() * 50 + 1, L = curve(out, seed), brain = sim.s.brain, S = pick(TRAIN.tests), skills = Object.entries(SKILLS).map(([k, K]) => { const a = sim.s.skills[k] / SKILL_MAX, up = k === skill ? out : last ? 10 : 0; return { n: K.name, a, to: Math.min(1, a + up / SKILL_MAX), hot: k === skill || last }; });
   const d = full(`<div class="run"><canvas></canvas><div class="wheel">${oddsBar(odds)}<b></b></div><p>${TRAIN.hurry}</p></div>`), box = (d.style.background = '#0f1b21f5', d.firstChild), cv = box.querySelector('canvas'), g = cv.getContext('2d'), mark = box.querySelector('.wheel b');
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, W = cv.clientWidth, H = cv.clientHeight, q = Math.min(2, devicePixelRatio || 1); cv.width = W * q; cv.height = H * q; g.scale(q, q);
   // the marker drifts over the odds and comes to rest where the dice already fell
@@ -53,7 +60,7 @@ function show(sim, face, out, odds, last) {
       for (const p of pulses) { p.k += dt * 3.4 * fast; const A = P(p.i, p.a), B = P(p.i + 1, p.b), k = p.back ? 1 - p.k : p.k, x = mix(A[0], B[0], k), y = mix(A[1], B[1], k); g.strokeStyle = p.back ? C.tom : C.mint; g.globalAlpha = .5; g.lineWidth = 2; g.beginPath(); g.moveTo(...(p.back ? B : A)); g.lineTo(x, y); g.stroke(); g.globalAlpha = 1; g.fillStyle = C.cream; g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); if (p.k >= 1) { p.end = 1; net[p.back ? p.i : p.i + 1][p.back ? p.a : p.b].h = 1; } } for (let i = pulses.length; i--;) if (pulses[i].end) pulses.splice(i, 1);
       net.forEach((l, i) => l.forEach((n, j) => { n.h = Math.max(0, n.h - dt * 2.4); const [x, y] = P(i, j), on = Math.max(n.h, late && out ? .8 : 0); g.fillStyle = late && out === 0 ? (Math.sin(t * 30 + j * 3 + i) > 0 ? C.tom : '#3a2320') : on > .1 ? C.must : '#2f7f7a'; g.beginPath(); g.arc(x, y, 5 + on * 3, 0, 7); g.fill(); }));
       // report card
-      const SX = O + PW * .6, SW = W - SX - 14; skills.forEach((k, i) => { const y = NY + 14 + i * NH / 3, p = clamp(k.to * ease(u) * (late && out === 0 ? 1 - (u - .8) * 3 : 1) + Math.sin(t * 5 + i * 2) * .02, 0, 1.18); g.textAlign = 'left'; g.font = '13px D'; g.fillStyle = C.cream; g.fillText(k.n, SX, y); g.fillStyle = '#17393e'; g.fillRect(SX, y + 6, SW, 10); g.fillStyle = p > 1 ? C.mint : C.must; g.fillRect(SX, y + 6, SW * p, 10); });
+      const SX = O + PW * .6, SW = W - SX - 14; skills.forEach((k, i) => { const y = NY + 13 + i * NH / 4, p = clamp(k.hot ? late ? mix(k.a, k.to, step(0, .16, u - .8)) : k.a + (k.to === k.a && !last ? .06 : .04) * Math.abs(Math.sin(t * 3)) : k.a, 0, 1); g.textAlign = 'left'; g.font = '13px D'; g.fillStyle = k.hot ? C.cream : C.dim; g.fillText(k.n, SX, y); g.fillStyle = '#17393e'; g.fillRect(SX, y + 5, SW, 8); g.fillStyle = k.hot ? late && out ? C.mint : C.must : '#3d7672'; g.fillRect(SX, y + 5, SW * p, 8); });
       // Crumb trying the same question again and again
       const fs = Math.min(H - TY - 12, PW * .27), FX = O + 12, fw = fs * face.c.width / face.c.height; g.save(); g.beginPath(); g.roundRect(FX, TY, fw, fs, 10); g.clip(); g.drawImage(face.c, FX, TY, fw, fs); g.restore(); g.strokeStyle = '#2f7f7a'; g.lineWidth = 3; g.beginPath(); g.roundRect(FX, TY, fw, fs, 10); g.stroke();
       g.textAlign = 'left'; g.fillStyle = C.dim; g.font = '500 13px R'; g.fillText(S[0], FX + fw + 14, TY + 16); g.fillStyle = C.cream; g.font = '500 16px R'; wrap(g, text.slice(0, typed | 0), FX + fw + 14, TY + 38, PW - fw - 40, 20);
@@ -66,8 +73,8 @@ function show(sim, face, out, odds, last) {
 let ghost, ghostOf; const this_ = sim => { const k = sim.s.lastSeed; if (ghostOf !== k) { ghostOf = k; ghost = curve(...k); } return ghost; };
 function wrap(g, s, x, y, w, lh) { let l = ''; for (const word of s.split(' ')) { if (g.measureText(l + word).width > w && l) { g.fillText(l, x, y); y += lh; l = ''; } l += word + ' '; } g.fillText(l, x, y); }
 
-export async function trainResult(sim, out, plan) {
-  const [title, text, btn] = TRAIN.result[out]; await card(title, `<p>${text.replace('{brain}', `<b>brain ${sim.s.brain}</b>`)}</p>${out === 3 && sim.s.brain < 12 ? '<p><b>The next run is already 40% full.</b></p>' : out ? '' : `<p>You kept <b>${Math.round(sim.keeps(plan) * 100)}%</b> of the study. The next try has better odds.</p>`}`, btn);
+export async function trainResult(sim, out, plan, skill, got) {
+  const [title, text, btn] = TRAIN.result[out]; await card(title, `<p>${text.replace('{brain}', `<b>brain ${sim.s.brain}</b>`)}</p>${got ? `<p class="gain">${icon(SKILLS[skill].icon)} <b>${SKILLS[skill].name} +${got}</b>, now ${sim.s.skills[skill]}</p>` : ''}${out === 3 && sim.s.brain < 12 ? '<p><b>The next run is already 40% full.</b></p>' : out ? '' : `<p>You kept <b>${Math.round(sim.keeps(plan) * 100)}%</b> of the study. The next try has better odds.</p>`}`, btn);
   if (!out || sim.s.brain >= 12) return; const c = sim.traitChoices(out === 1 ? 2 : 3); if (!c.length) return;
   const d = full(`<h1 class="d">Crumb learned something</h1><p>${TRAIN.trait}</p><div class="pick">${c.map(t => { const T = TRAITS[t]; return `<button class="paper" data-v="${t}"><h3>${icon(T.icon)} ${T.name}</h3><p>"${T.say}"</p><b>${T.fx}</b></button>`; }).join('')}</div>`);
   sim.addTrait(await tap(d, 'button')); snd.play('levelup'); d.remove();

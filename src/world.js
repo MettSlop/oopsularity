@@ -10,6 +10,7 @@ import { ITEMS, crumbForm } from './data.js';
 import { Fx } from './fx.js';
 import { Face } from './face.js';
 import { Huge, Orbit } from './huge.js';
+import { box as fridge } from './fridge.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
 const CABLES = ['#e4572e', '#f0b13c', '#9fe0c4', '#f6e7c8', '#2f7f7a', '#c69664'];
@@ -72,7 +73,7 @@ export class World {
     this.scene.background = new THREE.Color(L.sky); this.key.color.set(L.key); this.hemi.color.set(L.fill);
     this.scene.fog = null;
     if (this.stars) { this.scene.remove(this.stars); this.stars = null; }
-    if (place === 'moon') this.makeStars();
+    if (place === 'moon') this.makeStars(); if (this.sea) { this.scene.remove(this.sea); this.sea = null; } if (L.sea) this.makeSea(L);
     const s = Math.max(L.cols, L.rows) * .72 + 1.5, c = this.key.shadow.camera; c.left = c.bottom = -s; c.right = c.top = s; c.near = 1; c.far = 40; c.updateProjectionMatrix(); this.key.position.set(5, 10, 3.75).multiplyScalar(1.4);
     const span = Math.max(L.cols, L.rows), fit = this.w < this.h ? span * 2.35 / Math.max(.5, this.cam.aspect * 1.25) : span * 2.15;
     this.maxD = fit * 1.25; Object.assign(this.want, { yaw: Math.PI / 4, pitch: .74, dist: fit, x: 0, z: 0 }); this.view.dist = fit * 1.5; this.view.yaw = .3; this.view.x = this.view.z = 0;
@@ -91,6 +92,19 @@ export class World {
   makeStars() {
     const n = 900, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const v = V(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize().multiplyScalar(90); v.toArray(a, i * 3); }
     this.stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(a, 3)), new THREE.PointsMaterial({ color: '#f6e7c8', size: 1.7, sizeAttenuation: false, transparent: true, opacity: .8 })); this.scene.add(this.stars);
+  }
+  // the harbour: slow swell, lines of foam, and it fades into the evening
+  makeSea(L) {
+    const m = new THREE.ShaderMaterial({
+      uniforms: { t: { value: 0 }, deep: { value: new THREE.Color(L.sea?.deep || '#12505a') }, lit: { value: new THREE.Color(L.sea?.lit || '#2f8f8c') }, foam: { value: new THREE.Color('#f3ead2') }, sky: { value: new THREE.Color(L.sky) }, half_: { value: new THREE.Vector2(L.cols / 2 + .35, L.rows / 2 + .35) } },
+      vertexShader: 'varying vec3 w; uniform float t; void main(){ vec4 p=modelMatrix*vec4(position,1.); p.y+=sin(p.x*.55+t*.9)*.09+sin(p.z*.7-t*.7)*.08; w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
+      fragmentShader: `varying vec3 w; uniform float t; uniform vec3 deep, lit, foam, sky; uniform vec2 half_;
+        void main(){ vec2 p=w.xz; p+=vec2(sin(p.y*.9+t*.5),cos(p.x*.8-t*.4))*.35; float a=sin(p.x*1.3+t*.8)+sin(p.y*1.7-t*.6)+sin((p.x+p.y)*.9+t*.45); vec3 c=mix(deep,lit,smoothstep(-2.,2.6,a));
+        float l=smoothstep(.93,.99,sin(a*2.1+p.x*.35)*.5+.5)*smoothstep(.6,2.2,a); c=mix(c,foam,l*.55); vec2 d=max(abs(w.xz)-half_,0.); float e=length(d); c=mix(c,foam,smoothstep(.75,.35,e+sin(w.x*1.5+w.z*1.3+t*1.1)*.11+sin(w.x*3.7-w.z*3.1-t*.8)*.05)*.8);
+        c=mix(c,sky,smoothstep(12.,34.,length(w.xz))); gl_FragColor=vec4(c,1.);
+#include <colorspace_fragment>
+        }` });
+    this.sea = new THREE.Mesh(new THREE.PlaneGeometry(120, 120, 90, 90).rotateX(-Math.PI / 2), m); this.sea.position.y = L.seaY ?? -1.25; this.sea.frustumCulled = false; this.scene.add(this.sea);
   }
   makeGrid() { const g = new THREE.InstancedMesh(new THREE.PlaneGeometry(.9, .9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: .5, depthWrite: false }), 200); g.renderOrder = 2; g.visible = false; g.frustumCulled = false; return g; }
   // coloured floor while building: warm where it is hot, cool where it is cold, dark where taken
@@ -114,7 +128,15 @@ export class World {
     const tex = new THREE.CanvasTexture(face.c); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false;
     if (screen) { screen.material = new THREE.MeshBasicMaterial({ map: tex }); screen.material.color.setScalar(1.12); screen.castShadow = false; }
     if (form < 3) { const s = form === 1 ? 1.75 : 1.5; const crate = new THREE.Mesh(new THREE.BoxGeometry(1.15, .5, .95), this.boxMat); crate.position.y = .25; crate.castShadow = crate.receiveShadow = true; root.add(crate); body.position.y = .5; body.scale.setScalar(s); }
-    this.crumb = { arms, toast, root, body, face, tex, spins, form, h: form < 3 ? .5 + h * (form === 1 ? 1.75 : 1.5) : h, base: body.position.y, bump: 0 }; root.userData.crumb = true; this.scene.add(root);
+    this.crumb = { arms, toast, root, body, face, tex, spins, form, h: form < 3 ? .5 + h * (form === 1 ? 1.75 : 1.5) : h, base: body.position.y, bump: 0 }; root.userData.crumb = true; this.scene.add(root); await this.setHat(fridge.hat);
+  }
+  // null means: whatever suits the place
+  async setHat(id) {
+    const C = this.crumb, want = id ?? (this.sim.s.place === 'ferry' ? 'captain' : ''); if (!C) return; C.hat?.removeFromParent(); C.hat = null; C.toast.forEach(([o]) => { o.visible = !want; }); if (!want) return; const g = await this.glb(`assets/items/hat_${want}.glb`).catch(() => null); if (!g || this.crumb !== C) return; C.hat?.removeFromParent();
+    const h = C.hat = g.scene.clone(true), S = { 1: [.0, .62], 2: [0, .7], 3: [0, .75], 4: [0, .8], 5: [0, .9], 6: [0, 1] }; h.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    // find the top of its head by looking down on it from above
+    C.root.updateMatrixWorld(true); C.sz ||= new THREE.Box3().setFromObject(C.body).getSize(V(0, 0, 0)); const c = C.root.position, ray = new THREE.Raycaster(V(c.x, 9, c.z), V(0, -1, 0)), hit = ray.intersectObject(C.body, true).find(x => !x.object.name.startsWith('toast')), k = this.chars?.[`crumb${C.form}`]?.hat, y = hit ? hit.point.y : C.h;
+    const s = Math.min(C.sz.x, C.sz.z) * (k?.[1] ?? S[C.form]?.[1] ?? .8); h.position.copy(C.body.worldToLocal(V(c.x + (k?.[0] || 0), y, c.z))); h.scale.setScalar(s / C.body.scale.x); C.body.add(h); C.hatY = h.position.y; C.bump = 1;
   }
   // ---- machines ---------------------------------------------------------------------------------
   async addItem(it, old) {
@@ -129,9 +151,22 @@ export class World {
       if (o.isMesh) { o.receiveShadow = true; const gl = o.material.name?.startsWith('glow_'); o.castShadow = !gl && o.material.name !== 'glass'; if (gl) { M.glows.push([o, o.material]); } }
     });
     const h = new THREE.Box3().setFromObject(b).max.y; M.h = h; M.hit.scale.y = h; M.hit.position.y = h / 2;
-    b.visible = it.state !== 'box'; root.add(b); if (I.k === 'mega') M.huge = new Huge(this, M); this.look(it); this.syncCables();
+    b.visible = it.state !== 'box'; root.add(b); if (I.k === 'mega') M.huge = new Huge(this, M); this.look(it); this.syncCables(); if (it.up) this.dressItem(it);
   }
-  placeItem(it) { const M = this.items.get(it.uid), p = this.sim.pos(it); M.root.position.set(p.x, M.root.position.y, p.z); M.root.rotation.y = -it.rot * Math.PI / 2; }
+  // googly eyes on whatever side faces us, racing stripes behind them
+  async dressItem(it) {
+    const M = this.items.get(it.uid); if (!M?.body) return; M.extra?.forEach(o => o.removeFromParent()); M.extra = []; M.pupils = []; if (!it.up || ITEMS[it.id].k === 'mega') return;
+    const eyes = await this.glb('assets/items/up_eyes.glb').catch(() => null), stripes = it.up > 1 && await this.glb('assets/items/up_stripes.glb').catch(() => null); if (!eyes || this.items.get(it.uid) !== M) return; M.extra.forEach(o => o.removeFromParent()); M.extra = [];
+    const I = ITEMS[it.id], a = Math.PI / 4 + it.rot * Math.PI / 2, dir = V(Math.sin(a), 0, Math.cos(a)), side = V(dir.z, 0, -dir.x), y0 = M.root.position.y, sc = M.root.scale.clone(), w = Math.min(I.w, I.d); M.root.position.y = 0; M.root.scale.set(1, 1, 1); M.root.updateMatrixWorld(true);
+    const wd = V(Math.SQRT1_2, 0, Math.SQRT1_2), ws = V(Math.SQRT1_2, 0, -Math.SQRT1_2), c = M.root.position, ray = new THREE.Raycaster(); let best = null;
+    for (const f of [.86, .78, .7, .62, .54, .46]) for (const q of [0, -.1, .1]) { // two eyes need two spots that are about as far out
+      const at = o => { ray.set(V(c.x, M.h * f, c.z).addScaledVector(ws, q + o).addScaledVector(wd, 3), wd.clone().negate()); const h = ray.intersectObject(M.body, true).find(x => x.object.visible); return h ? 3 - h.distance : -9; }, m = at(0), l = at(-.11 * w), r = at(.11 * w), d = Math.max(m, l, r); if (d < -1) continue;
+      const score = d * .7 + f * .8 - Math.abs(l - r) * 2.5 - Math.abs(m - (l + r) / 2) * 1.5 - Math.abs(q); if (!best || score > best.score) best = { score, d, y: M.h * f, q };
+    }
+    M.root.position.y = y0; M.root.scale.copy(sc); if (!best) best = { d: w * .4, y: M.h * .8, q: 0 }; const put = (g, k, back = 0) => { const o = g.scene.clone(true); o.position.set(0, best.y, 0).addScaledVector(dir, best.d - back).addScaledVector(side, best.q); o.rotation.y = a; o.scale.setScalar(k); o.traverse(x => { if (x.isMesh) x.castShadow = true; if (x.name.startsWith('pupil')) M.pupils.push([x, x.position.clone(), 0, 0]); }); M.root.add(o); M.extra.push(o); return o; };
+    put(eyes, Math.min(1.5, .85 + (w - 1) * .5 + (I.w * I.d > 3 ? .2 : 0)), .02); if (stripes) { const o = stripes.scene.clone(true); o.position.y = M.h; o.rotation.y = a; o.scale.setScalar(Math.max(.8, w * .9)); o.traverse(x => { if (x.isMesh) x.castShadow = true; }); M.root.add(o); M.extra.push(o); }
+  }
+  placeItem(it) { const M = this.items.get(it.uid), p = this.sim.pos(it); M.root.position.set(p.x, M.root.position.y, p.z); M.root.rotation.y = -it.rot * Math.PI / 2; if (it.up && M.body) this.dressItem(it); }
   look(it) {
     const M = this.items.get(it.uid); if (!M?.body) return; M.box.visible = it.state === 'box'; M.body.visible = it.state !== 'box';
     M.huge?.sync(); if (M.on !== it.live) { M.on = it.live; for (const [o, m] of M.glows) if (o.material !== M.huge?.holo) o.material = it.live ? m : this.dead; }
@@ -197,7 +232,7 @@ export class World {
   frame(dt, t) {
     const sim = this.sim, v = this.view, w = this.want, fx = this.fx; for (const k of ['yaw', 'pitch', 'dist', 'x', 'z']) v[k] = damp(v[k], w[k], 7, dt);
     this.shake = Math.max(0, this.shake - dt * 1.6); const sh = this.shake ** 2 * .35, cp = Math.cos(v.pitch);
-    this.cam.position.set(v.x + Math.sin(v.yaw) * cp * v.dist + Math.sin(t * 61) * sh, v.y + Math.sin(v.pitch) * v.dist + Math.sin(t * 47) * sh, v.z + Math.cos(v.yaw) * cp * v.dist); this.cam.lookAt(v.x, v.y, v.z);
+    this.cam.position.set(v.x + Math.sin(v.yaw) * cp * v.dist + Math.sin(t * 61) * sh, v.y + Math.sin(v.pitch) * v.dist + Math.sin(t * 47) * sh, v.z + Math.cos(v.yaw) * cp * v.dist); if (this.sea) { this.sea.material.uniforms.t.value = t; this.cam.up.set(Math.sin(t * .55) * .011, 1, 0).applyAxisAngle(V(0, 1, 0), v.yaw); } else this.cam.up.set(0, 1, 0); this.cam.lookAt(v.x, v.y, v.z);
     for (const o of this.spins || []) turn(o, dt * (o.name.startsWith('spin_clock') ? .1 : o.name.startsWith('spinY') ? 1.4 : 2.4));
     for (const o of this.flick || []) o.visible = Math.sin(t * 3.1) + Math.sin(t * 7.7) * .7 > -1.1 || Math.sin(t * 60) > 0;
     for (const p of sim.L.smoke || []) if (Math.random() < dt * 2.2) fx.smoke({ x: p[0], y: p[1], z: p[2] }, 1, '#9fb0ac');
@@ -206,6 +241,7 @@ export class World {
       if (R.position.y > 0 && !this.finale) { M.vy -= 26 * dt; R.position.y += M.vy * dt; if (R.position.y <= 0) { R.position.y = 0; M.bump = 1; fx.puff(R.position); this.onLand?.(it); } }
       M.bump = Math.max(0, M.bump - dt * 3.2); const b = Math.sin(M.bump * 14) * M.bump * .16; R.scale.set(1 - b, 1 + b, 1 - b); if (!M.body) continue;
       if (M.on !== it.live) this.look(it);
+      if (M.pupils) for (const P of M.pupils) { const [o, p] = P, sh = it.live ? 1 + (it.temp > 60) * 1.5 : 0; P[2] += (Math.sin(t * 3.1 + it.uid * 2 + p.x * 9) * .5 * sh + Math.sin(t * 17 + it.uid) * .25 * sh + M.bump * Math.sin(t * 40) * 2 - P[2]) * Math.min(1, dt * 9); P[3] += ((it.live ? Math.cos(t * 2.3 + it.uid) * .5 : -1) + M.bump * Math.cos(t * 37) * 2 - P[3]) * Math.min(1, dt * 9); o.position.set(p.x + clamp(P[2], -1, 1) * .028, p.y + clamp(P[3], -1, 1) * .028, p.z); }
       if (it.live) { const f = 4 + (it.temp > 60 ? 6 : 0); for (const o of M.spins) turn(o, dt * f * (o.name === 'spin_wheel' ? -1 : o.name === 'spinY_dish' ? .1 : o.name.startsWith('spinY') ? .6 : 1)); if (it.eff && Math.random() < dt * .7) fx.think({ x: R.position.x, y: M.h, z: R.position.z }); if (ITEMS[it.id].cool && Math.random() < dt * 5) fx.cold(R.position); }
       const sp = { x: R.position.x, y: M.h * .85, z: R.position.z };
       if (it.state === 'broken') { if (Math.random() < dt * 5) fx.smoke(sp); if (Math.random() < dt * 1.2) fx.sparks(sp, 5); M.body.rotation.z = Math.sin(t * 31) * .008; }

@@ -367,6 +367,33 @@ def pad(m, dur, vel=.6, att=1.2, rel=1.8, cut=1500, rr=0):
     return svf(y, cut * (.4 + .6 * e) * (1 + .25 * np.sin(PI2 * .13 * t + m)), .7, 0) * e * vel * .55
 
 
+@lru_cache(None)
+def accordion(m, dur, vel=.7, wide=.12, low=.3, rr=0):
+    """musette: three free reeds that disagree by a few cents, one an octave down, and bellows that need a moment"""
+    e = adsr(dur, .04, 1.6, .84, .08); N = len(e); t = np.arange(N) / SR; r = np.random.default_rng(int(m * 100) + rr); y = np.zeros(N); z = np.zeros(N)
+    for d, a in ((0, 1), (wide, .75), (-.8 * wide, .6), (-12, low)):
+        f = hz(m + d + r.normal(0, .012))
+        for k in range(1, 23):
+            g = k * f
+            if g > 7500: break
+            h = a * k ** -.7 * (1 if k % 2 else .75) * (.4 + np.exp(-((g - 650) / 450) ** 2) + .4 * np.exp(-((g - 1800) / 700) ** 2)) * np.exp(-g / (1500 + 1900 * vel)); s = h * np.sin(PI2 * g * t + k * k * .37 + r.uniform(0, 6))
+            if k < 4: y += s
+            else: z += s                                                         # the upper partials only speak once there is air
+    y = (y + z * e ** 1.5) * e + filt(r.standard_normal(N), 700, 4000) * (np.exp(-t * 220) * .10 + .004 * e)
+    return fade(y * vel * .28, .002, .01)
+
+
+@lru_cache(None)
+def tuba(m, dur, vel=.8, rr=0): return line([(0, dur, m, vel, -.5)], 'tuba', dur + .2, seed=int(m) * 7 + rr)
+
+
+@lru_cache(None)
+def bell(m, vel=.8, rr=0, sec=3.0):
+    """cast bronze, been outside a lot"""
+    f = hz(m); r = np.random.default_rng(int(m) + rr); y = modes(sec, f * np.array([.5, 1, 1.183, 1.506, 2, 2.53, 3.01, 4.1]) * (1 + r.normal(0, .003, 8)), np.array([.3, .8, .4, .25, .6, .22, .2, .12]) * np.array([1, 1, 1, 1, 1, vel, vel, vel]), sec * np.array([1, .8, .55, .4, .4, .22, .18, .1]))
+    return fade(y * vel * .35, .0015, .2)
+
+
 # formants for choir, Crumb and assorted animals: (F1,F2,F3)
 VOW = {'a': (760, 1250, 2600), 'e': (480, 1900, 2550), 'i': (300, 2300, 3000), 'o': (450, 820, 2500), 'u': (330, 720, 2300), 'w': (280, 600, 2200), 'ae': (680, 1700, 2500)}
 
@@ -396,6 +423,8 @@ def melodica_s(k, f, a, t): return k ** -(1.15 - .3 * a) * (.4 + hump(f, 900, 50
 def kazoo_s(k, f, a, t): return k ** -.45 * (.1 + 1.0 * hump(f, 800, 330) + .7 * hump(f, 2500, 700))
 def violin_s(k, f, a, t): return k ** -(1.15 - .2 * a) * (.5 + .8 * hump(f, 500, 250) + .8 * hump(f, 2800, 1100))
 def brass_s(k, f, a, t): return k ** -.35 * np.exp(-(f / (700 + 2600 * a ** 1.5))) * (.6 + .6 * hump(f, 1200, 700))
+def tuba_s(k, f, a, t): return k ** -.2 * np.exp(-(f / (170 + 420 * a))) * (.7 + .6 * hump(f, 380, 260)) * (2.6 if k == 1 else 1.5 if k == 2 else 1)
+def euph_s(k, f, a, t): return k ** -.3 * np.exp(-(f / (380 + 1150 * a ** 1.3))) * (.6 + .6 * hump(f, 900, 500))
 def mute_s(k, f, a, t):
     """plunger-mute trumpet: a = wah position too"""
     c = 650 + 1500 * a; return k ** -.35 * (.1 + 1.3 * hump(f, c, 420) + .35 * hump(f, 3200, 900))
@@ -403,7 +432,8 @@ def mute_s(k, f, a, t):
 
 VOICES = {'clarinet': (clarinet_s, 15, .018, .10, .012), 'theremin': (theremin_s, 5, .07, .32, .002), 'whistle': (whistle_s, 3, .03, .18, .035),
           'melodica': (melodica_s, 18, .015, .09, .012), 'kazoo': (kazoo_s, 22, .012, .16, .02), 'violin': (violin_s, 20, .035, .2, .012),
-          'brass': (brass_s, 20, .015, .10, .008), 'mute': (mute_s, 20, .015, .12, .01)}
+          'brass': (brass_s, 20, .015, .10, .008), 'mute': (mute_s, 20, .015, .12, .01),
+          'tuba': (tuba_s, 14, .018, .05, .008), 'euph': (euph_s, 18, .022, .13, .008)}
 
 
 def line(notes, voice, total, vib_rate=5.3, port=None, vibd=None, seed=0):

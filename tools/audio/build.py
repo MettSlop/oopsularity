@@ -1,4 +1,4 @@
-"""Render everything to assets/snd. python build.py [music|sfx|sfx2|amb|names...]
+"""Render everything to assets/snd. python build.py [music|sfx|sfx2|sfx3|amb|names...]
 Loops are encoded with half a second of themselves on either side, so any mp3 decoder delay is harmless:
 the game loops loopStart..loopEnd, whose length is exact, and the waveform repeats with that period everywhere."""
 import sys, os, json, subprocess, tempfile
@@ -50,11 +50,11 @@ def sprites(out='sfx', bank=sfx.SFX):
 
 
 if __name__ == '__main__':
-    os.makedirs(OUT, exist_ok=True); a = sys.argv[1:] or ['music', 'amb', 'sfx', 'sfx2']
+    os.makedirs(OUT, exist_ok=True); a = sys.argv[1:] or ['music', 'amb', 'sfx', 'sfx2', 'sfx3']
     names = [n for n in list(places.ALL) + list(sfx.AMB) if n in a or ('music' in a and n[0] == 'm') or ('amb' in a and n[0] == 'a')]
     p = f'{OUT}/music.json'; J = json.load(open(p)) if os.path.exists(p) else {}
     with ProcessPoolExecutor(4) as ex:
         for n, e, size, pk in ex.map(one, names): J[n] = e; print(f'{n:14s} {size/1e3:7.0f} kB  peak {20*np.log10(pk):.1f}  {e}')
     J = {n: J[n] for n in list(places.ALL) + list(sfx.AMB) if n in J}; json.dump(J, open(p, 'w'), indent=1)
-    for k, bank in (('sfx', sfx.SFX), ('sfx2', sfx.SFX2)):
+    for k, bank in (('sfx', sfx.SFX), ('sfx2', sfx.SFX2), ('sfx3', sfx.SFX3)):
         if k in a: size, sec, js = sprites(k, bank); print(f'{k} {size/1e3:.0f} kB {sec:.1f}s {len(js)} sounds')

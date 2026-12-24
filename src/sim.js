@@ -1,17 +1,22 @@
 // The whole game state and its rules. No rendering, no DOM: the balance bot runs this in Node.
-import { PLACES, PLACE_ORDER, ITEMS, STAGES, XP, rate, STAFF, staffUp, TRAITS, MAX_TRAYS, trayCost, INCIDENTS, SPOTS, MAX_COMFY, CABLE, inflate } from './data.js';
+import { PLACES, PLACE_ORDER, ITEMS, STAGES, XP, rate, STAFF, staffUp, TRAITS, MAX_TRAYS, trayCost, INCIDENTS, SPOTS, MAX_COMFY, CABLE, inflate, SKILLS, SKILL_MAX, CHART, UPS, UP_AT } from './data.js';
 import { GIGS } from './lines.js';
+import { APP_KINDS, CROWDS, PAIRS } from './apps.js';
+import { VISITS } from './visitors.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const SK = Object.keys(SKILLS), COUNTERS = { gigs: 'gigsDone', apps: 'ships', pitches: 'pitches', incidents: 'incidentsDone', earned: 'earned', visits: 'visits' };
 const pick = a => a[Math.random() * a.length | 0];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function newState(prev) {
   return {
-    v: 2, t: 0, cash: 60, earned: 0, stage: 0, place: 'alley', brain: 1, xp: 0, split: .35, hype: 20,
+    v: 3, t: 0, cash: 60, earned: 0, stage: 0, place: 'alley', brain: 1, xp: 0, split: .35, hype: 20,
     items: [], uid: 1, gigs: [], offers: [], offerT: 0, gigsDone: 0, incidentsDone: 0, tapes: 0, pitches: 0,
     traits: prev?.keep ? [prev.keep] : [], staff: {}, promise: null, callT: 90, incT: 75, ng: prev ? (prev.ng || 0) + 1 : 0,
     nice: 0, odd: 0, over: false, seen: {}, mega: {}, trays: 0, hunger: 60,
+    skills: { words: 1, numbers: 0, people: 0, bluff: 0 }, apps: [], launched: 0, book: {}, trend: null, trendT: 150, stars: 0, passed: [], chart: 0, extra: {}, moveT: 200,
+    visitT: 100, met: {}, later: [], visits: 0, ships: 0, base: {}, ups: 0, flow: .5, hats: 0,
   };
 }
 
@@ -22,14 +27,21 @@ export class Sim {
     this.load(state);
   }
   load(state) {
+    const old = state.v < 3;
     if (state.v < 2) { state.v = 2; state.stage = { 20: 22, 21: 24, 22: 26 }[state.stage] ?? state.stage; } // two saves ago there were fewer steps
+    if (state.v < 3) { // apps, skills, the Chart and the ferry are new since then
+      const fresh = newState(); for (const k in fresh) state[k] ??= fresh[k]; state.v = 3; state.ticks = {};
+      state.stage = { 11: 12, 12: 13, 13: 14, 14: 15, 15: 17, 16: 18, 17: 24, 18: 24, 19: 25, 20: 26, 21: 27, 22: 29, 23: 30, 24: 31, 25: 33, 26: 34 }[state.stage] ?? state.stage;
+      for (let i = 1; i < state.brain * 1.5; i++) { const k = pick(SK); state.skills[k] = Math.min(SKILL_MAX, state.skills[k] + 1); } state.offers = []; state.gigs = []; this.rebase(state);
+    }
+    const blank = newState(); for (const k in blank) state[k] ??= blank[k]; // whatever is new since that save
     state.mega ||= {}; state.trays ||= 0; state.hunger ??= 60;
     this.s = state; this.incidents = []; this.workers = {};
     this.addWorker('raccoon');
     for (const id of Object.keys(state.staff)) this.addWorker(id);
     for (const it of state.items) if (it.state === 'fire') it.state = 'broken';
     for (const it of state.items) if (it.state === 'broken') this.raise('broken', { uid: it.uid }, true);
-    this.enterRoom(); this.solve();
+    this.enterRoom(); this.solve(); while (old && this.nextRival && this.points > this.rival(this.nextRival)) this.s.passed.push(this.nextRival); // no parade for an old save
   }
   // ---- room -------------------------------------------------------------------------------
   get L() { return this.layouts[this.s.place]; }
@@ -65,6 +77,8 @@ export class Sim {
   }
   item(uid) { return this.s.items.find(i => i.uid === uid); }
   has(t) { return this.s.traits.includes(t); }
+  up(it) { return UPS[it.up || 0]; }
+  gen(it) { return ITEMS[it.id].gen * this.up(it).x; }
   comfy(fx) {
     const n = {}; let a = 0;
     for (const it of this.s.items) { const I = ITEMS[it.id]; if (I.fx === fx && it.live) { n[it.id] = (n[it.id] || 0) + 1; if (n[it.id] <= MAX_COMFY) a += I.amt / n[it.id]; } }
@@ -100,12 +114,16 @@ export class Sim {
     this.incidents = this.incidents.filter(n => n.uid !== uid || (this.on('cleared', n), false));
     this.s.cash += back; this.solve(); this.on('sold', it, back);
   }
+  upPrice(it) { const U = UPS[(it.up || 0) + 1]; return U && this.s.stage + 1 >= UP_AT && ['compute', 'power', 'cool'].includes(ITEMS[it.id].k) && (ITEMS[it.id].k !== 'power' || ITEMS[it.id].gen) ? Math.round(ITEMS[it.id].price * U.cost) : null; }
+  upgrade(uid) { const it = this.item(uid), p = it && this.upPrice(it); if (p == null || this.s.cash < p || it.state !== 'ok') return false; this.s.cash -= p; it.paid += p; it.up = (it.up || 0) + 1; this.s.ups++; this.s.eyes = (this.s.eyes || 0) + (it.up === 1); this.solve(); this.on('upgraded', it); return true; }
   // ---- cables: every device has one feed, which is an outlet id or the uid of a power item ---
   srcOf(id) { return typeof id === 'string' ? this.outlets.find(o => o.id === id) : this.item(id); }
   srcPos(id) { const s = this.srcOf(id); return !s ? null : typeof id === 'string' ? s : this.pos(s); }
   sockets(id) { return typeof id === 'string' ? this.srcOf(id).sockets : ITEMS[this.item(id).id].sockets; }
   used(id) { return this.s.items.filter(i => i.feed === id).length; }
   reach(it, src) { return dist(this.pos(it), this.srcPos(src)) <= CABLE; }
+  // is there a free socket near this spot?
+  socketNear(id, c, r, rot, skip) { const [w, d] = this.size({ id, rot }), p = this.cellXZ(c, r, w, d); return [...this.outlets.map(o => o.id), ...this.s.items.filter(i => ITEMS[i.id].sockets && i.uid !== skip).map(i => i.uid)].some(x => (this.used(x) < this.sockets(x) || this.item(skip)?.feed === x) && dist(p, this.srcPos(x)) <= CABLE); }
   needsFeed(it) { const I = ITEMS[it.id]; return I.watts > 0 || (I.k === 'power' && !I.gen); }
   canFeed(uid, src) {
     const it = this.item(uid), s = this.srcOf(src); if (!it || !s || src === uid) return false;
@@ -134,7 +152,7 @@ export class Sim {
   solve() {
     const s = this.s, net = {};
     for (const o of this.outlets) net[o.id] = { cap: o.cap, load: 0 };
-    for (const it of s.items) if (ITEMS[it.id].gen) net[it.uid] = { cap: it.state === 'ok' && (ITEMS[it.id].k !== 'mega' || it.on) ? ITEMS[it.id].gen : 0, load: 0 };
+    for (const it of s.items) if (ITEMS[it.id].gen) net[it.uid] = { cap: it.state === 'ok' && (ITEMS[it.id].k !== 'mega' || it.on) ? this.gen(it) : 0, load: 0 };
     for (const it of s.items) {
       it.root = it.feed != null ? this.root(it.feed) : null;
       if (it.root != null && net[it.root] && it.state === 'ok') net[it.root].load += this.watts(it);
@@ -145,53 +163,135 @@ export class Sim {
     for (const it of s.items) {
       const I = ITEMS[it.id];
       it.live = it.state === 'ok' && (I.k !== 'mega' || !!it.on) && (!this.needsFeed(it) || (it.root != null && net[it.root].cap > 0 && !this.trip[it.root]));
-      if (I.cool && it.live) cools.push([this.pos(it), I]);
+      if (I.cool && it.live) cools.push([this.pos(it), { r: I.r, cool: I.cool * this.up(it).cool }, it]);
     }
     const hot = s.items.filter(i => ITEMS[i.id].heat && i.live).map(i => [this.pos(i), ITEMS[i.id].heat, i]);
     const amb = PLACES[s.place].ambient, hum = this.has('hum') ? .82 : 1;
-    this.heatAt = p => {
-      let t = amb; for (const [q, h] of hot) { const d = dist(p, q); if (d < 2.4) t += h * hum * (d < .1 ? 1.7 : .62 * (1 - d / 2.9)); }
-      for (const [q, I] of cools) { const d = dist(p, q); if (d < I.r + .6) t -= I.cool * (1 - .45 * d / (I.r + .6)); }
+    this.heatAt = (p, skip) => {
+      let t = amb; for (const [q, h, o] of hot) { if (o.uid === skip) continue; const d = dist(p, q); if (d < 2.4) t += h * hum * (d < .1 ? 1.7 : .62 * (1 - d / 2.9)); }
+      for (const [q, I, o] of cools) { if (o.uid === skip) continue; const d = dist(p, q); if (d < I.r + .6) t -= I.cool * (1 - .45 * d / (I.r + .6)); }
       return t;
     };
     for (const it of s.items) {
       const I = ITEMS[it.id];
       it.goal = this.heatAt(this.pos(it));
-      if (I.t) { it.eff = !it.live ? 0 : it.temp < 68 ? 1 : clamp(1 - (it.temp - 68) / 45, .35, 1); it.out = I.t * it.eff * mult * (it.id === 'maybe' ? this.flip ?? 1 : 1); total += it.out; }
+      if (I.t) { it.eff = !it.live ? 0 : it.temp < 68 ? 1 : clamp(1 - (it.temp - 68) / 45, .35, 1); it.out = I.t * this.up(it).x * it.eff * mult * (it.id === 'maybe' ? this.flip ?? 1 : 1); total += it.out; }
     }
     this.tps = total;
   }
+  // how warm a machine would get in this spot
+  warmth(id, c, r, rot, skip) { const [w, d] = this.size({ id, rot }), h = ITEMS[id].heat; return this.heatAt(this.cellXZ(c, r, w, d), skip) + (h ? h * (this.has('hum') ? .82 : 1) * 1.7 : 0); }
   // ---- money and thinking -------------------------------------------------------------------
   get payMult() { return (.7 + this.s.hype / 100 * .9) * (this.has('confident') ? 1.25 : 1) * (1 + this.comfy('pay')); }
   get rate() { return rate(this.s.brain); }
   get slots() { return 1 + (this.s.stage >= 2) + (this.s.stage >= 7) + (this.s.stage >= 12) + this.has('friend'); }
   get xpNeed() { return XP[this.s.brain]; }
-  get ready() { return this.s.xp >= this.xpNeed && this.s.brain < 12 && !this.finalLocked; }
+  get ready() { return this.s.xp >= this.xpNeed && this.s.brain < 12 && this.s.stage >= 3 && !this.finalLocked; }
   get finalLocked() { return this.s.brain === 11 && this.s.stage < STAGES.length - 1; }
+  // waiting for the last run, Crumb can still read: a quarter of the bar for one point in a skill
+  get canRead() { return this.finalLocked && this.s.xp >= this.xpNeed * .25 && SK.some(k => this.s.skills[k] < SKILL_MAX); }
+  read(skill) { if (!this.canRead) return 0; this.s.xp -= this.xpNeed * .25; return this.learn(skill, 1); }
+  buzz(n) { const h = this.s.hype; this.s.hype = clamp(h + (n > 0 ? n * clamp(1.25 - h / 90, .12, 1) : n), 0, 100); } // the more famous, the harder it gets
   earn(n) { this.s.cash += n; this.s.earned += n; }
+  // ---- what Crumb is good at ------------------------------------------------------------------
+  // chance that it gets something right, from how far its skill is from what is asked
+  odds4(skill, need) { const d = (this.s.skills[skill] || 0) - need; return clamp((d >= 1 ? .97 : d === 0 ? .88 : d === -1 ? .6 : d === -2 ? .3 : .1) + (this.has('predict') ? .1 : 0), 0, .98); }
+  get usual() { return this.s.brain * .55; } // the level that is normal by now
+  learn(skill, n) { const s = this.s, was = s.skills[skill]; s.skills[skill] = Math.min(SKILL_MAX, was + n); if (s.skills[skill] > was) this.on('skill', skill, s.skills[skill]); return s.skills[skill] - was; }
+  // thinks per second that are free for paid work
+  get work() { return this.tps * (this.sulk ? .5 : 1) * (this.s.xp >= this.xpNeed ? 1 : 1 - this.s.split); }
+  // ---- gigs ------------------------------------------------------------------------------------
   makeOffer() {
-    const s = this.s, base = Math.max(1.2, this.tps * (1 - s.split * .5)), hard = Math.random();
-    const secs = 18 + Math.random() * 40, mult = 1.15 + hard * 1.5;
+    const s = this.s, base = Math.max(1.2, Math.min(this.work, s.spare ?? 1e99)), top = Math.max(1, Math.round(s.brain * .8)), g = this.nextGig(), [who, what, done, fail, , skill = 'words'] = g;
+    const need = s.gigsDone + s.gigs.length < 2 ? 0 : Math.round(Math.random() * top), secs = 14 + Math.random() * 26 + need * 1.5, mult = 1.1 + .35 * need * (need / top + .6) / Math.max(1, top * .55);
     const work = base * secs;
-    const [who, what, done, fail] = this.nextGig();
-    const need = clamp(1 - hard * .75 + (this.has('predict') ? .2 : 0) + Math.min(.12, s.brain * .012), .3, 1);
-    return { id: s.uid++, t: s.t, who, what, done, fail, work, left: work, pay: Math.max(8, Math.round(work * this.rate * mult)), odds: need, limit: Math.round(secs * 3.2 + 25) };
+    return { id: s.uid++, t: s.t, who, what, done, fail, skill, need, work, left: work, pay: Math.max(26 + s.stage * 7, Math.round(work * this.rate * mult)), limit: Math.round(secs * (this.slots + 1) * 1.6 + 45) };
   }
   nextGig() {
-    const s = this.s, tier = Math.min(4, PLACE_ORDER.indexOf(s.place));
-    const pool = GIGS.filter(g => g[4] <= tier && g[4] >= tier - 1);
-    if (!this.deck?.length || this.deckTier !== tier) { this.deck = pool.sort(() => Math.random() - .5); this.deckTier = tier; }
-    return this.deck.pop();
+    const s = this.s, tier = PLACE_ORDER.indexOf(s.place), now = s.offers.map(o => o.skill);
+    if (!this.deck?.length || this.deckTier !== tier) { this.deck = GIGS.filter(g => g[4] <= tier && g[4] >= tier - 1).sort(() => Math.random() - .5); this.deckTier = tier; }
+    let i = this.deck.findLastIndex(g => !now.includes(g[5])); if (i < 0) i = this.deck.length - 1; return this.deck.splice(i, 1)[0];
   }
   accept(id) {
     const s = this.s, i = s.offers.findIndex(o => o.id === id);
     if (i < 0 || s.gigs.length >= this.slots) return false;
     const g = s.offers.splice(i, 1)[0]; g.end = s.t + g.limit; s.gigs.push(g); this.on('gig', g); return true;
   }
+  // ---- apps: a thing Crumb does, for somebody in particular --------------------------------------
+  get appSlots() { const n = this.s.stage; return (n >= 4) + (n >= 10) + (n >= 16) + (n >= 24); }
+  appKinds() { return Object.keys(APP_KINDS).filter(k => this.s.stage + 1 >= APP_KINDS[k].at); }
+  crowds() { return Object.keys(CROWDS).filter(k => this.s.stage + 1 >= CROWDS[k].at); }
+  makeApp(kind, crowd) {
+    const s = this.s, P = PAIRS[kind + '+' + crowd]; if (!P || s.apps.length >= this.appSlots || s.apps.some(a => a.kind === kind && a.crowd === crowd)) return null;
+    const work = Math.max(30, this.work * (s.launched ? 30 : 12)) * (this.has('versions') ? .5 : 1), a = { id: s.uid++, kind, crowd, name: P[1], v: 0, work, left: work, stars: 0, nov: 1, ramp: 0, peak: 0, users: 0, made: 0 };
+    s.apps.push(a); this.on('appstart', a); return a;
+  }
+  updateApp(id) { const a = this.app(id); if (!a || a.left > 0) return false; a.work = a.left = Math.max(30, this.work * 20) * (this.has('versions') ? .5 : 1); this.on('appstart', a); return true; }
+  killApp(id) { this.s.apps = this.s.apps.filter(a => a.id !== id); }
+  app(id) { return this.s.apps.find(a => a.id === id); }
+  appDone(a) {
+    const s = this.s, fit = PAIRS[a.kind + '+' + a.crowd][0], skill = APP_KINDS[a.kind].skill, gap = s.skills[skill] - this.usual, hot = s.trend?.crowd === a.crowd, was = a.stars;
+    const q = 1.1 + fit * .95 + clamp(gap * .35, -1, 1) + s.hype / 100 * .5 + (hot ? .7 : 0) + (Math.random() - .5) * .6;
+    a.left = 0; a.v++; a.stars = clamp(Math.round(q * 2) / 2, .5, 5); if (s.launched === 0 && a.stars < 2) a.stars = 2; a.brain = s.brain; a.nov = 1; a.ramp = a.v > 1 ? .45 : 0;
+    a.peak = Math.max(1, this.work) * (.08 + a.stars * a.stars * .027) * (.75 + s.hype / 200) * (hot ? 1.3 : 1); a.why = { fit, gap, hot };
+    s.book[a.kind + '+' + a.crowd] = Math.max(s.book[a.kind + '+' + a.crowd] || 0, a.stars); s.stars = Math.max(s.stars, a.stars); s.ships++; if (a.v === 1) s.launched++;
+    this.buzz((a.stars - 2.5) * 8); this.on('launch', a, was);
+  }
+  get users() { return this.s.apps.reduce((n, a) => n + (a.users || 0), 0); }
+  // apps get served first, then whatever is being made, the rest is for gigs
+  tickApps(work, dt) {
+    const s = this.s, live = s.apps.filter(a => a.v), want = live.reduce((n, a) => n + (a.want = a.peak * a.ramp * a.nov), 0) * dt, give = Math.min(want, work * .65); this.crowded = want > 0 && give < want * .98; this.appPay = 0;
+    for (const a of live) {
+      const k = want ? give * (a.want * dt / want) : 0, pay = k * this.rate * this.payMult * (.8 + a.stars * .22) * (1 + this.comfy('apps')) * (this.has('pushy') ? 1.3 : 1);
+      a.ramp = Math.min(1, a.ramp + dt / 38); a.nov = Math.max(.3, a.nov * Math.exp(-dt / (this.has('loyal') ? 760 : 380) * (this.crowded ? 2.2 : 1)));
+      a.users = Math.min(8.1e9, 34 * Math.pow(Math.max(0, a.want), 1.24)); a.pay = pay / dt; a.made += pay; this.appPay += pay / dt; this.earn(pay);
+    }
+    let left = work - give; for (const a of s.apps) if (a.left > 0) { const u = Math.min(a.left, left * .45); a.left -= u; left -= u; if (a.left <= 1e-6) this.appDone(a); break; }
+    return left;
+  }
+  // ---- the Chart ----------------------------------------------------------------------------------
+  get points() { const s = this.s; return Math.round(s.brain * 40 + SK.reduce((n, k) => n + s.skills[k], 0) * 12 + 17 * Math.log10(1 + this.users) + (s.extra.me || 0)); }
+  rival(id) { return CHART[id] + (this.s.extra[id] || 0); }
+  get rank() { return 10 - this.s.passed.length; }
+  get nextRival() { return Object.keys(CHART).filter(k => !this.s.passed.includes(k)).sort((a, b) => this.rival(a) - this.rival(b))[0]; }
+  tickChart(dt) {
+    const s = this.s; if (s.stage < 9 || s.over) return; s.chart = Math.max(s.chart, this.points); const id = this.nextRival; if (!id) return;
+    if (s.chart > this.rival(id)) { s.passed.push(id); const cash = this.minutes(2.5); this.earn(cash); this.buzz(12); this.on('passed', id, cash); return; }
+    if ((s.moveT -= dt) <= 0) { s.moveT = 260 + Math.random() * 160; if ((s.extra[id] || 0) < 16) { s.extra[id] = (s.extra[id] || 0) + 4; this.on('rival', id); } }
+  }
+  // ---- somebody at the door -------------------------------------------------------------------------
+  minutes(n) { return Math.round(Math.max(this.s.flow, this.work * this.rate * .5, .4) * 60 * n); }
+  nextVisit() {
+    const s = this.s, n = s.stage + 1, find = id => VISITS.find(v => v.id === id); s.later = s.later.filter(l => find(l.id)?.to >= n); // too late, they gave up
+    const due = s.later.find(l => l.t <= s.t && n >= find(l.id).from); if (due) { s.later = s.later.filter(l => l !== due); return find(due.id); }
+    return pick(VISITS.filter(v => !v.later && !s.met[v.id] && n >= v.from && n <= v.to && (!STAFF[v.who] || s.staff[v.who])));
+  }
+  tickVisits(dt) {
+    const s = this.s; if (s.stage < 3 || this.visitor) { if (this.visitor && (this.visitor.wait -= dt) <= 0) { this.visitor = null; this.on('left'); } return; }
+    if ((s.visitT -= dt) > 0) return; s.visitT = 105 + Math.random() * 75; const v = this.nextVisit(); if (v) { this.visitor = { v, wait: 50 }; this.on('knock', v); }
+  }
+  visitOdds(o) { if (o.skill) return clamp(.58 + .17 * ((this.s.skills[o.skill] || 0) - this.usual) + (this.has('charmer') ? .12 : 0), .15, .96); return o.p == null ? 1 : clamp(o.p + (this.has('charmer') ? .1 : 0), 0, .98); }
+  answer(v, i) {
+    const o = v.opts[i], ok = Math.random() < this.visitOdds(o), [text, fx = {}] = ok ? o.yes : o.no; this.s.met[v.id] = (this.s.met[v.id] || 0) + 1; this.s.visits++; this.visitor = null; return { ok, text, did: this.apply(fx) };
+  }
+  apply(f) {
+    const s = this.s, did = []; if (f.cash) { const n = f.cash > 0 ? this.minutes(f.cash) : -Math.min(s.cash, this.minutes(-f.cash)); n > 0 ? this.earn(n) : s.cash += n; did.push(['cash', n]); }
+    if (f.hype) { this.buzz(f.hype); did.push(['hype', f.hype]); }
+    if (f.users && s.apps.some(a => a.v)) { for (const a of s.apps) a.peak *= 1 + f.users; did.push(['users', f.users]); }
+    if (f.xp && s.brain < 12) { s.xp = Math.min(this.xpNeed, s.xp + this.xpNeed * f.xp); did.push(['xp', f.xp]); }
+    if (f.skill && this.learn(f.skill, 1)) did.push(['skill', f.skill]);
+    if (f.chart) { s.extra.me = (s.extra.me || 0) + f.chart; if (s.stage >= 9) did.push(['chart', f.chart]); }
+    const fit = s.items.filter(i => i.state === 'ok' && ITEMS[i.id].k !== 'mega' && ITEMS[i.id].k !== 'comfy').sort(() => Math.random() - .5);
+    if (f.tape) { fit.slice(0, f.tape).forEach(i => { i.tape++; this.on('taped', i); }); if (fit.length) did.push(['tape', Math.min(f.tape, fit.length)]); }
+    if (f.broken) { fit.slice(0, f.broken).forEach(i => this.breakItem(i)); if (fit.length) did.push(['broken', Math.min(f.broken, fit.length)]); }
+    if (f.gift && ITEMS[f.gift]) { const c = this.crumbPos, sp = this.freeSpot(f.gift, { x: c.x + 2, z: c.z + 2 }); if (sp) { this.give(f.gift, sp); did.push(['gift', f.gift]); } else { const n = Math.round(ITEMS[f.gift].price * .75); this.earn(n); did.push(['cash', n]); } }
+    if (f.nice) s.nice += f.nice; if (f.odd) s.odd += f.odd; if (f.then) s.later.push({ id: f.then, t: s.t + 170 + Math.random() * 120 }); this.solve(); return did;
+  }
+  give(id, sp) { const it = { uid: this.s.uid++, id, c: sp.c, r: sp.r, rot: sp.rot, feed: null, state: 'box', tape: 0, paid: ITEMS[id].price * .5, temp: 20, burn: 0 }; this.s.items.push(it); this.solve(); this.on('buy', it); this.order('raccoon', { kind: 'unbox', uid: it.uid, dur: .7 }); return it; }
   // ---- jobs: anyone who walks somewhere and does something ------------------------------------
   addWorker(id) { const [x, z] = this.L.door; this.workers[id] = { id, x, z, queue: [], cur: null, path: null, prog: 0, act: 'idle', cool: 1, face: 0 }; }
   speed(w) {
-    const s = this.s, base = w.id === 'raccoon' ? 3.1 : ({ pigeon: 1.7, capybara: 1.15, goose: 2.2, possum: 1.7 })[w.id] * (1 + .25 * (s.staff[w.id] - 1)) * (this.has('pigeons') ? 1.4 : 1);
+    const s = this.s, base = w.id === 'raccoon' ? 3.1 : ({ pigeon: 1.7, capybara: 1.15, goose: 2.2, possum: 1.7 })[w.id] * (1 + .25 * (s.staff[w.id] - 1)) * (this.has('pigeons') ? 1.4 : 1) * (1 + this.comfy('staff'));
     return base * (1 + this.comfy('speed'));
   }
   order(who, job, front) {
@@ -272,7 +372,7 @@ export class Sim {
   think(w) {
     const s = this.s;
     if (w.id === 'pigeon') {
-      if (s.gigs.length < this.slots && s.offers.length && w.cool <= 0) { this.accept(pick(s.offers).id); w.cool = Math.max(1.5, 7 - s.staff.pigeon * 1.5); }
+      if (s.gigs.length < this.slots && s.offers.length && w.cool <= 0) { this.accept([...s.offers].sort((a, b) => this.odds4(b.skill, b.need) - this.odds4(a.skill, a.need) + (Math.random() - .5) * .3)[0].id); w.cool = Math.max(1.5, 7 - s.staff.pigeon * 1.5); }
       return;
     }
     const busy = new Set(Object.values(this.workers).flatMap(o => [o.cur, ...o.queue]).filter(Boolean).map(j => j.inc));
@@ -291,15 +391,23 @@ export class Sim {
     const n = this.incidents.find(i => i.id === j.inc); if (!n) return;
     const tape = j.kind === 'tape', it = n.uid != null ? this.item(n.uid) : null;
     if (n.kind === 'broken' && it) { it.state = 'ok'; it.temp = Math.min(it.temp, 45); tape ? it.tape++ : it.tape = 0; }
-    if (n.kind === 'fire' && it) { it.state = 'broken'; it.temp = 40; it.burn = 0; }
+    if (n.kind === 'fire' && it) { this.s.fires = (this.s.fires || 0) + 1; it.state = 'broken'; it.temp = 40; it.burn = 0; }
     if (n.kind === 'chewed' && it) { const f = n.feed != null && this.canFeed(it.uid, n.feed) ? n.feed : this.bestFeed(it.uid); if (f != null) it.feed = f; if (tape) it.tape++; }
-    if (n.kind === 'tripped') { this.trip[n.src] = false; this.stress[n.src] = 0; }
+    if (n.kind === 'tripped') { this.trip[n.src] = false; this.stress[n.src] = 0; this.solve(); this.shed(n.src); }
     if (n.kind === 'tantrum') this.sulk = 0;
     if (n.kind === 'hungry') this.s.hunger = 80 + Math.random() * 60;
     if (tape) this.s.tapes++;
     this.incidents = this.incidents.filter(i => i !== n); this.s.incidentsDone++;
     this.solve(); this.on('solved', n, w, tape);
     if (n.kind === 'fire' && it) this.raise('broken', { uid: it.uid }, true);
+  }
+  // pull plugs until the rest fits, so the same fuse does not pop again right away
+  shed(src) {
+    const out = []; for (let k = 0; k < 20; k++) {
+      const N = this.net[src]; if (!N || N.load <= N.cap) break; const on = this.s.items.filter(i => i.root === src && i.uid !== src && this.watts(i) > 0 && i.state === 'ok').sort((a, b) => this.watts(a) - this.watts(b)); if (!on.length) break;
+      const it = on.find(i => this.watts(i) >= N.load - N.cap) || on.at(-1); it.feed = null; this.solve(); this.on('unplug', it); out.push(it);
+    }
+    if (out.length) this.on('shed', out); return out;
   }
   clearFor(uid, kind) { for (const n of this.incidents.filter(n => n.uid === uid && n.kind === kind)) { this.incidents = this.incidents.filter(i => i !== n); this.on('cleared', n); } }
   // ---- huge things ----------------------------------------------------------------------------
@@ -310,7 +418,7 @@ export class Sim {
   }
   crew(it) { for (const id in this.workers) this.order(id, { kind: 'build', uid: it.uid, dur: 1e9 }); }
   phaseDone(it) { it.phase++; it.need = 0; it.work = 0; this.on('built', it, ITEMS[it.id].phases[it.phase]); }
-  turnOn(uid) { const it = this.item(uid); if (!it || it.phase < 3) return; it.on = true; this.s.mega[it.id] = { paid: it.paid }; this.s.hype = clamp(this.s.hype + 30, 0, 100); this.solve(); this.on('ignited', it); }
+  turnOn(uid) { const it = this.item(uid); if (!it || it.phase < 3) return; it.on = true; this.s.mega[it.id] = { paid: it.paid }; this.buzz(30); this.solve(); this.on('ignited', it); }
   fling() { const s = this.s, c = trayCost(s.trays); if (!this.on_('flinger') || s.trays >= MAX_TRAYS || s.cash < c || s.t < (this.flingT || 0)) return false; s.cash -= c; s.trays++; this.flingT = s.t + 3; this.solve(); this.on('fling', s.trays); return true; }
   tickHuge(dt) {
     const s = this.s;
@@ -364,9 +472,9 @@ export class Sim {
   }
   keeps(plan) { return { safe: .85, usual: .65, send: .4 }[plan] ?? .65; }
   roll(plan) { const o = this.odds(plan); let r = Math.random() * 100; for (let i = 0; i < 3; i++) if ((r -= o[i]) < 0) return i; return 3; }
-  trained(out, plan) {
+  trained(out, plan, skill) {
     const s = this.s; (s.runs ||= []).push(out);
-    if (out) { s.flops = 0; s.brain++; s.xp = out === 3 && s.brain < 12 ? this.xpNeed * .4 : 0; s.hype = clamp(s.hype + [0, 9, 18, 34][out], 0, 100); }
+    if (out) { s.flops = 0; if (skill) this.learn(skill, out); s.brain++; s.xp = out === 3 && s.brain < 12 ? this.xpNeed * .4 : 0; this.buzz([0, 9, 18, 34][out]); }
     else { s.flops = (s.flops || 0) + 1; s.xp *= this.keeps(plan); s.hype = clamp(s.hype - 6, 0, 100); if (plan === 'send') s.scars = (s.scars || 0) + 1; }
     this.on('trained', out); this.solve(); return out > 0;
   }
@@ -387,16 +495,18 @@ export class Sim {
   // ---- goals -------------------------------------------------------------------------------------
   progress([k, n]) {
     const s = this.s;
-    const v = { tps: this.tps, powered: s.items.filter(i => i.live && ITEMS[i.id].t).length, gigs: s.gigsDone, brain: s.brain, earned: s.earned, staff: Object.keys(s.staff).length, pitches: s.pitches, hype: s.hype, incidents: s.incidentsDone, mega: this.s.items.some(i => i.id === n && i.on) || this.s.mega[n] ? 1 : 0, trays: s.trays, place: PLACE_ORDER.indexOf(s.place) >= PLACE_ORDER.indexOf(n) ? 1 : 0 }[k];
-    return { v, n: k === 'place' || k === 'mega' ? 1 : n };
+    const c = COUNTERS[k]; if (c) return { v: s[c] - (s.base[k] || 0), n };
+    const v = { users: this.users, rank: 10 - this.rank, stars: Math.max(0, ...s.apps.map(a => a.stars)), ups: s.eyes || 0, skill: Math.max(...Object.values(s.skills)), tps: this.tps, powered: s.items.filter(i => i.live && ITEMS[i.id].t).length, brain: s.brain, staff: Object.keys(s.staff).length, hype: s.hype, mega: this.s.items.some(i => i.id === n && i.on) || this.s.mega[n] ? 1 : 0, trays: s.trays, place: PLACE_ORDER.indexOf(s.place) >= PLACE_ORDER.indexOf(n) ? 1 : 0 }[k];
+    return { v, n: k === 'place' || k === 'mega' ? 1 : k === 'rank' ? 10 - n : n };
   }
   // goals stay ticked once reached, so a fire cannot take them back
+  rebase(s = this.s) { for (const k in COUNTERS) s.base[k] = s[COUNTERS[k]]; s.base.t0 = s.t; }
   checkGoals() {
     const s = this.s, S = STAGES[s.stage]; if (!S || s.over) return;
     s.ticks ||= {};
     let all = true;
     S.goals.forEach((g, i) => { if (!s.ticks[i]) { const p = this.progress(g); if (p.v >= p.n) { s.ticks[i] = 1; this.on('tick', g); } else all = false; } });
-    if (all && s.stage < STAGES.length - 1) { s.stage++; s.ticks = {}; this.earn(S.cash); this.on('stage', STAGES[s.stage], S); }
+    if (all && s.stage < STAGES.length - 1) { s.stage++; s.ticks = {}; this.earn(S.cash); this.rebase(); this.on('stage', STAGES[s.stage], S); }
     else if (all && !s.over) { s.over = true; this.on('singularity'); }
   }
   get nextPlace() { const g = STAGES[this.s.stage].goals.find(g => g[0] === 'place'); return g && !(this.s.ticks || {})[0] ? g[1] : null; }
@@ -406,7 +516,7 @@ export class Sim {
     let back = 0; for (const it of s.items) if (ITEMS[it.id].k === 'mega') { if (it.on) s.mega[it.id] = { paid: it.paid }; else back += it.paid; } else back += Math.round(it.paid * .8);
     s.cash += back; s.items = []; s.scars = Math.floor((s.scars || 0) / 2); this.incidents = []; s.place = id; this.enterRoom(); this.sulk = 0;
     for (const w of Object.values(this.workers)) { [w.x, w.z] = this.L.door; w.queue = []; w.cur = null; w.path = null; w.act = 'idle'; }
-    s.offers = []; this.solve(); this.on('moved_out', id, back); return true;
+    s.offers = []; if (this.visitor) { this.visitor = null; this.on('left'); } this.solve(); this.on('moved_out', id, back); return true;
   }
   // ---- the clock ----------------------------------------------------------------------------------
   tick(dt) {
@@ -424,31 +534,34 @@ export class Sim {
     for (const n of this.incidents) if (n.kind === 'fire' && s.t - n.t > 16 && !n.spread) {
       n.spread = 1; const a = this.item(n.uid), p = a && this.pos(a), b = a && s.items.find(o => o.state === 'ok' && dist(this.pos(o), p) < 1.6); if (b) this.ignite(b);
     }
-    // thinks
-    const sulk = this.sulk ? .5 : 1, T = this.tps * sulk;
+    // thinks: study first, then apps, then gigs, and what is left writes junk articles
+    const T = this.tps * (this.sulk ? .5 : 1), had = s.earned;
     if (s.brain < 12) s.xp = Math.min(this.xpNeed, s.xp + T * s.split * (1 + this.comfy('learn')) * (this.has('internet') ? 1.25 : 1) * dt);
-    let work = T * (this.ready ? 1 : 1 - s.split) * dt; this.income = 0;
+    const all = this.work * dt; let work = this.tickApps(all, dt), after = work; s.spare = (s.spare ?? after / dt) + (after / dt - (s.spare ?? 0)) * Math.min(1, dt / 12); // what the gigs get
     const share = s.gigs.length ? work / s.gigs.length : 0;
     for (const g of [...s.gigs]) {
       const u = Math.min(g.left, share); g.left -= u; work -= u;
       if (g.left <= 1e-6) {
-        s.gigs.splice(s.gigs.indexOf(g), 1); const ok = Math.random() < g.odds, pay = Math.round(g.pay * this.payMult * (ok ? 1 : .3));
-        this.earn(pay); s.gigsDone++; s.hype = clamp(s.hype + (ok ? 4.5 : -5), 0, 100); this.on('gigdone', g, ok, pay);
+        s.gigs.splice(s.gigs.indexOf(g), 1); const ok = Math.random() < this.odds4(g.skill, g.need), pay = Math.round(g.pay * this.payMult * (ok ? 1 : .3));
+        this.earn(pay); s.gigsDone++; if (ok) s.right = (s.right || 0) + 1; this.buzz(ok ? 4 + this.comfy('gong') : -5); this.on('gigdone', g, ok, pay);
       } else if (s.t > g.end) { s.gigs.splice(s.gigs.indexOf(g), 1); s.hype = clamp(s.hype - 7, 0, 100); this.on('gigfail', g); }
     }
     const slop = work * this.rate * .34 * (this.has('invoice') ? 1.6 : 1); this.slop = slop / dt; this.earn(slop);
+    this.use = { study: T * dt - all, apps: all - after, gigs: after - work, slop: work }; for (const k in this.use) this.use[k] = T ? Math.max(0, this.use[k] / (T * dt)) : 0;
+    s.flow += (Math.min((s.earned - had) / dt, s.flow * 6 + 5) - s.flow) * Math.min(1, dt / 45); // money per second, smoothed
     // hype melts towards 15
     s.hype += (15 - s.hype) * .0042 * dt / (1 + this.comfy('hype') * 2) * (this.has('please') ? .5 : 1) * (s.staff.possum ? .5 / (1 + .15 * s.staff.possum) : 1);
     if (s.offers.length && s.t - s.offers[0].t > 80) { s.offers.shift(); this.on('offer'); }
-    s.offerT -= dt; if (s.offerT <= 0 && s.offers.length < 3 && this.tps > 0) { s.offers.push(this.makeOffer()); s.offerT = s.offers.length < 2 ? 3 : 9; this.on('offer'); }
+    s.offerT -= dt; if (s.offerT <= 0 && s.stage >= 1 && s.offers.length < (s.stage < 7 ? 3 : 4) && this.tps > 0) { s.offers.push(this.makeOffer()); s.offerT = s.offers.length < 2 ? 3 : 9; this.on('offer'); }
     // trouble finds you
     if (s.stage >= 1) {
       s.incT -= dt * (this.has('calm') ? .7 : 1) * (1 - Math.min(.35, this.comfy('calm')));
       if (s.incT <= 0) { const n = s.items.length; s.incT = (62 - this.jank * .4) / (.75 + Math.min(1.1, n * .05)) * (.7 + Math.random() * .6); if (this.incidents.length < 6) this.trouble(); }
     }
-    if (s.promise && (this.tps >= s.promise.tps || s.t > s.promise.end)) { const ok = this.tps >= s.promise.tps; s.hype = clamp(s.hype + (ok ? 25 : -18), 0, 100); s.promise = null; this.on('promise', ok); }
+    if (s.promise && (this.tps >= s.promise.tps || s.t > s.promise.end)) { const ok = this.tps >= s.promise.tps; this.buzz(ok ? 25 : -18); if (ok) s.kept = (s.kept || 0) + 1; s.promise = null; this.on('promise', ok); }
     if (s.stage >= 7 && !this.calling) { s.callT -= dt; if (s.callT <= 0) { this.calling = true; this.on('call'); } }
-    this.tickHuge(dt);
+    if (s.stage >= 4 && (s.trendT -= dt) <= 0) { s.trendT = 210 + Math.random() * 120; const c = pick(this.crowds().filter(x => x !== s.trend?.crowd)); s.trend = { crowd: c }; this.on('trend', c); }
+    this.tickChart(dt); this.tickVisits(dt); this.tickHuge(dt);
     for (const w of Object.values(this.workers)) this.tickWorker(w, dt);
     this.checkGoals();
   }

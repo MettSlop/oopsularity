@@ -15,7 +15,7 @@ await pg.click('.title .btn');
 for (let i = 0; i < 6; i++) { await wait(.1); await pg.click('.fade', { timeout: 300 }).catch(() => { }); }
 await pg.waitForFunction(() => game.started);
 await pg.evaluate(() => {
-  const s = game.sim; Object.assign(s.s, { stage: 2, incT: 1e9, callT: 1e9 });
+  const s = game.sim; Object.assign(s.s, { visitT: 1e9, moveT: 1e9, passed: ['daveai', 'inky', 'dingaling', 'goodboy', 'nana', 'brian', 'orb', 'ultra', 'halcyon'], stage: 2, incT: 1e9, callT: 1e9 });
   const it = s.buy('calc', 3, 2), f = s.bestFeed(it.uid); if (f != null) s.plug(it.uid, f);
   s.s.offers = [s.makeOffer(), s.makeOffer(), s.makeOffer()]; s.s.offers[0].work = s.s.offers[0].left = 60;
 });

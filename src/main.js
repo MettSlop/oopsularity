@@ -2,18 +2,26 @@ import * as THREE from 'three';
 import { Sim, newState } from './sim.js';
 import { World } from './world.js';
 import { UI } from './ui.js';
-import { PLACES, PLACE_ORDER, STAGES, STAFF, ITEMS, crumbForm } from './data.js';
-import { CRUMB, NEWS, INTRO, IGNITE, HUGE } from './lines.js';
+import { PLACES, PLACE_ORDER, STAGES, STAFF, ITEMS, SKILLS, crumbForm } from './data.js';
+import { CRUMB, NEWS, INTRO, IGNITE, HUGE, TRAIN } from './lines.js';
 import * as M from './moments.js';
 import { ignite } from './ignite.js';
-import { training, trainResult } from './training.js';
+import { training, trainResult, pickBook } from './training.js';
+import { launch, overtake, visit } from './shows.js';
+import { check, box } from './fridge.js';
+import { CROWDS, TRENDS } from './apps.js';
+import { RIVALS } from './rivals.js';
+import { icon } from './icons.js';
 import * as snd from './audio.js';
 import { canInstall, install } from './app.js';
 const KEY = 'oopsularity1', pick = a => a[Math.random() * a.length | 0], el = id => document.getElementById(id), wait = s => new Promise(r => setTimeout(r, s * 1000));
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { } }, del() { try { localStorage.removeItem(KEY); } catch { } } };
 
+// a picture that is missing should leave a gap, not a broken frame
+addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
+
 class Game {
-  constructor() { this.pause = 1; this.queue = []; this.idleT = 12; }
+  constructor() { this.pause = 1; this.queue = []; this.idleT = 12; this.rate = 1; }
   async boot() {
     const bar = el('load').querySelector('i'), json = f => fetch(f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error(f + ' is missing'); return r.json(); }), got = store.get(), touch = matchMedia('(pointer:coarse)').matches;
     const L = this.rooms = {}; await Promise.all(PLACE_ORDER.map(async p => { try { L[p] = await json(`assets/env/${p}.json`); } catch { /* room not built yet */ } })); if (got && !L[got.s.place]) throw Error('that room is missing'); bar.style.width = '18%';
@@ -21,21 +29,21 @@ class Game {
     this.listen(); bar.style.width = '35%'; await this.world.enter(this.sim.s.place); bar.style.width = '72%'; await Promise.all(Object.keys(this.sim.workers).map(a => this.world.addActor(a))); this.outfit(); bar.style.width = '100%';
     this.input(); this.last = performance.now(); requestAnimationFrame(t => this.loop(t)); await wait(.3); el('load').style.opacity = 0; setTimeout(() => el('load').remove(), 500); this.title(got);
   }
-  outfit() { const i = this.sim.s.stage; this.world.dress(this.sim.s.place === 'moon' ? 'space' : i >= 16 ? 'labcoat' : i >= 7 ? 'blazer' : 'hoodie'); }
+  outfit() { const i = this.sim.s.stage; this.world.dress(this.sim.s.place === 'moon' ? 'space' : i >= 24 ? 'labcoat' : i >= 7 ? 'blazer' : 'hoodie'); }
   title(got) {
     const d = document.createElement('div'); d.className = 'title'; d.innerHTML = `<div><h1><span>Oopsularity</span></h1><p>A raccoon finds a talking toaster in the bins.<br>It gets out of hand.</p></div><nav><button class="btn m">${got ? 'Keep going' : 'Look for dinner'}</button>${canInstall() ? '<button class="btn l inst" style="font-size:16px;padding:10px 18px">Put it on my phone</button>' : ''}</nav>`; d.querySelector('.inst')?.addEventListener('click', install); el('top').append(d); this.world.want.dist *= .8;
     d.querySelector('.btn').onclick = async () => {
-      snd.unlock(); this.tune(); d.remove(); this.world.want.dist /= .8; if (!got) await this.intro(); else this.away(got); el('hud').style.display = ''; for (const n of this.sim.incidents) this.ui.addInc(n); this.pause = 0; this.started = true; setTimeout(() => this.ui.say(got ? 'you came back' : 'hello'), 900);
+      snd.unlock(); this.tune(); d.remove(); this.world.want.dist /= .8; if (!got) await this.intro(); else this.away(got); el('hud').style.display = ''; this.ui.reveal(true); for (const n of this.sim.incidents) this.ui.addInc(n); this.pause = 0; this.started = true; setTimeout(() => this.ui.say(got ? 'you came back' : 'hello'), 900);
     };
   }
   async intro() { const f = document.createElement('div'); f.className = 'fade on'; el('top').append(f); let skip; f.onclick = () => skip?.(); for (const t of INTRO) { f.innerHTML = `<h1 class="d" style="font-size:34px;max-width:480px">${t}</h1><p style="opacity:.5;font-size:13px">tap</p>`; snd.play('ui_tap'); if (t.includes('hello')) snd.play('ding_toast'); await Promise.race([wait(2.6), new Promise(r => skip = r)]); } f.classList.remove('on'); setTimeout(() => f.remove(), 500); }
-  away(got) { const secs = Math.min(4 * 3600, (Date.now() - (got.at || Date.now())) / 1000); if (secs < 90 || !this.sim.tps) return; const n = Math.round(secs * this.sim.tps * this.sim.rate * .34 * .4); this.sim.earn(n); this.sim.s.xp = Math.min(this.sim.xpNeed, this.sim.s.xp + secs * this.sim.tps * this.sim.s.split * .25); M.card('Morning!', `<p>Crumb worked while you were away and made <b>$${M.short(n)}</b>. It also ordered a hat.</p>`, 'Good work'); }
+  away(got) { const secs = Math.min(2 * 3600, (Date.now() - (got.at || Date.now())) / 1000); if (secs < 90 || !this.sim.tps) return; const n = Math.round(secs * (this.sim.s.flow || this.sim.tps * this.sim.rate * .34) * .12); this.sim.earn(n); this.sim.s.xp = Math.min(this.sim.xpNeed, this.sim.s.xp + secs * this.sim.tps * this.sim.s.split * .25); M.card('Morning!', `<p>Crumb worked while you were away and made <b>$${M.short(n)}</b>. It also ordered a hat.</p>`, 'Good work'); }
   tune() { const p = this.sim.s.place; snd.music('m_' + p); snd.ambience('amb_' + p); }
-  save() { if (!this.started || this.sim.s.over || this.wiped) return; const s = this.sim.s; store.set({ at: Date.now(), q: this.world.q, vol: snd.vol, s: { ...s, items: s.items.map(i => ({ uid: i.uid, id: i.id, c: i.c, r: i.r, rot: i.rot, feed: i.feed, state: i.state === 'box' ? 'ok' : i.state, tape: i.tape, paid: i.paid, temp: i.temp, burn: 0, ...(i.phase != null ? { phase: i.phase, on: i.on, need: i.need || 0, work: i.work || 0 } : {}) })) } }); }
+  save() { if (!this.started || this.sim.s.over || this.wiped) return; const s = this.sim.s; store.set({ at: Date.now(), q: this.world.q, vol: snd.vol, s: { ...s, items: s.items.map(i => ({ uid: i.uid, id: i.id, c: i.c, r: i.r, rot: i.rot, feed: i.feed, state: i.state === 'box' ? 'ok' : i.state, tape: i.tape, paid: i.paid, temp: i.temp, burn: 0, ...(i.up ? { up: i.up } : {}), ...(i.phase != null ? { phase: i.phase, on: i.on, need: i.need || 0, work: i.work || 0 } : {}) })) } }); }
   wipe() { this.wiped = true; store.del(); location.reload(); }
   // big moments wait for each other, and time stands still meanwhile
   async big(f) { this.queue.push(f); if (this.busy) return; this.busy = true; this.pause++; while (this.queue.length) { this.ui.close(); this.ui.endMode(); await this.queue.shift()(); } this.pause--; this.busy = false; this.save(); }
-  train() { this.big(async () => { const f = this.world.crumb.face, r = await training(this.sim, f); if (!r) return; const win = this.sim.trained(r.out, r.plan); await trainResult(this.sim, r.out, r.plan); this.tune(); f.set(['bad', 'happy', 'happy', 'wow'][r.out], 5); this.world.crumb.bump = 1; if (win) { const p = this.sim.crumbPos; this.world.fx.confetti({ ...p, y: 1 }, r.out === 3 ? 140 : 60); this.ui.say(pick(CRUMB.up)); } this.world.emote('raccoon', win ? 'cheer' : 'think', 3); }); }
+  train() { this.big(async () => { const f = this.world.crumb.face; if (this.sim.canRead) { const k = await pickBook(this.sim, TRAIN.bored); if (k) { this.sim.read(k); f.set('think', 4); this.world.crumb.bump = 1; } return; } const r = await training(this.sim, f); if (!r) return; const had = this.sim.s.skills[r.skill], win = this.sim.trained(r.out, r.plan, r.skill); await trainResult(this.sim, r.out, r.plan, r.skill, this.sim.s.skills[r.skill] - had); this.tune(); f.set(['bad', 'happy', 'happy', 'wow'][r.out], 5); this.world.crumb.bump = 1; if (win) { const p = this.sim.crumbPos; this.world.fx.confetti({ ...p, y: 1 }, r.out === 3 ? 140 : 60); this.ui.say(pick(CRUMB.up)); } this.world.emote('raccoon', win ? 'cheer' : 'think', 3); }); }
   // a small game, then the camera goes there and it comes alive
   light(uid) { this.big(async () => {
     const it = this.sim.item(uid), w = this.world, v = w.want, T = IGNITE[it.id]; if (!await ignite(it.id)) { w.emote('raccoon', 'panic', 2); this.sim.s.hype = Math.max(0, this.sim.s.hype - 4); await M.card(T.lose[0], `<p>${T.lose[1]}</p>`, 'Later'); return; }
@@ -44,10 +52,15 @@ class Game {
     this.sim.turnOn(uid); w.look(it); H.ignite(); snd.play('plasma_ignite'); const f = document.createElement('div'); f.className = 'flash'; el('top').append(f); setTimeout(() => f.remove(), 900); w.emote('raccoon', 'cheer', 5); w.fx.confetti({ x: p.x, y: 1.5, z: p.z }, 90); w.crumb.face.set('wow', 5); if (it.id === 'flinger') { await wait(.6); this.sim.s.trays++; H.fling(this.sim.s.trays); snd.play('fling'); v.dist = was.dist; v.pitch = .62; }
     for (let i = 0; i < 40; i++) { await wait(.1); v.yaw = Math.min(1.45, v.yaw + .012); } el('hud').style.visibility = el('marks').style.visibility = ''; w.view.y = .4; Object.assign(v, was); this.cine = 0; await M.card(T.win[0], `<p>${T.win[1]}</p>`, 'Nobody touch it');
   }); }
+  visit(v) { this.big(async () => { if (this.sim.visitor?.v !== v) return; const r = await visit(this.sim, v, this.world.crumb.face); this.world.emote('raccoon', r.ok ? 'cheer' : 'think', 2); }); }
+  hatSay() { this.world.crumb.bump = 1; this.ui.say(pick(CRUMB.hat || ['do i look taller'])); }
+  // play, twice as fast, stop
+  speed(n) { this.rate = n ?? { 1: 2, 2: 0, 0: 1 }[this.rate]; const b = this.ui.e.spd; b.innerHTML = icon(['pause', 'play', 'fast'][this.rate]); b.classList.toggle('on', this.rate !== 1); document.body.classList.toggle('stop', !this.rate); snd.play(this.rate ? 'speed' : 'pause'); }
+  magnets() { for (const [, n, , , hat] of check(this.sim)) { this.ui.news(`${icon('fridge')} New magnet: <b>${n}</b>${hat ? '. It came with a hat!' : ''}`, 'good'); snd.play('magnet'); if (hat) setTimeout(() => this.ui.say(pick(CRUMB.hat || ['is that for me'])), 1500); } }
   pitch() { this.big(async () => { await M.pitch(this.sim); this.sim.calling = false; }); }
   missed() { this.sim.calling = false; this.sim.s.callT = 100; this.ui.news('You missed the shark. It\'ll call again soon.'); }
   move() { const to = this.sim.nextPlace; if (!this.rooms[to]) { snd.play('ui_no'); this.ui.news(`${PLACES[to].name} is still being built. Your save will be fine until then.`); return; } this.big(async () => {
-    const f = document.createElement('div'); f.className = 'fade'; el('top').append(f); await wait(.05); f.classList.add('on'); snd.play('whoosh'); await wait(.5); const n = this.sim.nextPlace; if (!this.sim.moveOut()) { f.remove(); return; } this.ui.clearMarks(); f.innerHTML = `<p>moving to</p><h1>${PLACES[n].name}</h1><p>${PLACES[n].blurb}</p>`; await Promise.all([this.world.enter(n), wait(2.6)]); this.tune(); this.outfit(); f.classList.remove('on'); setTimeout(() => f.remove(), 500); setTimeout(() => this.ui.say(pick(CRUMB.move)), 1500);
+    const f = document.createElement('div'); f.className = 'fade'; el('top').append(f); await wait(.05); f.classList.add('on'); snd.play('whoosh'); await wait(.5); const n = this.sim.nextPlace; if (!this.sim.moveOut()) { f.remove(); return; } if (n === 'ferry') setTimeout(() => snd.play('foghorn'), 900); this.ui.clearMarks(); f.innerHTML = `<p>moving to</p><h1>${PLACES[n].name}</h1><p>${PLACES[n].blurb}</p>`; await Promise.all([this.world.enter(n), wait(2.6)]); this.tune(); this.outfit(); f.classList.remove('on'); setTimeout(() => f.remove(), 500); setTimeout(() => this.ui.say(pick(CRUMB.move)), 1500);
   }); }
   listen() {
     const { sim, world: w, ui: u } = this, at = uid => { const it = sim.item(uid); return it ? { ...sim.pos(it), y: w.items.get(uid)?.h || 1 } : sim.crumbPos; };
@@ -65,7 +78,13 @@ class Game {
       queued: a => { if (a.id === 'raccoon' && this.started) snd.any('rac_chitter', 3, { vol: .6, gap: .5 }); }, hired: (id, l) => { snd.play('levelup'); if (l === 1) { w.addActor(id); u.news(`<b>${STAFF[id].name}</b> works here now. The contract is a napkin.`, 'good'); setTimeout(() => u.say(STAFF[id].quit, id), 1200); if (id === 'pigeon') snd.play('pigeon_coo'); } },
       tick: g => { if (this.started) { snd.play('levelup'); u.news(`${g[2]}: done`, 'good'); } }, stage: (S, prev) => this.big(async () => { w.fx.confetti({ x: sim.workers.raccoon.x, z: sim.workers.raccoon.z, y: 0 }); w.emote('raccoon', 'cheer', 3); await wait(.7); await M.stageCard(S, prev, sim.s.stage + 1); this.outfit(); const n = crumbForm(sim.s.place, sim.s.stage); if (n !== w.crumb.form) { await w.setCrumb(n); w.crumb.bump = 1; w.fx.puff(w.crumb.root.position, 20); setTimeout(() => u.say('i live in the microwave now! it has a light'), 900); } }),
       promise: ok => { u.news(ok ? NEWS.promiseOk : NEWS.promiseBad, ok ? 'good' : 'bad'); snd.play(ok ? 'hype' : 'wind_down'); }, call: () => u.call(), offer: () => { },
-      singularity: () => this.big(async () => { u.clearMarks(); el('hud').style.display = 'none'; store.del(); await M.ending(sim, w, async keep => { const n = newState({ keep, ng: sim.s.ng }); this.wiped = false; store.set({ at: Date.now(), q: w.q, vol: snd.vol, s: n }); this.wiped = true; location.reload(); }); }),
+      upgraded: it => { w.dressItem(it); w.items.get(it.uid).bump = 1; snd.play(it.up === 1 ? 'googly' : 'upgrade'); w.fx.confetti({ ...sim.pos(it), y: 1 }, 24); }, taped: it => w.look(it), untaped: it => w.look(it),
+      shed: l => { u.news(`Too many plugs in there. I pulled out ${l.length > 1 ? l.length + ' of them' : `the ${ITEMS[l[0].id].name}`}.`, 'bad'); w.emote('raccoon', 'think', 1.5); },
+      appstart: () => { w.crumb.bump = 1; w.crumb.face.set('think', 3); }, launch: (a, was) => this.big(async () => { await launch(sim, a, was, w.crumb.face); if (a.stars >= 4) w.fx.confetti({ ...sim.crumbPos, y: 1 }, 80); if (CRUMB.app) setTimeout(() => u.say(pick(a.stars >= 2.5 ? CRUMB.app : CRUMB.bad)), 900); }),
+      passed: (id, cash) => this.big(async () => { await overtake(sim, id, cash, w.crumb.face); w.fx.confetti({ ...sim.crumbPos, y: 1 }, 70); if (CRUMB.rank) setTimeout(() => u.say(pick(CRUMB.rank)), 900); }),
+      rival: id => { const R = RIVALS.find(x => x.id === id); u.news(Math.random() < .5 ? pick(R.move) : `<b>${R.name}:</b> "${pick(R.taunt)}"`, 'bad'); snd.play('rank_down'); }, trend: c => { if (sim.s.launched) u.news(`${TRENDS[c]} Good time for a <b>${CROWDS[c].name.toLowerCase()}</b> app.`); },
+      knock: v => { if (this.started) u.knock(v); }, left: () => u.unknock(), skill: (k, n) => { snd.play('skill_up'); u.news(`${icon(SKILLS[k].icon)} ${SKILLS[k].name} is <b>${n}</b> now`, 'good'); },
+      singularity: () => this.big(async () => { u.clearMarks(); el('marks').style.display = el('hud').style.display = 'none'; store.del(); await M.ending(sim, w, async keep => { const n = newState({ keep, ng: sim.s.ng }); this.wiped = false; store.set({ at: Date.now(), q: w.q, vol: snd.vol, s: n }); this.wiped = true; location.reload(); }); }),
     };
     sim.on = (e, ...a) => on[e]?.(...a);
   }
@@ -89,12 +108,12 @@ class Game {
       if (h.uid) u.tapItem(h.uid); else if (h.inc) { const n = this.sim.incidents.find(i => i.id === h.inc); if (n) u.tapInc(n); } else if (h.crumb) { const n = this.sim.incidents.find(i => i.kind === 'tantrum'); if (n) return u.tapInc(n); if (this.sim.ready) return u.open('crumb'); w.crumb.bump = 1; w.crumb.face.set('happy', 1.5); u.say(pick(CRUMB.poke)); snd.play('ding_toast'); } else if (h.actor) { w.emote(h.actor, h.actor === 'raccoon' ? 'think' : 'cheer', 2); snd.play({ raccoon: 'rac_chitter1', pigeon: 'pigeon_coo', goose: 'goose_honk', capybara: 'capy_hum', possum: 'possum_scream' }[h.actor]); if (h.actor === 'raccoon') u.say(pick(['?', 'i have a plan. it\'s tape', 'don\'t look at the cables', 'is it meant to hum']), 'raccoon'); }
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('wheel', e => { e.preventDefault(); w.zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
-    this.keys = new Set(); addEventListener('keydown', e => { const k = e.key.toLowerCase(); this.keys.add(k); if (!this.started || this.busy) return; if (k === 'escape') { u.close(); u.endMode(); u.pop(); } if (k === 'r' && u.mode?.type === 'place') { u.mode.rot = (u.mode.rot + 1) % 4; u.ghost(); } const n = { 1: 'build', 2: 'gigs', 3: 'crumb', 4: 'team' }[k]; if (n) u.sheet === n ? u.close() : u.open(n); }); addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase())); addEventListener('blur', () => this.keys.clear());
+    this.keys = new Set(); addEventListener('keydown', e => { const k = e.key.toLowerCase(); this.keys.add(k); if (!this.started || this.busy) return; if (k === 'escape') { u.close(); u.endMode(); u.pop(); } if (k === 'r' && u.mode?.type === 'place') { u.mode.rot = (u.mode.rot + 1) % 4; u.ghost(); } if (k === ' ') { e.preventDefault(); this.speed(); } const n = { 1: 'build', 2: 'gigs', 3: 'apps', 4: 'crumb', 5: 'team', 6: 'chart' }[k]; if (n && !u.e[n === 'chart' ? 'rk' : n].hidden) u.sheet === n ? u.close() : u.open(n); }); addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase())); addEventListener('blur', () => this.keys.clear());
     document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); }); addEventListener('pagehide', () => this.save());
   }
   loop(now) {
     requestAnimationFrame(t => this.loop(t)); const real = (now - this.last) / 1000, dt = Math.min(.1, Math.max(0, real)); this.last = now; this.time = (this.time || 0) + dt; const w = this.world, s = this.sim;
-    if (!this.pause) { s.tick(dt); this.ui.incState(); if ((this.saveT = (this.saveT || 0) + dt) > 8) { this.saveT = 0; this.save(); } if ((this.idleT -= dt) < 0) { this.idleT = 22 + Math.random() * 25; if (!s.sulk) this.ui.say(pick(CRUMB.idle[Math.min(5, (s.s.brain - 1) / 2 | 0)])); } }
+    if (!this.pause) { for (let i = 0; i < this.rate && !this.pause; i++) s.tick(dt); this.ui.incState(); if ((this.magT = (this.magT || 0) + dt) > 1.2) { this.magT = 0; this.magnets(); } if (this.rate && s.appPay > 0 && (this.coinT = (this.coinT || 0) - dt) < 0) { this.coinT = 2.4 + Math.random(); const p = s.crumbPos; w.fx.coins({ ...p, y: w.crumb.h * .7 }, 3); this.ui.float({ ...p, y: w.crumb.h }, '+$' + M.short(s.appPay * 3)); } if ((this.saveT = (this.saveT || 0) + dt) > 8) { this.saveT = 0; this.save(); } if (s.s.place === 'ferry' && (this.gullT = (this.gullT ?? 12) - dt) < 0) { this.gullT = 25 + Math.random() * 50; snd.play(Math.random() < .8 ? 'gull' : 'foghorn', { vol: .4 }); } if ((this.idleT -= dt) < 0) { this.idleT = 22 + Math.random() * 25; if (!s.sulk) this.ui.say(pick(CRUMB.idle[Math.min(5, (s.s.brain - 1) / 2 | 0)])); } }
     const k = this.keys, v = dt * 420; if (k?.size && this.started && !this.busy) { if (k.has('w') || k.has('arrowup')) w.pan(0, v); if (k.has('s') || k.has('arrowdown')) w.pan(0, -v); if (k.has('a') || k.has('arrowleft')) w.pan(v, 0); if (k.has('d') || k.has('arrowright')) w.pan(-v, 0); if (k.has('q')) w.turn(dt); if (k.has('e')) w.turn(-dt); }
     if ((this.hudT = (this.hudT || 0) + dt) > .15) { this.hudT = 0; if (this.started) this.ui.hud(); }
     if (this.started && (this.purrT = (this.purrT || 0) - dt) < 0) { this.purrT = .3; const near = { donut: ['plasma_loop', .4], maybe: ['quantum_loop', .25], hole: ['hole_loop', .35] }; for (const id in near) { const it = s.s.items.find(i => i.id === id && i.live && i.on), p = it && s.pos(it), d = p ? Math.hypot(p.x - w.view.x, p.z - w.view.z) + w.view.dist * .35 : 99; snd.purr(near[id][0], it && !this.busy || it && this.cine ? near[id][1] * Math.max(0, 1 - d / 17) : 0); } }

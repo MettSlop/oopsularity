@@ -11,6 +11,7 @@ export async function unlock() {
     [map, M] = await Promise.all(['sfx', 'music'].map(f => fetch(`assets/snd/${f}.json`).then(r => r.json())));
     sprite = await load(map.file || 'sfx.mp3'); for (const k in want) start(k, want[k]);
     const more = await fetch('assets/snd/sfx2.json').then(r => r.json()), b2 = await load('sfx2.mp3'); extra = { map: more, buf: b2 };
+    const m3 = await fetch('assets/snd/sfx3.json').then(r => r.json()), b3 = await load('sfx3.mp3'); extra3 = { map: m3, buf: b3 };
   } catch (e) { console.warn('sound is off:', e.message); }
 }
 const load = f => bufs[f] ||= fetch('assets/snd/' + f).then(r => { if (!r.ok) throw Error(f); return r.arrayBuffer(); }).then(b => new Promise((y, n) => ctx.decodeAudioData(b, y, n)));
@@ -25,13 +26,13 @@ async function start(slot, name) {
 }
 export function music(name) { want.mus = name; if (ctx && M) start('mus', name); }
 export function ambience(name) { want.amb = name; if (ctx && M) start('amb', name); }
-let extra, hums = {}; const last = {};
+let extra, extra3, hums = {}; const last = {};
 // quiet machine loops: hum(null) stops the one from a mini game, purr() follows the camera
 function loop(name, slot, v) { let h = hums[slot]; if (h && h.name !== name) { h.s.stop(); delete hums[slot]; h = null; } if (!name || !extra || !ctx) return; if (!h) { const [a, d] = extra.map[name], s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = extra.buf; s.loop = true; s.loopStart = a; s.loopEnd = a + d; g.gain.value = 0; s.connect(g).connect(sfx); s.start(0, a); h = hums[slot] = { name, s, g }; } h.g.gain.setTargetAtTime(v, ctx.currentTime, .25); }
 export const hum = (name, v = .5) => loop(name, 'game', v);
 export const purr = (name, v) => loop(v > .01 ? name : null, name, v);
 export function play(name, o = {}) {
-  if (!sprite || !ctx || ctx.state !== 'running') return; const S = map.sprites || map; let e = S[name], from = sprite; if (!e && extra) { e = extra.map[name]; from = extra.buf; } if (!e) return; const t = ctx.currentTime; if (t - (last[name] || 0) < (o.gap ?? .04)) return; last[name] = t;
+  if (!sprite || !ctx || ctx.state !== 'running') return; const S = map.sprites || map; let e = S[name], from = sprite; if (!e && extra) { e = extra.map[name]; from = extra.buf; } if (!e && extra3) { e = extra3.map[name]; from = extra3.buf; } if (!e) return; const t = ctx.currentTime; if (t - (last[name] || 0) < (o.gap ?? .04)) return; last[name] = t;
   const [a, d] = Array.isArray(e) ? e : [e.start, e.dur], s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = from; s.playbackRate.value = o.rate || 1; g.gain.value = o.vol ?? 1; s.connect(g).connect(sfx); s.start(0, a, d); return s;
 }
 export const any = (name, n, o) => play(name + (1 + Math.random() * n | 0), o);

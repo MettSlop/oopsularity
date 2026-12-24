@@ -1,4 +1,4 @@
-"""One band, one tune, six rooms and a finale. python places.py [name...] renders wavs to $OUT and stems report."""
+"""One band, one tune, seven rooms and a finale. python places.py [name...] renders wavs to $OUT and stems report."""
 import sys, os
 import numpy as np
 from synth import *
@@ -192,6 +192,80 @@ def pool():
     drip = lambda f0: fade(np.sin(PI2 * np.cumsum(f0 * (1 + .9 * tt(.09) / .09)) / SR) * np.exp(-tt(.09) * 45) * .5, .001)
     for i in range(16): s.put('fx', r.uniform(0, s.len), drip(r.uniform(700, 1700)), gain=r.uniform(.4, 1))
     s.put('fx', s.t(D), metal('pipe', .9, 2), .5, .8); s.put('fx', s.t(D + 8), metal('gong', .6, 1), -.3, .5)
+    return s
+
+
+# ---------------------------------------------------------------- the ferry that has not moved since 1998, except up and down
+def ferry():
+    s = Song(104, 36, sig=3, swing=.58, seed=88); r = s.r; K = -2         # B flat, where brass bands come from
+    q = np.arange(-6, s.beats + 24, .25); s.ntempo = (q, q * s.spb + .055 * np.sin(PI2 * q / 12))         # one long wave every four bars: hurry down it, climb the next
+    s.verbs = dict(cabin=room(1.1, .012, 1.0, .45, 9, .017, lo=240, hi=6000, seed=9) * .28, deck=room(2.6, .03, .9, .4, 5, .03, lo=300, hi=4500, seed=15) * .2)
+    def wow(x):                                                           # and the pitch goes with it, for the whole band together
+        N = len(x); i = np.arange(N); d = 9e-3 * SR * .7 * (1 + np.sin(PI2 * 9 * i / s.L)); return np.stack([np.interp(i - d, i, x[:, c]) for c in (0, 1)], 1)
+    s.trk('acc', -20, .12, 0, dict(cabin=-4, deck=-9), lag=.006, hum=.009, lo=180, hi=7000, fx=wow)
+    s.trk('mel', -21, -.16, 0, dict(cabin=-4, deck=-7), lag=.014, hum=.012, lo=220, hi=7500, fx=wow)
+    s.trk('whis', -25.5, .26, 0, dict(cabin=-3, deck=-4), lag=.016, hum=.014, fx=wow)
+    s.trk('euph', -21.5, -.05, 0, dict(cabin=-4, deck=-9), lag=.018, hum=.012, lo=110, fx=wow, eq=[(1100, 2.5, .8)])
+    s.trk('tuba', -21, 0, 0, dict(cabin=-14), lag=.012, hum=.008, fx=wow, eq=[(480, 3, .7)])
+    s.trk('pah', -26.5, .34, .05, dict(cabin=-4), lag=.012, hum=.008, velh=.1, lo=230, hi=6000, fx=wow)
+    s.trk('uke', -28.5, -.5, .06, dict(cabin=-4), lag=.008, hum=.008)
+    s.trk('kit', -28, 0, .1, dict(cabin=-6), hum=.007, velh=.12)
+    s.trk('comp', -31, .5, .25, dict(cabin=-4, deck=-3), hum=.004, lo=300, hi=6000)
+    s.trk('bell', -34, -.4, .1, dict(deck=0), hum=.01)
+    S, A, B, E = 0, 24, 72, 96
+    form = [(S, chords(T.W_S_CH, K, 3)), (A, chords(T.W_A_CH, K, 3)), (B, chords(T.W_B_CH, K, 3)), (E, chords(T.W_T_CH, K, 3))]
+    at = lambda seq, b: next(c for x, d, c in seq if x <= b < x + d)
+    def under(m, c): return max(x for p in c.pcs for x in (near(p, m - 6), near(p, m - 6) - 12) if x <= m - 3)
+    @lru_cache(None)
+    def bleep(m, dur, vel=.6, rr=0):                                      # forty computers in the car deck, trying to join in
+        t = tt(dur + .06); f = hz(m); return fade((np.sin(PI2 * f * t) + .22 * np.sin(PI2 * 3 * f * t) + .08 * np.sin(PI2 * 5 * f * t)) * np.exp(-t * 7) * vel * .4, .003, .03)
+    # the shanty: squeezebox with a second voice below
+    for b, d, m, v in tr(T.W_S, K, S, .8, sig=3):
+        s.note('acc', b, d * .97, m, accordion, v)
+        if d >= 1: s.note('acc', b, d * .95, under(m, at(form[0][1], b)), accordion, v * .5)
+    s.sing('euph', [(b, d, m + K - 12, v) for b, d, m, v in [(4, .8, 67, .5), (5, .8, 64, .45), (10, .8, 67, .5), (11, .8, 69, .5), (16, 1, 72, .5), (17, .8, 69, .45), (22, .9, 67, .5), (23, .9, 65, .5)]], 'euph')
+    # then somebody remembers how the other one went
+    s.sing('mel', oops([n for n in tr(T.W_A, K, A, .72, sig=3) if n[0] < A + 24]), 'melodica', legato=.95)
+    late = [n for n in tr(T.W_A, K, A, .74, sig=3) if n[0] >= A + 24]
+    s.sing('whis', [(b, d, m + 12, v) for b, d, m, v in late], 'whistle', legato=.95)         # the captain, not looking at anyone
+    for b, d, m, v in late: s.note('acc', b, d * .97, m, accordion, v * .9)
+    s.sing('euph', [(A + 24 + b, d, m + K - 12, .5) for b, d, m in [(0, 3, 67), (3, 3, 70), (6, 3, 69), (9, 3, 68), (12, 3, 67), (15, 3, 67), (18, 2, 65), (20, 1, 65), (21, 2.4, 64)]], 'euph', legato=1)
+    # low brass gets its turn and means every word
+    s.sing('euph', oops(tr(T.W_B, K - 12, B, .82, sig=3)), 'euph', legato=.97)
+    s.sing('mel', [(B + b, d, m + K, .42) for b, d, m in [(12, 3, 72), (15, 3, 72), (18, 2, 72), (20, 1, 69), (21, 2, 69), (23, 1, 71)]] +
+           [(E + b, d, m + K, v) for b, d, m, v in [(0, 2.6, 72, .5), (6.5, .5, 74, .5), (7, .5, 77, .55), (7.5, 1.4, 81, .62), (9, 1, 79, .6), (10, 1, 77, .55), (11, .5, 74, .52), (11.5, .5, 75, .56)]], 'melodica')     # trips over the last note, straight into bar one
+    # the tag: a very old foghorn, and the computers doing the tune in minor because nobody told them
+    s.sing('euph', [(E + 3, 2.6, 56 + K - 12, .62, -1.2), (E + 9, 1.8, 55 + K - 12, .5)], 'euph')
+    for i, m in enumerate((67, 72, 75, 80)): s.note('comp', E + 3 + i * .5, .3, m + K + 12, bleep, .6)
+    for b, ms in ((11, (81, 76)), (23, (83, 77)), (29, (82, 79)), (35, (80, 74)), (41, (85, 81)), (46, (76, 79, 84))):
+        for j, m in enumerate(ms): s.note('comp', A + b + .5 * j - .5 * (len(ms) - 2), .25, m + K, bleep, .55)
+    for i in range(24):                                                   # an arpeggio they found in a manual
+        b = B + 12 + i * .5; c = at(form[2][1], b - B); lad = sorted({near(p, x) for p in c.pcs for x in (74, 84)}); s.note('comp', b, .2, lad[(i * 2 + i // 6) % len(lad)], bleep, .34 if i % 2 else .44)
+    for o, seq in form:
+        for b, d, c, v in voicings(seq, 60, 3):
+            if o == B: s.note('pah', o + b, d * .94, v, accordion, .42, wide=.07, low=.1)
+            for k in np.arange(b, b + d):
+                w = k % 3
+                if o == B: s.note('uke', o + k, .4, v[int(w)] + 12, uke, .55); s.note('uke', o + k + .5, .3, v[(int(w) + 1) % 3] + 12, uke, .38)
+                elif w: s.note('uke', o + k, .24, [x + 12 for x in v], uke, .66 if w == 1 else .5)
+                if (o == E or o == A and b < 24) and w: s.note('pah', o + k, .34 if w == 1 else .28, v, accordion, .6 if w == 1 else .46, wide=.07, low=.1)
+        bl = bassline(seq, 34)
+        for i, (b, d, rt, f, nx, c) in enumerate(bl):
+            again = i and bl[i - 1][5].name == c.name; ap = nx + (-1 if nx > rt else 1 if nx < rt else -5)
+            if d < 3: s.note('tuba', o + b, d * .85, rt, tuba, .82); continue
+            s.note('tuba', o + b, 1.0 if o != B else .85, f if again else rt, tuba, .9)
+            if o == B: s.note('tuba', o + b + 1, .7, near(c.third, rt + 3), tuba, .6); s.note('tuba', o + b + 2, .8, ap, tuba, .66)
+            elif i % 4 == 3 or (o == A and i % 2): s.note('tuba', o + b + 2, .8, ap, tuba, .62)
+    # drummer: one bucket, one brush, one foot
+    for bar in range(36):
+        o = bar * 3; last = bar in (7, 15, 23, 31)
+        s.hit('kit', o, bucket, vel=.72); s.hit('kit', o, kick, vel=.45, f=52, sweep=70, dec=.18, click=.1)
+        s.hit('kit', o + 1, brushtap, vel=.55); s.hit('kit', o + 2, brushtap, vel=.42); s.hit('kit', o + 1 - .05, swish, .34, vel=.5)
+        if bar % 2: s.hit('kit', o + 2.5, swish, .10, vel=.34)
+        if 8 <= bar < 32: s.hit('kit', o + 1.5, shaker, vel=.26); s.hit('kit', o + 2.5, shaker, vel=.3)
+        if last: [s.hit('kit', o + k, brushtap, vel=x) for k, x in ((1.5, .34), (2.25, .4), (2.5, .46), (2.75, .5))]
+        if bar in (0, 8, 24): s.hit('bell', o, bell, 82 + K, vel=.7); s.hit('bell', o + .5, bell, 82 + K, vel=.45) if bar == 0 else None
+        if bar % 8 == 5: s.hit('kit', o + 2, wood, 72, vel=.5)
     return s
 
 
@@ -447,7 +521,7 @@ def singularity():
     return s
 
 
-ALL = dict(m_alley=(alley, -18), m_laundry=(laundry, -18), m_pool=(pool, -18), m_lab=(lab, -18), m_moon=(moon, -18), m_training=(training, -18), m_singularity=(singularity, -17))
+ALL = dict(m_alley=(alley, -18), m_laundry=(laundry, -18), m_pool=(pool, -18), m_ferry=(ferry, -18), m_lab=(lab, -18), m_moon=(moon, -18), m_training=(training, -18), m_singularity=(singularity, -17))
 
 
 def make(name, report=False):

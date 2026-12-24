@@ -229,6 +229,91 @@ def hole_hungry():
 SFX2 = [(build_clank1, -18), (build_clank2, -18), (build_clank3, -18), (build_done, -15), (plasma_loop, -25), (plasma_charge, -19), (plasma_ignite, -14), (plasma_fail, -18), (quantum_loop, -28), (quantum_flip, -20), (quantum_peek, -20),
         (fling, -18), (orbit_ping, -28), (hole_loop, -25), (hole_gulp, -18), (hole_burp, -17), (hole_hungry, -19)]
 
+# ---------------------------------------------------------------- third sprite: the app business, visitors, the fridge door and the sea
+def creak(sec, r0, r1, res, seed=1):
+    """something heavy leaning on something old: stick-slip clicks ringing in wood or iron"""
+    r = np.random.default_rng(seed); N = n_(sec); ph = np.cumsum(curve(sec, (0, r0), (.55, r1), (1, r0 * .8)) * (1 + .16 * drift(N, 14))) / SR; c = np.zeros(N); i = np.where(np.diff(np.floor(ph)) > 0)[0]; c[i] = r.uniform(.6, 1.2, len(i))
+    return fade(conv(c, np.pad(modes(.05, res, [1, .8, .5, .25][:len(res)], [.045, .03, .018, .01][:len(res)]), (0, 50))) * curve(sec, (0, 0), (.25, .8), (.6, 1), (1, 0)) * .4, .01, .04)
+def kazoo(notes, sec, seed=0): return line(notes, 'kazoo', sec, seed=seed)
+def pop(f0, f1, sec=.05, v=1.): return en(tone(curve(sec, (0, f0), (1, f1)), [1, .25]), .002, 60) * v
+def knock():
+    k = lambda v, i: mix(kick(.42 * v, 88, 120, .07, .5, i), en(filt(nz(.05, 20 + i), 300, 2200), .0006, 90) * .5 * v, modes(.45, [196, 311, 498, 742, 1180, 1710], np.array([.4, .55, .6, .42, .26, .12]) * v, [.30, .26, .2, .13, .08, .05]))
+    return verb(mix((0, k(.85, 1)), (.21, k(.75, 2)), (.43, k(1, 3))), .7, .2)
+def door_open():
+    f = curve(.62, (0, 330), (.3, 470), (.55, 420), (.85, 690), (1, 610)); hinge = fade(filt(tone(f * (1 + .012 * drift(n_(.62), 30)), [1, .5, .4, .22, .12]) * (.6 + .4 * np.sin(PI2 * np.cumsum(curve(.62, (0, 34), (1, 58))) / SR)), 250, 3200) * curve(.62, (0, 0), (.15, .5), (.4, .3), (.8, .65), (1, 0))) * .45
+    return verb(mix((0, wood(60, .8, 1, .04)), (.01, metal('pipe', .35, 1, .25)), (.09, kick(.6, 85, 90, .06, .5)), (.14, hinge), (.16, creak(.55, 30, 52, [260, 540, 910, 1500], 4) * .5), (.45, swish(.5, .35, 3, 300, 2600, .4))), .8, .16)
+def app_drum():
+    r = np.random.default_rng(6); p = []; t = 0.; i = 0
+    while t < 1.57: u = t / 1.57; p.append((t, snare(round(.16 + .62 * u ** 1.5 + .07 * (i % 2), 2), .11, 262, 4300, rr=i % 5) * .8)); t += .047 + r.normal(0, .0028); i += 1
+    x = mix(*p, (0, swell(1.55, .35, 4, .03)), *[(.1 * j, bucket(.05 + .014 * j, j % 5)) for j in range(16)]); return fade(filt(x[:n_(1.6)], 150), .002, .035)
+def star(i):                                              # the climb again: G C E A! and then one more, for five
+    m = (67, 72, 76, 81, 84)[i]; x = mix(marimba(m, .3, .55), toy(m, .35, .62 + .05 * i), (.004, till(m + 12, .22 + .04 * i)), (0, wood(82 + 2 * i, .35, i, .02)))
+    if i == 4: x = mix(x, *[(.07 + .05 * j, celesta(float(q), .4, .4 - .05 * j) * .5) for j, q in enumerate((88, 91, 96))])
+    return verb(fade(x[:n_(.6 if i < 4 else .95)], .0005, .3), .45, .12)
+def star1(): return star(0)
+def star2(): return star(1)
+def star3(): return star(2)
+def star4(): return star(3)
+def star5(): return star(4)
+def app_hit():
+    r = np.random.default_rng(8); b = lambda m, d, v: synbrass(m, d, v, .01, .14, 3000, .1)
+    p = [(.07 * i, mix(toy(m, .2, .6), pizz(m - 12, .2, .6) * .6)) for i, m in enumerate((67, 69, 72, 74, 76))] + [(.36, b(m, .16, .8) * .6) for m in (64, 69, 72, 77)] + [(.60, b(m, .85, .8) * .62) for m in (60, 67, 72, 76, 81)]
+    p += [(.36, kazoo([(0, .16, 77, .7), (.24, .9, 81, .85, -1.5)], 1.3) * .55), (.36, bucket(.8)), (.60, bucket(1)), (.60, kick(.9, 50, 110, .25)), (.60, metal('cym', .55, 1, 1.0) * .7), (.60, upright(41, .8, .8))]
+    p += [(.72 + .9 * r.random() ** 1.2, clap(round(.22 + .2 * r.random(), 2), i) * .55) for i in range(16)] + [(.66 + .06 * i, till(float(m), .18)) for i, m in enumerate((84, 88, 93, 96))]     # small paws, clapping
+    return verb(mix(*p), .9, .15)
+def app_flop():
+    """sets off up the famous climb, lets go of the last note, and the air comes out of it"""
+    s = .95; f = hz(curve(s, (0, 80), (.12, 79.4), (.5, 74), (1, 57))) * (1 + .022 * np.sin(PI2 * np.cumsum(curve(s, (0, 15), (1, 8))) / SR)); u = np.linspace(0, 1, n_(s))
+    air = svf(tone(f, [1, .55, .5, .3, .24, .15, .1]) + .25 * nz(s, 3), 2300 - 1500 * u, .9, 0) * curve(s, (0, 0), (.04, .8), (.6, .6), (1, 0)) * (.7 + .3 * np.sin(PI2 * np.cumsum(curve(s, (0, 27), (1, 11))) / SR))
+    return verb(mix(*[(.15 * i, mix(tuba(m - 24, .11, .8), toy(m, .14, .5))) for i, m in enumerate((67, 72, 76))], (.46, fade(air * .42, .01, .05)), (1.43, bucket(.75)), (1.43, wood(55, .6, 1, .07)), (1.60, bucket(.35, 2)), (1.62, metal('pan', .16, 2, .3))), .6, .14)
+def users_up():
+    r = np.random.default_rng(12); t = 0; p = []
+    for i in range(15): f = float(hz([60, 64, 67, 69, 72, 76][int(r.integers(6))] + 5 + i // 6 * 2)); p += [(t, pop(f, f * 1.9, .06, .55 + .4 * r.random())), (t, marimba(round(69 + 12 * np.log2(f / 440)) + 12, .15, .22))]; t += (.085 - .0045 * i if i < 10 else .045 + .008 * (i - 9)) * r.uniform(.75, 1.2)
+    return verb(mix(*p), .35, .12)
+def rank_up():
+    a = [(0, .10, 67, .8), (.14, .10, 67, .7), (.28, .10, 72, .8), (.42, .22, 76, .85), (.70, .10, 74, .75), (.84, .50, 79, .95, -.8)]
+    p = [(t, bucket(.6)) for t in (0, .28, .42, .84)] + [(.84, metal('pan', .3, 1, .4)), (.56, snare(.35, .08, 210)), (.63, snare(.4, .08, 210)), (.70, snare(.45, .08, 210)), (.84, snare(.6, .12, 200)), (.84, upright(36, .45, .8))]
+    return verb(mix(kazoo(a, 1.5), kazoo([(t, d, {67: 64, 72: 67, 76: 72, 74: 71, 79: 76}[m], v * .7) for t, d, m, v, *_ in a], 1.5, 4) * .7, *p), .6, .14)
+def rank_down(): return verb(mix(kazoo([(0, .13, 76, .75), (.19, .13, 72, .7), (.38, .42, 67.6, .75, 1.4)], .95), (0, bucket(.4)), (.19, bucket(.4, 1)), (.38, bucket(.6, 2)), (.72, huff(.7, .2, False, 2))), .5, .12)
+def magnet():
+    d = modes(.5, [128, 214, 367, 590, 1010], [.5, .6, .6, .4, .2], [.30, .28, .22, .15, .08])
+    return mix(swish(.07, .3, 2, 900, 5000, .8), (.062, wood(83, .6, 1, .03)), (.062, en(nz(.02, 3), .0004, 260) * .14), (.064, d * .55), (.115, wood(80, .3, 2, .025)), (.117, d * .2))
+def hat():
+    td = lambda ms, d, v: mix(*[mix(toy(m, d, v), pizz(m - 12, min(d, .3), v) * .5) for m in ms])
+    return verb(mix(swish(.13, .55, 4, 350, 3200, .7), (.11, kick(.75, 80, 70, .08, .15)), (.11, en(filt(nz(.12, 6), 200, 1500), .002, 40) * .6), (.32, td((67, 71), .08, .42)), (.46, td((67, 72, 76), .35, .62)), (.46, till(100, .12))), .5, .14)
+def googly():
+    r = np.random.default_rng(3); p = []; t = 0; i = 0
+    while t < .62: v = (1 - t / .75) ** .8; p += [(t, wood(float(86 + r.uniform(-3, 5)), round(.8 * v * r.uniform(.6, 1), 2), i % 5, .014)), (t + .004, en(nz(.012, i), .0004, 420) * .25 * v)]; t += (.030 + .05 * t) * r.uniform(.7, 1.35); i += 1
+    return mix(*p, (0, fade(tone(480 * (1 + .30 * np.sin(PI2 * np.cumsum(curve(.6, (0, 13), (1, 7))) / SR)), [1, .2]) * curve(.6, (0, 0), (.05, .12), (1, 0)))))
+def upgrade():
+    s = .5; w = fade(svf(tone(curve(s, (0, 131), (1, 392)), [1, .5, .34, .25, .2, .16]), curve(s, (0, 500), (1, 3000)), 1.1, 0) * curve(s, (0, 0), (.15, .25), (.95, .5), (1, 0)))
+    return verb(mix(ratchet(4, 80, 6), (.10, w), (.60, wood(76, .8, 1, .03)), (.60, bucket(.7)), (.60, toy(79, .3, .7)), (.605, toy(84, .35, .75)), (.61, till(91, .25))), .5, .14)
+def skill_up():
+    return verb(mix(page()[:n_(.2)] * .5, *[(.12 + .085 * i, mix(marimba(m, .3, .5 + .08 * i), pizz(m, .2, .4) * .4)) for i, m in enumerate((69, 74, 76))], (.40, marimba(81, .4, .85)), (.40, celesta(93, .5, .45)), (.40, wood(88, .4, 1, .025)), (.52, celesta(98, .5, .3))), .5, .14)
+def page():
+    s = .30; r = np.random.default_rng(5); x = nz(s, 15); u = np.linspace(0, 1, len(x)); g = np.clip(1 + .9 * filt(r.standard_normal(len(x)), None, 90) * 14, .1, 3)
+    return mix(fade((svf(x, 900 + 2600 * np.sin(np.pi * u) ** 2, .9, 1) + .35 * filt(x, 2500, 7000)) * g * curve(s, (0, 0), (.2, .45), (.5, .3), (.78, .8), (1, 0)) * .4), (.25, en(filt(nz(.05, 2), 250, 2400), .001, 80) * .5))
+def register():
+    key = lambda i, v: mix(wood(71 + 3 * i, v, i, .03), metal('pan', .22 * v, i, .12), en(nz(.02, i), .0005, 200) * .2 * v); s = .30; roll = fade(filt(nz(s, 9), 150, 1500) * (1 + .5 * np.sin(PI2 * 46 * tt(s))) * curve(s, (0, .15), (.8, .3), (1, .1)))
+    return verb(mix((0, key(0, .7)), (.10, key(1, .8)), (.23, key(2, 1.)), (.24, till(93, .75)), (.243, till(93.1, .35)), (.30, roll), (.60, bucket(.9)), (.60, wood(62, .6, 1, .05)), (.605, metal('coin', .4, 5, .3) * .5)), .4, .12)
+def cry(sec, f0, f1, f2, seed):
+    f = curve(sec, (0, f0), (.22, f1), (.55, f1 * .94), (1, f2)); y = voice(f, [(0, 'i'), (.3, 'ae'), (.8, 'a'), (1, 'o')], .12, 4, seed, .1); return fade(y / np.abs(y).max() * curve(sec, (0, 0), (.12, .9), (.6, 1), (1, 0)), .006, .05)
+def gull(): return verb(filt(np.tanh(1.3 * mix((0, cry(.42, 640, 980, 600, 3) * .8), (.52, cry(.24, 700, 1010, 740, 4) * .9), (.80, cry(.21, 690, 960, 700, 5) * .75), (1.05, cry(.19, 660, 880, 640, 6) * .55))) * .6, 350, 3400), 1.0, .2)
+def foghorn():
+    h = lambda m, d, seed: (lambda f: fade(np.tanh(1.5 * filt(tone(f, [.6, .7, .85, .8, .7, .6, .45, .34, .24, .15, .1]), 60, 1700)) * curve(d, (0, 0), (.10, .8), (.2, 1), (.85, .9), (1, 0)), .02, .08))(float(hz(m)) * curve(d, (0, .955), (.10, 1), (.88, 1), (1, .93)) * (1 + .004 * drift(n_(d), 12)))
+    return verb(mix((0, mix(h(46, 1.0, 1), h(46.14, 1.0, 2) * .5)), (.98, mix(h(41, 1.1, 3), h(41.12, 1.1, 4) * .5) * .9), (1.0, filt(nz(1.0, 5), 300, 1600) * curve(1., (0, .05), (1, 0)))), 1.5, .2)
+def unlock(): return verb(mix((0, wood(70, .7, 1, .03)), (.03, metal('pan', .18, 1, .15)), (.0, swish(.24, .3, 5, 1200, 6500, .8)), (.13, pop(330, 760, .07, .5)), (.20, toy(76, .3, .5)), (.20, celesta(88, .5, .5)), (.32, toy(83, .4, .6)), (.32, celesta(95, .6, .45)), (.33, till(107, .10))), .7, .2)
+def reel(s, k0, k1, f0, f1, seed):
+    """tape chatter and whatever was on it"""
+    c = np.zeros(n_(s)); c[np.where(np.diff(np.floor(np.cumsum(curve(s, (0, k0), (1, k1))) / SR)) > 0)[0]] = 1; f = curve(s, (0, f0), (1, f1)); g = np.sin(PI2 * np.cumsum(f / 42) / SR)
+    return conv(c, np.pad(wood(80, .7, seed, .014), (0, len(c)))[:len(c)]) * .5 + tone(f * 2 ** (np.round(g * 1.5) * 4 / 12), [1, .3, .2, .1]) * .22 + filt(nz(s, seed), 900, 4500) * .05
+def speed(): s = .46; return mix(knob() * .4, (.02, fade(reel(s, 14, 62, 210, 820, 3) * curve(s, (0, .3), (.8, 1), (1, 0)), .008, .04)), (.47, wood(88, .28, 1, .03)))
+def pause(): s = .30; return mix(fade(reel(s, 46, 9, 520, 90, 4) * curve(s, (0, .9), (.7, .7), (1, 0)), .004, .04), (.27, wood(66, .9, 1, .035)), (.27, kick(.45, 95, 60, .05, .3)))
+
+
+SFX3 = [(knock, -18), (door_open, -20), (app_drum, -20), (star1, -21), (star2, -21), (star3, -20.5), (star4, -20), (star5, -19), (app_hit, -16), (app_flop, -18), (users_up, -22), (rank_up, -17), (rank_down, -19), (magnet, -20), (hat, -19), (googly, -22),
+        (upgrade, -18), (skill_up, -18), (page, -25), (register, -19), (gull, -20), (foghorn, -17), (unlock, -20), (speed, -23), (pause, -23)]
+
 # ---------------------------------------------------------------- ambiences: 20 s, circular, stereo
 def bed(sec, *layers):
     """layers of (gain dB, spectrum fn, modulation array or 1), decorrelated left/right"""
@@ -265,6 +350,17 @@ def amb_pool(L=loop_len(20)):
     for i in range(17): t = r.uniform(0, L); p = r.uniform(-.9, .9); f = r.uniform(700, 1900); drop(o, t, plip(f, .08, .9), p, .11 * r.uniform(.3, 1)); drop(o, t + .11, plip(f * 1.3, .05), p, .04)
     drop(o, 8.3, metal('pipe', .6, 2), -.7, .03); drop(o, 16.9, metal('gong', .5, 2, 2.), .6, .02)
     return wet(o, 3.6, .55, 6)
+def amb_ferry(L=loop_len(30)):                             # half as long again: a gull you hear every twenty seconds is a clock
+    up = lambda k, ph, p: np.clip(.5 + .5 * cyc(L, k, ph), 0, 1) ** p
+    o = bed(L, (-31, pink(45, 330), .55 + .6 * up(4, 0, 1.5)), (-36, pink(250, 1300), .25 + 1.0 * up(4, -.9, 3) + .35 * up(7, 2, 3)), (-44, pink(1200, 5000), .15 + 1.0 * up(4, -1.5, 5)), (-42, pink(120, 700), 1))
+    o += (.004 * cyc(L, 3000) + .0025 * cyc(L, 6000, 1))[:, None]; r = np.random.default_rng(6)                                                             # car deck full of fans
+    for i in range(26): t = L / 4 * (r.integers(4) + .42 + r.normal(0, .10)); drop(o, t, plip(r.uniform(380, 1000), .09, r.uniform(.5, 1)), r.uniform(-.9, .9), .05 * r.uniform(.3, 1))   # water slapping about under the ramp
+    for t, d, a, b, res, p, g in ((3.4, 1.5, 17, 31, [174, 352, 690, 1130], -.6, .16), (11.2, .9, 24, 38, [228, 471, 840, 1400], .5, .10), (18.6, 1.8, 14, 27, [151, 318, 604, 990], -.2, .16), (25.9, 1.1, 21, 34, [205, 430, 770, 1280], .7, .11)):
+        drop(o, t, creak(d, a, b, res, int(t)), p, g); drop(o, t + d * .9, bucket(.5, 2), p, .05)
+    for t, v in ((1.3, .7), (2.35, .4), (8.9, .6), (15.8, .75), (16.7, .5), (17.9, .3), (23.8, .55)): drop(o, t, filt(bell(74, v, 0, 3.5), 200, 2400), .65, .034)                               # buoy, a long way out
+    drop(o, 21.2, filt(mix((0, cry(.42, 640, 940, 600, 13)), (.55, cry(.25, 680, 960, 700, 14) * .8), (.86, cry(.22, 660, 900, 650, 15) * .5)), 400, 2200), -.75, .016)
+    for t, m in ((6.6, 81), (6.74, 86), (13.9, 79), (28.2, 84), (28.34, 84)): drop(o, t, en(tone(np.full(n_(.07), float(hz(m))), [1, .1, .1]), .004, 24), -.35, .012)
+    return wet(o, 2.4, .35, 9)
 def amb_lab(L=loop_len(20)):
     o = bed(L, (-31, pink(120, 900), 1 + .05 * cyc(L, 2)), (-37, pink(900, 5000), 1), (-40, lambda f: np.exp(-((f - 1700) / 60) ** 2) + .6 * np.exp(-((f - 2560) / 60) ** 2), 1 + .3 * cyc(L, 5)))
     o += (.008 * cyc(L, 1000) + .005 * cyc(L, 2000) + .003 * cyc(L, 4002))[:, None]; r = np.random.default_rng(4)
@@ -283,4 +379,4 @@ def amb_moon(L=loop_len(20)):
     return wet(o, 4.0, .3, 8)
 
 
-AMB = dict(amb_alley=(amb_alley, -33), amb_laundry=(amb_laundry, -34), amb_pool=(amb_pool, -34), amb_lab=(amb_lab, -35), amb_moon=(amb_moon, -36))
+AMB = dict(amb_alley=(amb_alley, -33), amb_laundry=(amb_laundry, -34), amb_pool=(amb_pool, -34), amb_ferry=(amb_ferry, -34), amb_lab=(amb_lab, -35), amb_moon=(amb_moon, -36))

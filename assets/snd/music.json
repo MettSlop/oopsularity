@@ -26,6 +26,15 @@
   "loopStart": 0.5,
   "loopEnd": 63.664082
  },
+ "m_ferry": {
+  "file": "m_ferry.mp3",
+  "loop": true,
+  "gain": 0.8,
+  "bpm": 104.0094,
+  "lufs": -18.0,
+  "loopStart": 0.5,
+  "loopEnd": 62.802041
+ },
  "m_lab": {
   "file": "m_lab.mp3",
   "loop": true,
@@ -97,6 +106,14 @@
   "lufs": -34,
   "loopStart": 0.5,
   "loopEnd": 20.509796
+ },
+ "amb_ferry": {
+  "file": "amb_ferry.mp3",
+  "loop": true,
+  "gain": 1.0,
+  "lufs": -34,
+  "loopStart": 0.5,
+  "loopEnd": 30.488571
  },
  "amb_lab": {
   "file": "amb_lab.mp3",
