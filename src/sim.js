@@ -41,7 +41,7 @@ export class Sim {
     for (const id of Object.keys(state.staff)) this.addWorker(id);
     for (const it of state.items) if (it.state === 'fire') it.state = 'broken';
     for (const it of state.items) if (it.state === 'broken') this.raise('broken', { uid: it.uid }, true);
-    this.enterRoom(); this.solve(); while (old && this.nextRival && this.points > this.rival(this.nextRival)) this.s.passed.push(this.nextRival); // no parade for an old save
+    this.enterRoom(); this.solve(); this.s.chart = Math.max(this.s.chart || 0, this.points); this.keepAhead(); while (old && this.nextRival && this.points > this.rival(this.nextRival)) this.s.passed.push(this.nextRival); // no parade for an old save
     if (old) { this.s.flow = this.work * this.rate * .3; for (const src in this.net) if (this.net[src].load > this.net[src].cap) this.shed(isNaN(src) ? src : +src); this.solve(); }
   }
   // ---- room -------------------------------------------------------------------------------
@@ -253,10 +253,15 @@ export class Sim {
   // ---- the Chart ----------------------------------------------------------------------------------
   get points() { const s = this.s; return Math.round(s.brain * 40 + SK.reduce((n, k) => n + s.skills[k], 0) * 12 + 17 * Math.log10(1 + this.users) + (s.extra.me || 0)); }
   rival(id) { return CHART[id] + (this.s.extra[id] || 0); }
+  // Halcyon always knows a little more, until the step that is about beating it. Then it is a race of a few books.
+  keepAhead() {
+    const s = this.s; if (s.stage >= STAGES.findIndex(S => S.goals.some(g => g[0] === 'rank' && g[1] === 1)) || s.passed.includes('halcyon')) return;
+    const gap = Math.min(40, SK.reduce((n, k) => n + SKILL_MAX - s.skills[k], 0) * 12); s.extra.halcyon = Math.max(s.extra.halcyon || 0, s.chart + gap - CHART.halcyon);
+  }
   get rank() { return 10 - this.s.passed.length; }
   get nextRival() { return Object.keys(CHART).filter(k => !this.s.passed.includes(k)).sort((a, b) => this.rival(a) - this.rival(b))[0]; }
   tickChart(dt) {
-    const s = this.s; if (s.stage < 9 || s.over) return; s.chart = Math.max(s.chart, this.points); const id = this.nextRival; if (!id) return;
+    const s = this.s; if (s.stage < 9 || s.over) return; s.chart = Math.max(s.chart, this.points); this.keepAhead(); const id = this.nextRival; if (!id) return;
     if (s.chart > this.rival(id)) { s.passed.push(id); const cash = this.minutes(2.5); this.earn(cash); this.buzz(12); this.on('passed', id, cash); return; }
     if ((s.moveT -= dt) <= 0) { s.moveT = 260 + Math.random() * 160; if ((s.extra[id] || 0) < 16) { s.extra[id] = (s.extra[id] || 0) + 4; this.on('rival', id); } }
   }
@@ -507,7 +512,9 @@ export class Sim {
     s.ticks ||= {};
     let all = true;
     S.goals.forEach((g, i) => { if (!s.ticks[i]) { const p = this.progress(g); if (p.v >= p.n) { s.ticks[i] = 1; this.on('tick', g); } else all = false; } });
-    if (all && s.stage < STAGES.length - 1) { s.stage++; s.ticks = {}; this.earn(S.cash); this.rebase(); this.on('stage', STAGES[s.stage], S); }
+    if (all && s.stage < STAGES.length - 1) { s.stage++; s.ticks = {}; this.earn(S.cash); this.rebase();
+      const needs = k => STAGES[s.stage].goals.some(g => g[0] === k); if (needs('pitches')) s.callT = Math.min(s.callT, 50); if (needs('visits')) s.visitT = Math.min(s.visitT, 35); // nobody should have to sit and wait for a phone
+      this.on('stage', STAGES[s.stage], S); }
     else if (all && !s.over) { s.over = true; this.on('singularity'); }
   }
   get nextPlace() { const g = STAGES[this.s.stage].goals.find(g => g[0] === 'place'); return g && !(this.s.ticks || {})[0] ? g[1] : null; }

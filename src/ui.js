@@ -37,7 +37,7 @@ export class UI {
     badge(e.gigs, s.offers.length, s.offers.length && !s.gigs.length); badge(e.crumb, 0, this.sim.ready); badge(e.apps, 0, this.sim.appSlots > s.apps.length && !s.apps.some(a => a.left > 0) && (!s.launched || s.apps.length === 0)); badge(e.team, Object.keys(STAFF).filter(i => s.stage + 1 >= STAFF[i].at && !s.staff[i] && s.cash >= STAFF[i].price).length); badge(e.build, 0, this.sim.nextPlace && s.cash >= PLACES[this.sim.nextPlace].cost);
     el('vig').classList.toggle('hot', this.sim.incidents.some(i => i.kind === 'fire')); snd.fire(this.sim.incidents.some(i => i.kind === 'fire') && !this.game.pause); this.coach(); if (this.sheet && this.live) this.live();
   }
-  how(i) { const S = this.sim.s, g = STAGES[S.stage].goals[i]; if (!g || S.ticks[i]) return; this.hint = [HOW[g[0]]?.(this.sim, g) || '', this.sim.s.t + 9 * Math.max(1, this.game.rate), S.stage, i]; }
+  how(i) { const S = this.sim.s, g = STAGES[S.stage].goals[i]; if (!g || S.ticks?.[i]) return; this.hint = [HOW[g[0]]?.(this.sim, g) || '', this.sim.s.t + 9 * Math.max(1, this.game.rate), S.stage, i]; }
   coach() {
     const sim = this.sim, s = sim.s, it = s.items[0], idle = s.items.find(i => i.state === 'ok' && sim.needsFeed(i) && i.feed == null && !sim.incidents.some(n => n.uid === i.uid)); let t = '';
     const tips = [

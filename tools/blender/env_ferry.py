@@ -5,7 +5,7 @@ X0, X1, Z0, Z1 = -8.7, 7.4, -6.7, 5.9; W, D = X1-X0, Z1-Z0; H = 2.9; RC = 1.4; Z
 E.info.update(crumb=[0, 0], door=[3.9, -5.5], sky='#122c3a', key='#ffd8a8', fill='#6ea9b8', look=[-.7, .1, -.75], dist=31, sea=-1.25)
 fx, fz = lambda x: x-X0, lambda z: z-Z0
 m = E.mat; m('hullw', '#e9dcc0', .5, var=.08, grime=0); m('wallw', '#ecdfc2', .5, var=.07, grime=.1); m('coam', '#2f7f7a', .5, var=.16, grime=0, bump=.1); m('deckup', '#3a7f7b', .7, var=.18, grime=0, bump=.12); m('varn', '#a8622f', .35, var=.22, grime=.05, bump=.04, coat=.3)
-m('ringT', '#e2532f', .4, var=.06, grime=.05, coat=.3); m('ringC', '#f5ecd6', .4, var=.05, grime=.05, coat=.3); m('icing', '#ee9aa6', .22, var=.04, grime=0, coat=.6); m('dough', '#d99a55', .8, var=.12, grime=0); m('tarp', '#3f78a8', .5, var=.1, grime=.1, bump=.12); m('barn', '#d9d2bd', .95, var=.2, grime=0, bump=.3); m('weed', '#4f7a45', .7, var=.3, grime=0)
+m('ringT', '#e2532f', .4, var=.06, grime=.05, coat=.3); m('ringC', '#f5ecd6', .4, var=.05, grime=.05, coat=.3); m('icing', '#ee9aa6', .22, var=.04, grime=0, coat=.6); m('dough', '#d99a55', .8, var=.12, grime=0); m('tarp', '#3f78a8', .5, var=.1, grime=.1, bump=.12); m('barn', '#d9d2bd', .95, var=.2, grime=0, bump=.3)
 m('boat', '#e8632c', .4, var=.06, grime=.05, coat=.3); m('carp', '#86cdb2', .28, var=.06, grime=.25, coat=.5); m('rope', '#d8bd8a', .9, var=.12, grime=0, bump=.2); m('waffle', '#d79a4e', .8, var=.1, grime=0, bump=.2); m('brass', '#dda548', .28, .9, var=.08, grime=0)
 CL = ['tomato', 'mustard', 'mint', 'pink', 'cream', 'teal']
 
@@ -57,13 +57,13 @@ with E.obj('floor'): E.add([(x, 0, z) for x, z in OUT], [tuple(range(len(OUT)))]
 # ------------------------------------------------------------------ the hull
 PATH = [(X0-.12, Z1, 0, 1)]+[(x, Z1, 0, 1) for x in (-5, -1, 3)]+ARC+[(X1, z, 1, 0) for z in (2, -1.6, -5)]+[(X1, ZB, 1, 0)]
 S_ = np.cumsum([0]+[math.hypot(b[0]-a[0], b[1]-a[1]) for a, b in zip(PATH, PATH[1:])]); L_ = S_[-1]; HU = lambda x: x-PATH[0][0]; HV = lambda z: L_-(z-ZB)
-def sweep(prof, mat, uv=False, dens=1, angle=48, i0=0, i1=None):
+def sweep(prof, mat, uv=False, dens=1, angle=48, i0=0, i1=None, cap=True):
     """Profile [(outward, y)..], top to bottom, along the open edge of the ship."""
     q = PATH[i0:i1]; n = len(prof); c = np.cumsum([0]+[math.hypot(b[0]-a[0], b[1]-a[1]) for a, b in zip(prof, prof[1:])]); V = [(x+nx*o, y, z+nz*o) for x, z, nx, nz in q for o, y in prof]; F = []; U = []
     for i in range(len(q)-1):
         for k in range(n-1):
             F.append((i*n+k, i*n+k+1, (i+1)*n+k+1, (i+1)*n+k)); a, b = S_[i0+i]/L_, S_[i0+i+1]/L_; U.append([(a, 1-c[k]/c[-1]), (a, 1-c[k+1]/c[-1]), (b, 1-c[k+1]/c[-1]), (b, 1-c[k]/c[-1])])
-    F.append(tuple(range(n))[::-1]); U.append([(0, 0)]*n)
+    if cap: F.append(tuple(range(n))[::-1]); U.append([(0, 0)]*n)
     E.add(V, F, mat, uv=U if uv else None, dens=dens, angle=angle)
 HH = 1.62; p = Paint('ferry_hull', L_, HH, 110, '#e6d8ba', .5); p.tiles(2.4, .54, .012, '#8d7c62', .55, .5, cvar=.03, bevel=.02, z=.6); p.var(.07, .9)
 rivets(p, np.arange(1.2, L_, 1.2), (), .11, .02, .055, k=.3); hy = lambda y: -.14-y
@@ -75,7 +75,7 @@ p.poly([(HV(-6.45)+a, .42+b) for a, b in ((0, -.3), (.24, -.02), (.09, -.02), (.
 for t, y in (('FINE', .2), ('HMM', .47), ('GLUB', .74)): p.text(t, HU(-7.95), y, .23, '#a63a22' if t == 'GLUB' else '#245a5e', 'black', k=.95); p.rect(HU(-8.45), y+.115, 1.0, .02, '#245a5e', .8)
 E.mat('hull', img=p.save(), grime=0, bumpk=.45)
 sweep([(0, -.12), (.03, -.45), (.02, -.9), (-.05, -1.25), (-.2, -1.72)], 'hull', True, 1.25)
-sweep([(-.16, 0), (-.15, .075), (-.1, .1), (.05, .1), (.1, .06), (.1, -.1), (.05, -.15), (0, -.15)], 'coam', dens=.8, angle=40)
+for i0, i1 in ((0, 5), (4, 13), (12, None)): sweep([(-.16, 0), (-.15, .075), (-.1, .1), (.05, .1), (.1, .06), (.1, -.1), (.05, -.15), (0, -.15)], 'coam', dens=.8, angle=40, i0=i0, i1=i1, cap=i1 is None or i0 == 0)      # three pieces pack better than one big L
 def hullz(x, y): return E.at(x, y, Z1+.03)
 def hullx(z, y): return E.at(X1+.03, y, z, ry=90)
 def tyre(r=.3, ch=.5):
@@ -93,13 +93,10 @@ def port(r, mat='glow_mustard', ring='brass', bolts=8, name=None, seg=18):
     for i in range(bolts): a = 2*math.pi*(i+.5)/bolts; E.cyl(r*1.14*math.cos(a), r*1.14*math.sin(a), .065, r*.08, .02, 'steel', 5, axis='z', b=0)
 for x in (-6.55, -5.6, -4.65):
     with hullz(x, -.45): port(.155, bolts=0, seg=12)
-rn = random.Random(8)                                       # barnacles and weed, just above the water
+rn = random.Random(8)                                       # barnacles, just above the water
 for i in range(46):
     onz = i % 9 < 5; u = rn.uniform(-8.5, 5.8) if onz else rn.uniform(-8.4, 4.3); y = -1.2+abs(rn.gauss(0, .11)); r = rn.uniform(.035, .075)
     with (hullz(u, y) if onz else hullx(u, y)): E.lathe([(r, -.05), (r*.55, r*.8-.03), (0, r*.35-.03)], 'barn', 5, axis='z')
-for i in range(20):
-    u = rn.uniform(-8.4, 5.6); ln = rn.uniform(.14, .34); s = rn.uniform(-.06, .06)
-    with (hullz(u, -1.04) if i % 2 else hullx(min(u, 4.2), -1.04)): E.add([(-.05, .06, .02), (.05, .06, .02), (s+.055, -ln*.55, .06), (s*1.6, -ln, .05), (s-.055, -ln*.6, .05)], [(0, 4, 3, 2, 1)], 'weed')
 with hullz(3.75, -.36):                                     # hawse pipe and anchor
     E.cyl(0, 0, -.01, .15, .05, 'dsteel', 12, axis='z'); E.cyl(0, 0, .03, .1, .02, 'dark', 12, axis='z', b=0)
     for i in range(3): E.tube([(.035*math.cos(a), -.06-i*.1+.06*math.sin(a), .07) for a in np.linspace(0, 6.283, 7)[:-1]], .013, 'dsteel', 3, closed=True)
@@ -135,6 +132,7 @@ with E.at(X0, 0, Z0): wall(E, W, H, 2.0, 'backwall', 'wallw', [(fx(SN[0]), .95, 
 p = Paint('ferry_roof', W+.2, Z0-ZB+.3, 90, '#3a7f7b', .6); p.tiles(1.6, 2.6, .012, '#1f4a4a', .6, cvar=.05, bevel=.02); p.var(.1, .9); p.tint(np.clip((p.noise(.6)-.74)*5, 0, 1), '#8a4c2f', .5); p.tint(np.clip((p.noise(1.1)-.6)*3, 0, 1), '#24585a', .5)
 p.text('SOS', 1.95, 1.0, 1.35, '#f3e8cf', 'black', k=.9, wear=.12, spacing=.04); p.text('(no rush)', 4.5, 1.2, .56, '#f3e8cf', 'hand', k=.9, wear=.05, wob=2); E.mat('roof', img=p.save(), grime=0, bumpk=.4)
 E.ground(X0-.1, ZB, X1+.1, Z0+.3, H+.104, 'roof', dens=.85); E.box((X0+X1)/2, H, (Z0+ZB)/2+.06, W+.24, .1, Z0-ZB+.34, 'deckup', .03, dens=.55); E.box((X0+X1)/2, H-.02, Z0+.22, W+.3, .16, .1, 'coam', .03, dens=.7)
+with E.at(X1, 1.62, Z0-1.0, ry=90): port(.27, 'glow_mustard', 'brass', 0, seg=16)
 def pic(name, r, paint, base='#ffcf8a', k=1.5): poster(E, name, 2*r, 2*r, paint, base=base, ppm=300); return lit(name, k)
 def fishy(p, x, y, s, c, d=1): p.disc(x, y, .5*s, c, ry=.3*s); p.poly([(x-.4*s*d, y), (x-.78*s*d, y-.28*s), (x-.78*s*d, y+.28*s)], c); p.disc(x+.24*s*d, y-.06*s, .07*s, 'cream'); p.disc(x+.26*s*d, y-.06*s, .035*s, 'ink')
 R_ = .36
@@ -191,8 +189,8 @@ with E.at(DX, 0, Z0):
         with E.at(.54, .82, .06): E.tube([(.17*math.cos(a), .17*math.sin(a), .06) for a in np.linspace(0, 6.283, 13)[:-1]], .022, 'dsteel', 5, closed=True); [E.tube([(-.16*math.cos(a), -.16*math.sin(a), .06), (.16*math.cos(a), .16*math.sin(a), .06)], .014, 'dsteel', 4) for a in (.3, 1.35, 2.4)]; E.cyl(0, 0, -.02, .05, .1, 'dsteel', 8, axis='z')
         poster(E, 'tail', .6, .24, lambda p: p.text('MIND YOUR TAIL', .3, .12, .072, 'ink', wob=1), base='mustard', ppm=340); E.quad(.54, .36, .06, .66, .24, 'tail', dens=2)
     with E.at(0, 2.42, .12): E.box(0, -.12, -.05, 3.2, .5, .06, 'ink', .03); E.neon('AFLOAT-ISH', 0, -.035, .03, .33, 'glow_mint', r=.023)
-with E.at(2.62, .5, Z0): plug2(); E.tube([(0, .1, .03), (0, 1.9, .03), (.1, 2.02, .03), (.1, 2.7, .03)], .018, 'ink', 5)
-with E.at(-2.55, .45, Z0): plug2(); E.tube([(0, .1, .03), (0, 2.7, .03)], .018, 'ink', 5)
+with E.at(2.62, .5, Z0): plug2(); E.tube([(0, .1, .03), (0, 1.9, .03), (.1, 2.02, .03), (.1, 2.34, .03)], .018, 'ink', 5)
+with E.at(-2.55, .45, Z0): plug2(); E.tube([(0, .1, .03), (0, 2.4, .03)], .018, 'ink', 5)
 # ---- one-armed sailor
 def reels(p):
     for i in range(3):
@@ -207,7 +205,7 @@ with E.at(6.45, 0, Z0+.42, ry=4):
     for i, c in enumerate(('glow_tomato', 'glow_mustard', 'glow_mint')): E.cyl(-.2+i*.2, .775, .29, .045, .03, c, 10)
     E.tube([(.48, .85, .0), (.6, .85, .0), (.62, 1.3, .06)], .026, 'chrome', 6); E.ball(.62, 1.36, .07, .07, 'tomato', 10, 6)
     for x, z in ((-.1, .6), (.12, .66), (.02, .78), (.3, .56)): E.cyl(x, .0, z, .045, .012, 'brass', 9, b=0)
-poster(E, 'phish', 1.0, .62, lambda p: (p.rect(.03, .03, .94, .56, 'tomato'), p.rect(.055, .055, .89, .51, 'cream'), p.text('NO FISHING\nNO PHISHING', .5, .31, .15, 'ink', 'black')), ppm=260)
+poster(E, 'phish', 1.0, .62, lambda p: (p.rect(.03, .03, .94, .56, 'tomato'), p.rect(.055, .055, .89, .51, 'cream'), p.text('NO FISHING\nNO PHISHING', .5, .31, .125, 'ink', 'black')), ppm=260)
 with E.at(6.35, 2.2, Z0+.03, rz=2): E.box(0, -.31, -.02, 1.0, .62, .04, 'steel', .008); E.quad(0, 0, .024, 1.0, .62, 'phish', dens=1.8)
 
 # ---- corner and back row
@@ -244,7 +242,7 @@ rail((X0+.05, Z0+.05), (.3, Z0+.05), UY, 7); rail((5.75, Z0+.05), (X1-.05, Z0+.0
 def ring(m1, m2, r=.29, t=.085):
     for q in range(8): E.tube([(r*math.cos(a), r*math.sin(a), 0) for a in np.linspace(q*math.pi/4, (q+1)*math.pi/4, 3)], t, m1 if q % 2 else m2, 7, caps=False)
 with E.at(-7.1, UY+.33, Z0+.17): ring('ringT', 'ringC')
-with E.at(-4.6, UY+.33, Z0+.17):                             # one of these floats less well
+with E.at(-3.0, UY+.33, Z0+.17):                             # one of these floats less well
     E.tube([(.27*math.cos(a), .27*math.sin(a), 0) for a in np.linspace(0, 6.283, 14)[:-1]], .115, 'dough', 7, closed=True); E.tube([(.27*math.cos(a), .27*math.sin(a), .045) for a in np.linspace(0, 6.283, 14)[:-1]], lambda t: .1+.012*math.sin(t*44), 'icing', 7, closed=True)
     rn = random.Random(5)
     for i in range(15): a = i*.41+.1; r = .27+rn.uniform(-.06, .06); q = rn.uniform(0, 3.1); z = .045+math.sqrt(max(0, .104**2-(r-.27)**2)); E.tube([(r*math.cos(a)-.025*math.cos(q), r*math.sin(a)-.025*math.sin(q), z), (r*math.cos(a)+.025*math.cos(q), r*math.sin(a)+.025*math.sin(q), z)], .009, ('mint', 'mustard', 'cream', 'tomato')[i % 4], 4)
@@ -304,7 +302,7 @@ with E.at(BX, 0, 0, ry=90):                                 # local x = -z
     a, b = -Z1+.9, -Z0; E.box((a+b)/2, 0, -.07, b-a, .74, .12, 'wallw', .02); E.prism([(a, 0), (a, .74), (a-.35, .68), (a-.72, .3), (a-.78, 0)], .12, 'wallw', z=-.13); E.box((a+b)/2, 0, .0, b-a, .16, .03, 'coam', .008); E.box((a+b)/2-.1, .74, -.07, b-a+.2, .07, .22, 'coam', .025)
     n = 9
     for i in range(n+1):
-        x = a+.08+(b-a-.3)*i/n; E.add([(x-.02, .0, 0), (x+.02, .0, 0), (x+.02, .0, .14), (x-.02, .0, .14), (x-.02, .5, 0), (x+.02, .5, 0)], [(0, 3, 4), (1, 5, 2), (3, 2, 5, 4)], 'wallw', auto=False); E.tube([(x, .78, -.07), (x, 1.2, -.07)], .024, 'wallw', 5)
+        x = a+.08+(b-a-.3)*i/n; E.box(x, .14, 0, .06, .6, .05, 'wallw', .01); E.tube([(x, .78, -.07), (x, 1.2, -.07)], .024, 'wallw', 5)
     E.tube([(a, 1.0, -.07), (b, 1.0, -.07)], .017, 'steel', 5); E.tube([(a-.35, .72, -.07), (a, 1.2, -.07), (b, 1.2, -.07)], .036, 'varn', 6)
 def board(p):
     p.rect(.05, .05, 2.6, 1.4, '#18343b'); p.text('LAST SAILING', 1.35, .27, .3, 'cream', 'black', spacing=.02)
@@ -330,11 +328,12 @@ LB, HW = 1.72, .66; BZ = .55
 def hw(t): return HW*max(0, 1-abs(t)**2.6)**.62
 def boatpt(t, k, s=1.0):                                    # k 0..4: port gunwale, bilge, keel, bilge, starboard
     y = (.98+.2*abs(t)**2.2, .5+.14*abs(t)**2, .3+.16*abs(t)**3, .5+.14*abs(t)**2, .98+.2*abs(t)**2.2)[k]; x = (-1, -.78, 0, .78, 1)[k]*hw(t)*s; return (x, y, t*LB)
-TS = [-1, -.93, -.8, -.6, -.3, 0, .3, .6, .8, .93, 1]
+TS = [-1, -.97, -.84, -.6, -.3, 0, .3, .6, .84, .97, 1]
 with E.at(-7.68, .0, BZ):
     n = len(TS); V = [boatpt(t, k) for t in TS for k in range(5)]; F = [(i*5+k, i*5+k+1, (i+1)*5+k+1, (i+1)*5+k) for i in range(n-1) for k in range(4)]; E.add(V, F, 'boat', angle=55)
-    V = [(q[0], max(q[1], .58) if k in (1, 2, 3) else q[1], q[2]) for t in TS for k in range(5) for q in [boatpt(t*.97, k, .9)]]; E.add(V, [f[::-1] for f in F], 'wood', angle=50)
+    V = [(q[0], max(q[1], .58) if k in (1, 2, 3) else q[1], q[2]*.93) for t in TS for k in range(5) for q in [boatpt(t, k, .86)]]; E.add(V, [f[::-1] for f in F], 'wood', angle=50)
     P = [boatpt(t, 0) for t in TS]+[boatpt(t, 4) for t in TS[::-1][1:-1]]; E.tube(P, .045, 'ringC', 6, closed=True)
+    for s_ in (-1, 1): E.tube([(0, .34, s_*1.2), (0, .44, s_*1.66), (0, .7, s_*1.735), (0, 1.27, s_*1.75)], .05, 'ringC', 6)
     for z in (-.95, .95): E.box(0, 0, z, 1.1, .16, .16, 'wood2', .02); [E.box(sx*.42, .1, z, .16, .36, .12, 'wood2', .02) for sx in (-1, 1)]
     poster(E, 'planb', 1.42, .36, lambda p: p.text('PLAN B', .71, .185, .33, '#d9482a', 'black', wob=2, spacing=.06), base='#f5ecd6', ppm=240)
     with E.at(HW*.9+.035, .755, 0, ry=90, rx=-14): E.box(0, -.18, -.03, 1.46, .37, .035, 'ringC', .012); E.quad(0, .005, .009, 1.42, .36, 'planb', dens=1.8)
@@ -383,7 +382,7 @@ E.tube([(4.25, .12, Z1-.3), (4.5, .1, Z1-.1), (4.62, .12, Z1+.06), (4.66, -.3, Z
 with E.at(-4.6, 0, Z1-.44, ry=-8): fishbox('mint', 2)
 with E.at(-1.3, 0, Z1-.45): [E.tube([((.24-.05*k)*math.cos(a), .03+.05*k, (.24-.05*k)*math.sin(a)) for a in np.linspace(0, 6.283, 11)[:-1]], .032, 'rope', 4, closed=True) for k in range(3)]
 with E.at(-6.6, 0, Z1-.42, ry=25): bucket(E, 'tomato', .15, .26, 'glass')
-with E.at(6.62, 0, Z1-.72, ry=30): cone(E)
+with E.at(6.72, 0, Z1-.68, ry=45): cone(E)
 # the internet
 with E.at(X1-.42, 0, 2.95, ry=20): E.cyl(0, 0, 0, .3, .035, 'wood', 16); E.cyl(0, .03, 0, .2, .2, 'mustard', 14); [E.tube([(.215*math.cos(a), .07+.06*k, .215*math.sin(a)) for a in np.linspace(0, 6.283, 11)[:-1]], .032, 'mustard', 4, closed=True) for k in range(3)]; E.cyl(0, .23, 0, .3, .035, 'wood', 16)
 E.tube([(X1-.38, .1, 2.76), (X1-.2, .1, 2.6), (X1+.02, .15, 2.52), (X1+.17, -.1, 2.5), (X1+.16, -.6, 2.46), (X1+.13, -1.7, 2.5)], .036, 'mustard', 6, n=3)
@@ -397,7 +396,7 @@ E.tube([(BX+.02, .7, 5.02), (BX+.02, 2.25, 5.02)], .036, 'varn', 6); garland((BX
 E.info.update(outlets=[[2.62, .5, Z0+.06], [-2.55, .45, Z0+.06], [BX+.09, .42, -1.85]], smoke=[[-2.55, UY+1.95, -7.85]])
 # ------------------------------------------------------------------ light
 def ref(p):      # what the puddles see: another ship, further out, with its lights on
-    p.a = p.a*(1+np.linspace(0, 1.1, p.H)[:, None, None]); rn = random.Random(4); p.disc(2.4, .35, .19, '#6fa7b4', .4, .07); p.disc(2.4, .35, .046, '#f6efd6')
+    p.a = p.a*(1+np.linspace(0, 1.1, p.H)[:, None, None]); rn = random.Random(4); p.disc(2.4, .35, .17, '#6fa7b4', .4, .07); p.disc(2.4, .35, .036, '#f3e6c0'); p.disc(2.392, .357, .008, '#c9b98f'); p.disc(2.412, .342, .011, '#c9b98f')
     for a in range(12):
         for b in range(56): p.disc(.04+b*.07+(a % 2)*.035, .5+a*.105, .0165, rn.choice(['#ffc877', '#ffd9a0', '#ffb14f', '#9fe0c4']), .95 if rn.random() < .62 else .1)
 E.card(-12, 17, -12, 42, 19, ref, 2.8, ry=45, rx=42)
@@ -410,4 +409,30 @@ E.light('POINT', (-7.88, 1.75, BZ+.12), 13, '#ffc068', .12); E.light('POINT', (-
 for a, b, n in ((-8.2, -2.6, 4), (5.6, 7.2, 1)): [E.light('POINT', (a+(b-a)*(i+.5)/n, H-.3, Z0+.42), 9, '#ffc583', .1) for i in range(n)]
 E.light('AREA', (3, .4, 18), 1000, '#8fd6cc', 5, to=(0, -.6, 5)); E.light('AREA', (18, .4, 3), 950, '#ffc890', 5, to=(6, -.6, 0))
 E.exposure = 1.06; E.sat = 1.15
+
+import env_lib; pack0 = env_lib.pack
+def pack_flat(uv, me, faces, dens, gap):
+    """Smart projection tilts things a little, which wastes atlas and shears the signs. Give flat islands their true shape back, unroll the hull, then pack."""
+    vi = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', vi); st = np.cumsum([0]+[len(p['F'][i]) for p, i in faces]); par = list(range(len(faces))); key = {}
+    def find(x):
+        while par[x] != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    for f in range(len(faces)):
+        n = st[f+1]-st[f]
+        for k in range(n):
+            q = tuple(sorted((vi[l], *np.round(uv[l], 5)) for l in (st[f]+k, st[f]+(k+1) % n)))
+            if q in key: par[find(f)] = find(key[q])
+            else: key[q] = f
+    isl = {}; uv = uv.copy()
+    for f in range(len(faces)): isl.setdefault(find(f), []).append(f)
+    for c, fs in enumerate(isl.values()):
+        W = [faces[f][0]['V'][list(faces[f][0]['F'][faces[f][1]])] for f in fs]; N = [sum(np.cross(w[j]-w[0], w[j+1]-w[0]) for j in range(1, len(w)-1)) for w in W]; n = sum(N); n = n/(np.linalg.norm(n)+1e-12)
+        if min(np.dot(a, n)/(np.linalg.norm(a)+1e-12) for a in N) < .9995:
+            if faces[fs[0]][0]['mat'] == 'hull':
+                for f in fs: uv[st[f]:st[f+1]] = np.array(faces[f][0]['uv'][faces[f][1]])*[L_, HH]+[c*50, 0]
+            continue
+        w = W[int(np.argmax([np.linalg.norm(a) for a in N]))]; e = w[1]-w[0]; t = e/(np.linalg.norm(e)+1e-12); b = np.cross(n, t)
+        for f, w in zip(fs, W): uv[st[f]:st[f+1]] = np.stack([w@t+c*50, w@b], 1)
+    return pack0(uv, me, faces, dens, gap)
+env_lib.pack = pack_flat; bake0 = E.bake; E.bake = lambda spp, res: bake0(spp, res, q=88)      # a big ship in a small download
 E.main()

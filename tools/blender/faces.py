@@ -1,10 +1,12 @@
 """Portraits of the visitors and the rival AIs, rendered in Cycles. usage: faces.py [id ...] [--draft] [--sheet]
+No id = all of them. --draft is quick and lands in FACES_TMP instead of assets. --sheet alone only redraws docs/faces.jpg.
+Lettering needs `brotli` next to fonttools.
 Everything is modelled here as signed distances (see chars_core.Blob) at pixel-fine resolution: no triangle budget, these are only pictures.
 One frame is 1.0 wide and 1.0 tall, y=0 is the bottom edge. +Z looks at the viewer, +X is the character's left. Writes assets/faces/<id>.webp."""
 import sys, os, math, io, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, bpy
 from mathutils import Matrix, Vector
-from chars_core import Blob, Part, surface_nets, tube, lathe, sphere, rbox, catmull, poly2, ell2, hexlin, col, unit, rot, arc, fix_winding
+from chars_core import Blob, tube, lathe, sphere, rbox, catmull, poly2, ell2, hexlin, col, unit, rot, arc, fix_winding
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); OUT = os.path.join(ROOT, 'assets', 'faces')
 TMP = os.environ.get('FACES_TMP') or os.path.join('/tmp', 'oopsfaces'); os.makedirs(TMP, exist_ok=True)
@@ -87,7 +89,6 @@ def OR(*f): return lambda p: np.min([g(p) for g in f], 0)
 def NOT(f): return lambda p: -f(p)
 def absx(f): return lambda p: f(np.abs(p) * [1, 0, 0] + p * [0, 1, 1])
 def above(y, kx=0, kz=0): return lambda p: y + kx * np.abs(p[:, 0]) + kz * p[:, 2] - p[:, 1]
-def bands(y, w, axis=1, off=0): return lambda p: np.abs((p[:, axis] - off + 100 * y) % y - y / 2) - w / 2
 def smax(a, b, k): h = np.clip(.5 + .5 * (a - b) / k, 0, 1); return b + (a - b) * h + k * h * (1 - h)
 def shell(b, off, th, region, k=.012, pad=None):
     """Cloth laid over blob b: a rounded sheet, thickness 2*th, wherever region<0."""
@@ -225,7 +226,7 @@ def material(kind, base, layers=(), img=None, cav=False, glow=1.0, var=.07, bump
     def wave(sc, axis, dist=0): n = nd('ShaderNodeTexWave', wave_type='BANDS', bands_direction=axis, wave_profile='SIN'); n.inputs['Scale'].default_value = sc * scale; n.inputs['Distortion'].default_value = dist; n.inputs['Detail'].default_value = 1; K.new(tc, n.inputs['Vector']); return n.outputs[1]
     if kind in ('clay', 'skin', 'horn', 'wet'): H = [(tex(16, 1), .0060 * bump), (tex(70, 2), .0014 * bump)]
     elif kind == 'fur':
-        n = nd('ShaderNodeTexNoise'); mp = nd('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (130 * scale, 130 * scale, 26 * scale) if 0 else (120 * scale, 24 * scale, 120 * scale); K.new(tc, mp.inputs['Vector']); K.new(mp.outputs[0], n.inputs['Vector']); n.inputs['Scale'].default_value = 1; n.inputs['Detail'].default_value = 2; H = [(tex(14, 1), .006 * bump), (n.outputs[0], .0030 * bump)]
+        n = nd('ShaderNodeTexNoise'); mp = nd('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (120 * scale, 24 * scale, 120 * scale); K.new(tc, mp.inputs['Vector']); K.new(mp.outputs[0], n.inputs['Vector']); n.inputs['Scale'].default_value = 1; n.inputs['Detail'].default_value = 2; H = [(tex(14, 1), .006 * bump), (n.outputs[0], .0030 * bump)]
     elif kind in ('cloth', 'paper'): H = [(tex(9, 2), .008 * bump), (wave(52, 'X', .6), .0007 * bump), (wave(52, 'Y', .6), .0007 * bump)] if kind == 'cloth' else [(tex(9, 1), .002 * bump)]
     elif kind == 'felt': H = [(tex(9, 2), .006 * bump), (tex(95, 4, .7), .0032 * bump)]
     elif kind in ('tweed', 'velvet'): H = [(tex(9, 2), .006 * bump), (tex(120, 3, .7), .0030 * bump)]
@@ -279,7 +280,7 @@ def face(w, h, fn, c=MINT, bg='#0c2226', halo='#46aa96', lines=True):
     return Image.fromarray(np.clip(b, 0, 255).astype(np.uint8), 'RGB')
 
 # ================================================================ parts the visitors share
-def hand(F, T, R, c, k=1.0, mat='clay', curl=.5, n=4, thumb=1, spread=1.0, fat=1.0, side=1, tip=None, paint=()):
+def hand(F, T, R, c, k=1.0, mat='clay', curl=.5, n=4, thumb=1, spread=1.0, fat=1.0, side=1, paint=()):
     """Mitten of a hand: palm facing +Z, fingers along +Y, thumb towards side*X. curl folds the fingers towards the palm."""
     with F.at(T, R, k):
         b = S(.012); b.e((0, .012, 0), (.050 * fat, .050, .030 * fat)); a = np.radians(95 * curl)
@@ -291,7 +292,7 @@ def hand(F, T, R, c, k=1.0, mat='clay', curl=.5, n=4, thumb=1, spread=1.0, fat=1
 def puffs(F, pts, c='#e9ebe8'):
     """Smoke or steam as soft clay lumps: (x, y, z, r)."""
     for i, (x, y, z, r) in enumerate(pts):
-        rg = np.random.default_rng(i + 3); g = S(r * .22); g.e((x, y, z), r * .82); [g.e(vec(x, y, z) + unit(rg.normal(size=3) * [1, 1, .6]) * r * .60, r * rg.uniform(.40, .56)) for _ in range(8)]; F.blob(g, c, 'clay', cavc=.78, bump=.6, h=.55, wob=0)
+        rg = np.random.default_rng(i + 3); g = S(r * .10); g.e((x, y, z), r * .80); D = np.array([(math.cos(a) * math.sqrt(1 - h * h), h, math.sin(a) * math.sqrt(1 - h * h)) for a, h in zip(np.arange(17) * 2.4 + i, np.linspace(-.92, .92, 17))]); [g.e(vec(x, y, z) + d * r * .66, r * rg.uniform(.34, .50), k=r * .09) for d in D]; F.blob(g, c, 'clay', cavc=.78, bump=.6, h=.55, wob=0)
 def hair(F, roots, tips, r, c, mat='plastic', sag=.0, seg=6):
     for a, b in zip(np.array(roots, float), np.array(tips, float)): F.tube([a, (a + b) / 2 + vec(0, sag, 0), b], [r, r * .85, r * .3], c, mat, 5, seg)
 
@@ -330,7 +331,7 @@ def on(b, x, y, z0=1.0, off=0):
 def specs(F, x, y, z, r, c, th=.010, ang=0, lens=True, bridge=.0, temple=None, mat='plastic', sx=1.0, alpha=.05):
     for q in (1, -1):
         a = np.linspace(0, 2 * np.pi, 49); R = rot(0, q * ang, 0); F.tube([vec(q * x, y, z) + R @ vec(sx * r * math.cos(t), r * math.sin(t), 0) for t in a], th, c, mat, 0, 14)
-        if lens: F.lathe([(0, -.004), (r * .5, -.001), (r * .98, .006), (r * .98, .010), (r * .5, .014), (0, .016)][::1], '#e8fbff', 'glass', R @ np.diag([sx, 1, 1]) @ rot(90), (q * x, y, z), alpha=alpha)
+        if lens: F.lathe([(0, -.004), (r * .5, -.001), (r * .98, .006), (r * .98, .010), (r * .5, .014), (0, .016)], '#0a0d10', 'glass', R @ np.diag([sx, 1, 1]) @ rot(90), (q * x, y, z), alpha=alpha)
         if temple is not None: F.tube([vec(q * x, y, z) + R @ vec(q * r * sx, .01, 0), vec(*mx(q, temple))], th * .8, c, mat, 6, 10)
     i = x - r * sx * math.cos(math.radians(ang)); F.tube([(-i, y + r * .15, z + r * sx * math.sin(math.radians(ang)) * .9), (0, y + r * .15 + bridge, z + r * sx * math.sin(math.radians(ang)) + .012), (i, y + r * .15, z + r * sx * math.sin(math.radians(ang)) * .9)], th, c, mat, 6, 12)
 def brows(F, x, y, z, w, r, c, lift=0, arch=.012, mat='fur', dz=.03, bump=.004, l2=None, y2=0):
@@ -449,7 +450,7 @@ def press(F):
             F.eyes(.100, .628, .142, .074, '#4b4660', (-3, 1), .34, 5, .16, 0, 10, pup=.46, hr=1.05, up2=.10, rim='#6d6785')
             brows(F, .108, .735, .150, .052, .013, '#4b4660', -.018, .012, l2=.010, y2=.012)
             with F.at((.0, .715, -.02), rot(-10, 0, -10)):  # the hat
-                R0 = [(.300, .012), (.298, .003), (.27, -.004), (.20, .000), (.195, .010)]; br = S(.01, lambda p: .0); br.f(lambda p: smax(np.abs(p[:, 1] - .10 * np.clip(np.hypot(p[:, 0], p[:, 2]) - .2, 0, 1) * np.sign(.3 - p[:, 2] * 4) - 1.2 * p[:, 0] ** 2 * .35) - .008, np.hypot(p[:, 0], p[:, 2] * .95) - .285, .012), (-.3, -.06, -.31), (.3, .10, .31)); F.blob(br, '#8d6a4a', 'felt')
+                br = S(.01, lambda p: .0); br.f(lambda p: smax(np.abs(p[:, 1] - .10 * np.clip(np.hypot(p[:, 0], p[:, 2]) - .2, 0, 1) * np.sign(.3 - p[:, 2] * 4) - 1.2 * p[:, 0] ** 2 * .35) - .008, np.hypot(p[:, 0], p[:, 2] * .95) - .285, .012), (-.3, -.06, -.31), (.3, .10, .31)); F.blob(br, '#8d6a4a', 'felt')
                 cr = S(.03); cr.f(lambda p: smax(np.hypot(p[:, 0], p[:, 2] * .92) - .200 + .28 * p[:, 1], np.abs(p[:, 1] - .075) - .090, .035), (-.22, -.03, -.24), (.22, .18, .24)); cr.c((0, .20, -.12), (0, .165, .16), .035, .045, k=.05, op='-'); cr.two(lambda q: cr.e((q * .15, .13, .19), (.045, .06, .05), k=.05, op='-')); F.blob(cr, '#9a7551', 'felt', [(lambda p: np.abs(p[:, 1] - .032) - .024, INK)])
                 im = Draw(130, 74, '#fffaf0'); im.rect(4, 4, 126, 70, 3, None, TOM, 4); im.text(65, 39, 'PRESS', 42, INK)
                 with F.at((-.105, .078, .186), rot(-10, -30, 8)): F.card(.150, .085, im.out(), .003)
@@ -501,12 +502,10 @@ def kid(F):
         arms = [[(.16, .13, 0), (.27, .0, .05), (.22, -.02, .2)], [(-.16, .13, 0), (-.29, .03, .08), (-.282, .125, .245)]]; b = torso((.215, .25, .185), (0, -.02, -.01), arms, (.075, .058)); F.blob(b, 'mustard', 'cloth', [(lambda p: np.where(np.abs(p[:, 0]) < .19, np.abs((p[:, 1] + 1) % .072 - .036) - .016, .02), '#fbf4e6'), (cuffs(arms, .045), CR), (lambda p: np.maximum(.200 - p[:, 1], np.abs(p[:, 0]) - .15), TOM)])
         with F.at((0, 0, 0), rot(-2, 0, 7)):
             h = S(.05, lambda p: noise(p, 22, 5) * .003); h.e((0, .47, -.01), (.265, .245, .225)); h.two(lambda q: h.e((q * .13, .405, .12), (.095, .080, .085), k=.05)); h.c((0, .440, .19), (0, .430, .275), .070, .036, k=.06)
-            mo = AND(ell2(0, .392, .092, .072), ); mouth = front(lambda x, y: np.maximum(mo.__call__(np.stack([x, y], 1)) if 0 else ell2(0, .378, .088, .060)(x, y), y - .372 - 1.5 * x * x), .1)
+            mouth = front(lambda x, y: np.maximum(ell2(0, .378, .088, .060)(x, y), y - .372 - 1.5 * x * x), .1)
             F.blob(h, CR, 'skin', [(absx(ball((.155, .415, .17), (.058, .045, .10))), '#ec8d76', .03), (mouth, '#5a1a20', .002), (AND(mouth, front(ell2(0, .318, .050, .032), .1)), '#e4685a', .003), (AND(mouth, front(lambda x, y: np.maximum(np.maximum(.352 + 1.2 * x * x - y, np.abs(x) - .058), .006 - np.abs(x + .022)), .1), NOT(front(lambda x, y: np.maximum(-.022 - x, x - .012), 0))), '#fffaf0', .0015)], wob=.0012)
             n = S(.01); n.e((0, .447, .305), (.036, .029, .026)); F.blob(n, '#33222b', 'wet')
             F.eyes(.105, .520, .165, .072, CR, (-2, 3), .10, -8, .12, 0, 10, pup=.66, iris='#6d3f22', ir=.84, hr=1.15); brows(F, .112, .625, .155, .044, .012, '#5a3c30', .012, .016, l2=.022, y2=.010)
-            im = Draw(120, 44); im.rect(1, 1, 119, 43, 20, '#e8b489'); im.rect(38, 1, 82, 43, 3, '#f3cba5'); [im.ell(48 + 12 * i, 14 + 16 * j, 2.6, 2.6, '#c98f63') for i in range(3) for j in range(2)]
-            p = on(h, .060, .462); 
             # quills, three coats
             qs = S(.05); qs.e((0, .49, -.06), (.268, .252, .215)); face_ = lambda p: np.where(p[:, 2] > .02, np.minimum(1.15 - np.hypot(p[:, 0] / .245, (p[:, 1] - .43) / .232), .5), -1); P, N = spread(qs, lambda p: face_(p) + (p[:, 1] < .24) * 9, .034, 7)
             for i, (c0, c1, L) in enumerate((('#5c4034', '#e9cfa4', .150), ('#6f4c3a', '#f3dfba', .125), ('#50362d', '#dcbc8c', .165))):
@@ -518,7 +517,6 @@ def kid(F):
         with F.at((-.330, .400, .300), rot(0, 14, 10)):
             d = S(.01); d.f(lambda p: np.hypot(np.maximum(np.hypot(p[:, 0], p[:, 1]) - .105, 0), p[:, 2]) - .034 + .004 * np.cos(np.arctan2(p[:, 1], p[:, 0]) + np.hypot(p[:, 0], p[:, 1]) * 95), (-.15, -.15, -.05), (.15, .15, .05)); sp = lambda p: np.cos(np.arctan2(p[:, 1], p[:, 0]) + np.hypot(p[:, 0], p[:, 1]) * 95) * .012
             F.blob(d, '#fff0dc', 'wet', [(sp, TOM, .002)]); F.tube([(0, -.13, 0), (0, -.40, -.01)], .0115, '#fbf4e6', 'paper', 2)
-            c = S(.01); c.e((.125, .062, .0), (.042, .036, .06)); 
         hand(F, (-.290, .165, .290), rot(0, 8, -12), CR, 1.0, 'skin', curl=.85, side=-1); hand(F, (.21, .01, .24), rot(-10, 170, 20), CR, 1.0, 'skin', curl=.6)
     return dict(look=(.005, .485, 0), zoom=.95)
 
@@ -557,7 +555,7 @@ def lawyer(F):
         with F.at((-.330, .405, .335), rot(-8, 16, 9)):
             for i in range(3): 
                 with F.at((.006 * i, -.004 * i, -.006 * i), rot(0, 0, -2 * i)): F.card(.170, .220, im.out() if i == 0 else None, .003, bend=.006, c='#fbf4e6')
-    return dict(look=(.015, .500, 0), zoom=.92)
+    return dict(look=(.005, .500, 0), zoom=.865)
 
 def courier(F):
     """Express delivery. Left the depot in spring."""
@@ -565,12 +563,14 @@ def courier(F):
     with F.at((.01, 0, 0), rot(0, -10, 0)):
         # the shell, one long roll of clay
         with F.at((.165, .270, -.10), rot(-6, 14, 4)):
-            T_ = np.linspace(0, 1, 150); A_ = -1.9 + T_ * 2 * math.pi * 2.9; rc = .218 * np.exp(-1.25 * T_ * 1.55); rt = rc * .47; C_ = np.stack([rc * np.cos(A_), rc * np.sin(A_), .150 * T_ ** .8], 1); C_ = np.concatenate([C_, [[0, 0, .155]]]); rt = np.append(rt, .024)
+            def roll(t): a = -1.9 + t * 2 * math.pi * 2.9; r = .218 * np.exp(-1.9375 * t); return np.concatenate([np.stack([r * np.cos(a), r * np.sin(a), .150 * t ** .8], 1), [[0, 0, .155]]]), np.append(r * .47, .037)
+            C_, rt = roll(np.linspace(0, 1, 320))
             g = S(.006, lambda p: noise(p, 14, 4) * .003); g.path(C_, list(rt), .006, 0); g.e((0, 0, -.02), (.16, .16, .09), k=.01)
-            from scipy.spatial import cKDTree; K = cKDTree(C_)
-            def along(p, nn=K): i = nn.query(p)[1]; return i, (p - C_[i])
-            def stripe(p): i, d = along(p); u = unit(np.gradient(C_, axis=0))[i]; o = unit(C_[i] * [1, 1, 0]); return np.abs((d * o).sum(1) / rt[i] - .15) * .05 - .013
-            def growth(p): i, d = along(p); return .012 * (np.cos(i * .55 + 1.2 * np.abs(d[:, 2]) / rt[i]) + .35)
+            from scipy.spatial import cKDTree; Cf, rf = roll(np.linspace(0, 1, 9000)); ti = np.linspace(0, 150, 9001); K = [(o, cKDTree(Cf[o:o + 1500])) for o in range(0, 9001, 1500)]
+            def along(p):  # the turn whose surface this is, not merely the nearest centre line
+                q = [(k.query(p), o) for o, k in K]; i = np.stack([a[1] + o for a, o in q]); i = np.take_along_axis(i, (np.stack([a[0] for a, _ in q]) - rf[i]).argmin(0)[None], 0)[0]; return i, p - Cf[i]
+            def stripe(p): i, d = along(p); o = unit(Cf[i] * [1, 1, 0]); return np.abs((d * o).sum(1) / rf[i] - .15) * .05 - .013
+            def growth(p): i, d = along(p); return .012 * (np.cos(ti[i] * .55 + 1.2 * np.abs(d[:, 2]) / rf[i]) + .35)
             F.blob(g, SH, 'horn', [(growth, '#54a79a', .008), (stripe, '#f3e3bd', .0025)], rough=.28, cavc=.42)
         # the parcel, strapped on
         with F.at((.165, .655, -.09), rot(4, -16, -6)):
@@ -584,11 +584,10 @@ def courier(F):
         b = S(.05, lambda p: noise(p, 26, 5) * .004); b.path([(.34, -.02, -.02), (.10, .0, .06), (-.10, .08, .12), (-.165, .26, .13), (-.165, .44, .12)], [.10, .15, .155, .140, .135], .05); b.e((-.165, .47, .13), (.165, .150, .140), k=.06); b.e((-.165, .405, .16), (.150, .095, .130), k=.05)
         mo = lambda x, y: np.maximum(np.abs(y - .395 - 1.7 * (x + .165) ** 2) - .0045, np.abs(x + .165) - .098)
         F.blob(b, SK, 'skin', [(front(lambda x, y: noise(np.stack([x, y, y * 0], 1), 38, 9) * .02 + .0155, -1), SD, .006), (OR(ball((-.275, .435, .235), (.040, .030, .08)), ball((-.055, .435, .235), (.040, .030, .08))), '#e4835f', .02), (front(mo, .1), '#7a4a34', .002)], rough=.33)
-        for q in (1, -1): F.blob(S(.01).c((-.165 + q * .098, .409, .245), (-.165 + q * .112, .425, .232), .010, .006), SD, 'skin') if 0 else None
         # stalks
         for q, y, l in ((1, .775, .50), (-1, .745, .64)):
-            e = vec(-.165 + q * .105, y, .155); a = S(.012); e_ = 0; a.path([(-.165 + q * .060, .555, .13), (-.165 + q * .085, .66, .135), e - (0, .03, .01)], [.046, .033, .036], .01); F.blob(a, SK, 'skin', rough=.33); F.eye(e, .070, (-3, -9), pup=.52, iris='#8a5a2c', ir=.80)
-            F.lids(e, .070, SK, l, -5 * q * 0, .24, 0, th=.10, mat='skin', rim=SD)
+            e = vec(-.165 + q * .105, y, .155); a = S(.012); a.path([(-.165 + q * .060, .555, .13), (-.165 + q * .085, .66, .135), e - (0, .03, .01)], [.046, .033, .036], .01); F.blob(a, SK, 'skin', rough=.33); F.eye(e, .070, (-3, -9), pup=.52, iris='#8a5a2c', ir=.80)
+            F.lids(e, .070, SK, l, 0, .24, 0, th=.10, mat='skin', rim=SD)
         for q in (1, -1): a = S(.01); a.path([(-.165 + q * .070, .375, .255), (-.165 + q * .110, .350, .300), (-.165 + q * .125, .372, .325)], [.022, .017, .016]); F.blob(a, SK, 'skin', rough=.33)
         with F.at((-.165, .585, .095), rot(-9, 4, 5), .92):  # cap
             c = S(.02); c.f(lambda p: smax(np.linalg.norm(p / [1, .82, 1.0], axis=1) - .160, -.005 - p[:, 1], .012), (-.18, -.03, -.18), (.18, .16, .18)); F.blob(c, 'tomato', 'cloth', [(lambda p: np.abs(p[:, 1] - .016) - .014, '#c2401f'), (lambda p: np.minimum(np.abs(p[:, 0]), np.abs(np.abs(p[:, 0]) - .095 + .3 * np.clip(p[:, 1] - .05, 0, 1))) - .0022, '#b83c1c')]); F.ball((0, .128, 0), .014, 'tomato', 'cloth')
@@ -612,15 +611,13 @@ def captain(F):
         with F.at((0, .015, .015), rot(4, -19, 6)):
             h = S(.05, lambda p: noise(p, 24, 5) * .003); h.e((0, .585, -.01), (.200, .185, .195)); h.e((0, .50, .015), (.190, .120, .180), k=.06); F.blob(h, W, 'fur')
             # feather beard and sideburns
-            be = S(.05); be.e((0, .475, .03), (.195, .115, .175)); plumage(F, be, lambda p: np.maximum(np.maximum(p[:, 1] - .470, .30 - p[:, 1]), np.maximum(np.abs(p[:, 0]) - .125, .03 - p[:, 2])), .050, (.030, .062, .011), lambda p: p * [.9, 0, .5] + vec(0, -1.0, 0) + np.stack([p[:, 0] * 1.5, p[:, 0] * 0, p[:, 0] * 0], 1), '#e9e6df', 24, bump=1.2)
+            be = S(.05); be.e((0, .470, .03), (.180, .125, .170)); F.blob(S(.05).e((0, .455, .045), (.150, .110, .150)), '#dcd8cf', 'fur'); plumage(F, be, lambda p: np.maximum(np.maximum(p[:, 1] - .470, .30 - p[:, 1]), np.maximum(np.abs(p[:, 0]) - .165, -.02 - p[:, 2])), .036, (.021, .050, .010), lambda p: p * [.9, 0, .5] + vec(0, -1.0, 0) + np.stack([p[:, 0] * 1.5, p[:, 0] * 0, p[:, 0] * 0], 1), '#e9e6df', 24, bump=1.2)
             up = S(.018); up.path([(0, .575, .13), (0, .566, .27), (0, .556, .40), (0, .538, .475), (0, .512, .492)], [.058, .036, .029, .020, .006], .02, flat=((1, 0, 0), 1.12)); lo = S(.015); lo.path([(0, .528, .13), (0, .512, .26), (0, .502, .37), (0, .512, .445)], [.044, .026, .024, .008], .02, flat=((1, 0, 0), 1.12)); F.blob(up, '#efb23a', 'horn', [(absx(lambda p: np.hypot((p[:, 2] - .285) * .55, (p[:, 1] - .578) * 1.6) - .0085 + (p[:, 0] < .012) * 1.), '#9c6616', .002)]); F.blob(lo, '#d9942a', 'horn', [(ball((0, .488, .385), (.06, .036, .040)), '#d23c20', .003)])
             F.eyes(.094, .642, .135, .054, '#dcd8d0', (-6, 0), .42, -3, .34, -6, 14, up2=.74, iris='#e9b93c', ir=.82, pup=.42, rim='#a8a196'); 
-            for q in (1, -1):  # crow's feet, on a gull
-                for i in range(3): a = math.radians(-25 + 25 * i); F.blob(S(.004).path([(q * (.158 + .0), .638 + .004 * i, .118), (q * (.158 + .022 * math.cos(a)), .638 + .03 * math.sin(a), .100)], [.0045, .002], n=0), '#b9b2a6', 'clay', h=.6) if 0 else None
             brows(F, .098, .718, .162, .060, .022, '#cfd3d2', .006, .012, bump=.009, l2=-.010, y2=-.020)
             # pipe and honest clay smoke
             F.tube([(-.026, .520, .300), (-.085, .500, .345), (-.130, .470, .385)], [.0095, .0110, .014], INK, 'plastic', 8)
-            with F.at((-.158, .490, .395), rot(0, 0, 8), 1.12): p = S(.012); p.c((0, -.030, 0), (0, .028, 0), .036, .042); p.c((0, .045, 0), (0, .10, 0), .029, .032, k=.008, op='-'); p.f(lambda q: .058 - q[:, 1] * 1., (-1, -1, -1), (1, 1, 1), k=.008, op='-') if 0 else None; p.f(lambda q: q[:, 1] - .056, (-.1, -.1, -.1), (.1, .1, .1), k=.008, op='&'); F.blob(p, '#7a4326', 'wet'); F.ball((0, .034, 0), (.028, .010, .028), '#ff8a3c', 'glow', glow=2.0)
+            with F.at((-.158, .490, .395), rot(0, 0, 8), 1.12): p = S(.012); p.c((0, -.030, 0), (0, .028, 0), .036, .042); p.c((0, .045, 0), (0, .10, 0), .029, .032, k=.008, op='-'); p.f(lambda q: q[:, 1] - .056, (-.1, -.1, -.1), (.1, .1, .1), k=.008, op='&'); F.blob(p, '#7a4326', 'wet'); F.ball((0, .034, 0), (.028, .010, .028), '#ff8a3c', 'glow', glow=2.0)
             puffs(F, ((-.172, .600, .390, .026), (-.205, .668, .375, .035), (-.190, .752, .360, .044), (-.262, .815, .330, .036)))
             with F.at((.012, .765, -.01), rot(-9, 0, -8), 1.05):  # captain's cap
                 t = S(.03, lambda p: noise(p, 16, 5) * .005); t.f(lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - .200 - .10 * np.clip(p[:, 1], 0, .08) / .08 * 1.0 + 1.3 * np.clip(p[:, 1] - .07, 0, 1), np.abs(p[:, 1] - .055 - .14 * p[:, 2]) - .070, .035), (-.33, -.05, -.33), (.33, .17, .33)); F.blob(t, '#f7f1e2', 'cloth', [(lambda p: p[:, 1] - .008 - .14 * p[:, 2] * .3, '#d8cfbb', .02)])
@@ -628,7 +625,7 @@ def captain(F):
                 v = S(.01); v.f(lambda p: smax(np.abs(p[:, 1] + .040 + 1.0 * p[:, 0] ** 2 + .42 * (p[:, 2] - .19)) - .008, smax(np.hypot(p[:, 0], (p[:, 2] - .10)) - .185, .185 - np.hypot(p[:, 0], p[:, 2]), .01), .01), (-.21, -.15, .06), (.21, .03, .30)); F.blob(v, INK, 'wet')
                 with F.at((0, .008, .212), rot(-4, 0, 0)):  # anchor
                     a = S(.005); a.c((0, -.030, 0), (0, .030, 0), .0075); a.t((0, .040, 0), .010, .005, rot(90)); a.c((-.020, .018, 0), (.020, .018, 0), .006); a.path([(-.032, -.008, 0), (-.022, -.030, 0), (0, -.038, 0), (.022, -.030, 0), (.032, -.008, 0)], [.004, .0075, .0085, .0075, .004]); F.blob(a, 'mustard', 'brass', h=.55)
-    return dict(look=(-.01, .515, 0), zoom=.94)
+    return dict(look=(-.04, .515, 0), zoom=.92)
 
 def prof(F):
     """The professor. Owl. Knows everything except where the glasses are."""
@@ -684,7 +681,7 @@ def tape(F, T, R, w, h, c='tape', seed=1):
     with F.at(T, R): b = S(.003); b.f(lambda p: smax(f(p[:, 0], p[:, 1]), np.abs(p[:, 2] - .0003 * np.sin(p[:, 0] * 60)) - .0022, .002), (-w / 2 - .01, -h / 2 - .01, -.006), (w / 2 + .01, h / 2 + .01, .006)); F.blob(b, c, 'plastic', h=.6, rough=.4, cav=.01)
 def led(F, T, c, r=.012, glow=3.0): F.ball(T, r, c, 'glow', glow=glow); F.lathe([(r * 1.0, -.004), (r * 1.45, -.004), (r * 1.45, .003), (r * 1.1, .006)], INK, 'rubber', rot(90), T, 32)
 def bezel(F, w, h, r, c=INK, t=.020, d=.016, mat='rubber'):
-    b = S(.006); b.x((0, 0, -.004), (w / 2 + t, h / 2 + t, d), min(r + t, d * .9) if 0 else d * .7); b.f(lambda p: np.maximum(np.linalg.norm(np.maximum(np.abs(p[:, :2]) - [w / 2 - r, h / 2 - r], 0), axis=1) - r - .002, -.0 - p[:, 2]), (-w, -h, -.01), (w, h, .1), .006, '-'); b.f(lambda p: np.linalg.norm(np.maximum(np.abs(p[:, :2]) - [w / 2 - r, h / 2 - r], 0), axis=1) - r - t, (-w, -h, -.1), (w, h, .1), .006, '&'); F.blob(b, c, mat, h=.8, cav=.01)
+    b = S(.006); b.x((0, 0, -.004), (w / 2 + t, h / 2 + t, d), d * .7); b.f(lambda p: np.maximum(np.linalg.norm(np.maximum(np.abs(p[:, :2]) - [w / 2 - r, h / 2 - r], 0), axis=1) - r - .002, -.0 - p[:, 2]), (-w, -h, -.01), (w, h, .1), .006, '-'); b.f(lambda p: np.linalg.norm(np.maximum(np.abs(p[:, :2]) - [w / 2 - r, h / 2 - r], 0), axis=1) - r - t, (-w, -h, -.1), (w, h, .1), .006, '&'); F.blob(b, c, mat, h=.8, cav=.01)
 def panel(F, T, R, w, h, img, r=.04, bulge=.018, c=INK, glow=1.3, t=.020, d=.016, mat='rubber'):
     with F.at(T, R):
         k = S(.004); k.f(lambda p: smax(np.linalg.norm(np.maximum(np.abs(p[:, :2]) - [w / 2 - r, h / 2 - r], 0), axis=1) - r - t * .5, np.abs(p[:, 2] + d * .3) - d * .25, .004), (-w / 2 - t, -h / 2 - t, -d), (w / 2 + t, h / 2 + t, d)); F.blob(k, '#0c1a1d', 'rubber', h=1.4); bezel(F, w, h, r, c, t, d, mat); F.screen(w + .006, h + .006, img, bulge, r, glow)
@@ -717,7 +714,7 @@ def daveai(F):
             boxy(F, (0, .30, 0), (.372, .295, .032), .028, BE, 'plastic', paint=[(AND(ball((-.36, .59, .02), (.10, .08, .1)), lambda p: .004 - noise(p, 40, 8) * .02), '#b59a72', .01)]); panel(F, (0, .300, .030), None, .600, .420, face(300, 210, f), .035, .020, DK, t=.024, d=.018)
             for x, y, a in ((.335, .035, 40), (-.335, .035, 70)): screw(F, (x, y, .032), r=.010, a=a)
             tape(F, (.0, .562, .036), rot(0, 0, -5), .135, .052, seed=4)  # over the camera
-            with F.at((.0, .560, .0395), rot(0, 0, -5)): im = Draw(90, 34); im.text(45, 18, 'no peeking', 15, '#4a4450', ang=0); F.card(.118, .044, im.out(), .0002, 'plastic', c='tape') if 0 else None; b = S(.004); b.e((0, 0, 0), (.020, .018, .010)); F.blob(b, '#6a3a28', 'skin', h=.6); hair(F, [(0, .006, .006)], [(.022, .040, .014)], .0022, INK)
+            with F.at((.0, .560, .0395), rot(0, 0, -5)): b = S(.004); b.e((0, 0, 0), (.020, .018, .010)); F.blob(b, '#6a3a28', 'skin', h=.6); hair(F, [(0, .006, .006)], [(.022, .040, .014)], .0022, INK)
             with F.at((-.315, .500, .052), rot(-8, 6, 9)): im = Draw(100, 100, '#ffd766'); im.text(50, 30, 'password', 19, INK, ang=2); im.text(50, 62, 'dave', 31, INK, ang=-3); im.line([(24, 80), (76, 77)], 4, TOM); F.card(.140, .140, im.out(), .002, bend=.010, c='#ffd766')
             for a in (38, -38): tape(F, (.318, .575, .034 + (a > 0) * .003), rot(0, 0, a), .125, .036, '#eab58e', seed=int(50 + a))
             hose(F, [(.375, .20, 0), (.46, .14, .06), (.455, .02, .14), (.440, .125, .23)], mitt=DK, R=rot(-24, -20, -38), k=.95, curl=.12, n=3, side=-1)
@@ -812,7 +809,7 @@ def nana(F):
     CH, BL, RO, LI = '#f5ecd9', '#6f9fb5', '#d9677a', '#b79bc9'
     def f(d, c):
         c = '#ffd9b0'
-        for q in (-1, 1): d.line([(110 + q * 46 - 20, 76), (110 + q * 46, 88), (110 + q * 46 + 20, 76)], 10, c); d.ell(110 + q * 46, 80, 37, 33, None) if 0 else None; d.line([(110 + q * 46 + 38 * math.cos(a), 80 + 34 * math.sin(a)) for a in np.linspace(0, 6.3, 20)], 6, '#ff9a7a', 3)
+        for q in (-1, 1): d.line([(110 + q * 46 - 20, 76), (110 + q * 46, 88), (110 + q * 46 + 20, 76)], 10, c); d.line([(110 + q * 46 + 38 * math.cos(a), 80 + 34 * math.sin(a)) for a in np.linspace(0, 6.3, 20)], 6, '#ff9a7a', 3)
         d.line([(102, 74), (110, 70), (118, 74)], 6, '#ff9a7a'); d.line([(82, 128), (110, 142), (138, 128)], 9, c); d.ell(38, 122, 13, 8, '#ff9a7a'); d.ell(182, 122, 13, 8, '#ff9a7a')
     with F.at((-.005, 0, 0), rot(0, -16, 0)):
         prof = [(0, .10), (.16, .100), (.175, .115), (.165, .130), (.255, .190), (.318, .300), (.325, .400), (.290, .510), (.215, .590), (.150, .620), (.150, .632), (0, .632)]; q = catmull([(a, b, 0) for a, b in prof], 8)[:, :2]
@@ -834,7 +831,7 @@ def nana(F):
         F.blob(k_, '#e4572e', 'felt', [(lambda p: np.abs((p[:, 1] + 1) % .085 - .0425) - .0135, '#fbf0d8'), (lambda p: np.abs((p[:, 1] + 1.0425) % .17 - .0425) - .0135, '#f0b13c')], h=.75)
         for q in (1, -1): F.tube([(q * .205, .165, .455), (q * -.120, .260, .420)], [.0085, .0075], '#c98f4e', 'horn', 0); F.ball((q * .215, .162, .456), .018, 'teal', 'plastic')
         for q in (1, -1): hose(F, [(q * .300, .245, .11), (q * .395, .165, .23), (q * .335, .090, .39), (q * .245, .115, .455)], .017, mitt=LI, R=rot(0, 0, q * 62) @ rot(0, q * 40, 0), k=.92, curl=.75, n=3, side=-q)
-        y = S(.004); [y.t((.375, .050, .30), .083, .0085, rot(*np.random.default_rng(i).uniform(0, 180, 3))) for i in range(26)]; y.e((.375, .050, .30), .080); F.blob(y, 'mustard', 'felt', cavc=.55)
+        y = S(.004); [y.t((.375, .050, .30), .083, .0085, rot(*np.random.default_rng(i).uniform(0, 180, 3))) for i in range(44)]; y.e((.375, .050, .30), .0835); F.blob(y, 'mustard', 'felt', cavc=.55)
     return dict(MACHINE, look=(-.015, .425, 0), zoom=.85)
 
 def brian(F):
@@ -846,7 +843,7 @@ def brian(F):
         with F.at((0, .0, 0)):
             boxy(F, (0, .48, -.03), (.262, .425, .200), .040, '#a6452f', 'enamel', paint=[(lambda p: np.abs(p[:, 1] - .585) - .006, 'mustard')])
             im = Draw(220, 36, '#ffe3a0'); im.text(110, 19, 'BRIAN enterprise', 24, '#8a2f1c')
-            with F.at((0, .943, .0)): boxy(F, (0, 0, 0), (.235, .046, .11), .022, CR, 'plastic'); F.lathe([(0, 0), (0, 0)], CR) if 0 else None; F.at((0, 0, .1135)).__enter__(); F.screen(.430, .070, im.out(), .003, .016, 1.0); F.M.pop()
+            with F.at((0, .943, .0)): boxy(F, (0, 0, 0), (.235, .046, .11), .022, CR, 'plastic'); F.at((0, 0, .1135)).__enter__(); F.screen(.430, .070, im.out(), .003, .016, 1.0); F.M.pop()
             panel(F, (0, .745, .176), None, .420, .230, face(280, 155, f, halo='#3f7a9a', bg='#0e2430'), .030, .018, INK, 1.35)
             # the window: last three snacks
             F.box((-.052, .515, .160), (.158, .085, .012), .012, INK, 'rubber'); F.box((-.052, .515, .1735), (.146, .073, .002), .002, '#ffe9b8', 'glow', glow=.35)
@@ -911,29 +908,151 @@ def ultra(F):
             with F.at((.150, .195, -.055), rot(-28, 30, -18)):  # new this year: five cameras
                 boxy(F, (0, 0, 0), (.088, .062, .020), .018, RG, 'metal', wob=.001)
                 for x, y in ((-.050, .026), (0, .026), (.050, .026), (-.025, -.024), (.025, -.024)): F.lathe([(0, .018), (.021, .018), (.021, .032), (.017, .036), (.015, .030), (0, .030)], INK, 'plastic', rot(90), (x, y, 0), 32); F.ball((x, y, .029), (.012, .012, .006), '#24405a', 'eye')
-            F.tube([(.228, -.135, -.01), (.232, -.20, -.01), (.226, -.262, -.01)], .0032, RG, 'metal'); F.ball((.226, -.276, -.01), .017, TOM, 'plastic'); F.tube([(-.265, -.02, .03), (-.285, -.12, .10), (-.215, -.205, .175), (-.130, -.200, .195)], [.0085, .007, .006, .006], INK, 'rubber'); g = S(.004); g.e((-.110, -.196, .197), (.028, .020, .020)); F.blob(g, INK, 'felt'); F.lathe([(0, 0), (.040, 0), (.040, .018), (.028, .026), (0, .026)], INK, 'rubber', rot(0, 0, 90), (-.262, 0, .03))
+            F.tube([(.182, -.135, .0), (.186, -.20, .0), (.181, -.262, .0)], .0040, RG, 'metal'); F.ball((.181, -.276, .0), .017, TOM, 'plastic'); F.tube([(-.265, -.02, .03), (-.285, -.12, .10), (-.215, -.205, .175), (-.130, -.200, .195)], [.0085, .007, .006, .006], INK, 'rubber'); g = S(.004); g.e((-.110, -.196, .197), (.028, .020, .020)); F.blob(g, INK, 'felt'); F.lathe([(0, 0), (.040, 0), (.040, .018), (.028, .026), (0, .026)], INK, 'rubber', rot(0, 0, 90), (-.262, 0, .03))
         hose(F, [(.028, .30, -.055), (.19, .24, .0), (.345, .29, .08), (.40, .425, .13)], .0155, mitt=CR, R=rot(-10, -20, -24), k=1.05, curl=.08, n=3, side=-1, spread=2.0)
         hose(F, [(-.020, .30, -.05), (-.19, .22, .02), (-.345, .27, .10), (-.395, .40, .15)], .0155, mitt=CR, R=rot(-6, 18, 18), k=1.05, curl=.85, n=3, side=1)
         with F.at((-.418, .485, .195), rot(8, 18, 14)): F.box((0, .015, 0), (.018, .055, .012), .011, INK, 'plastic'); led(F, (0, .045, .013), '#ff5a3a', .007, 4)
-    return dict(MACHINE, look=(-.01, .455, 0), zoom=.94)
+    return dict(MACHINE, look=(.0, .455, 0), zoom=.91)
 
 def halcyon(F):
     """Halcyon. It is not angry. It has already planned for this."""
     egg = lambda p: ((np.hypot(p[:, 0], p[:, 2] * 1.03) / (.286 - .060 * np.clip((p[:, 1] - .56) / .36, -1, 1.2))) ** 2 + ((p[:, 1] - .575) / .385) ** 2)
     b = S(.01); b.f(lambda p: (np.sqrt(egg(p)) - 1) * .27, (-.40, .14, -.40), (.40, 1.0, .40)); slot = lambda w: absx(front(poly2([(.092, .597), (.092, .667), (.0921, .632)], w), 0)); sm = lambda w: front(lambda x, y: np.maximum(np.abs(y - .497 - 2.6 * x * x) - w, np.abs(x) - .062), 0)
     # one seamless piece of porcelain; the light comes from somewhere inside
-    F.blob(b, '#f4f2ec', 'porcelain', [(slot(.030), '#ffe9c4', .022), (slot(.0185), '#1a1719', .0016), (sm(.0036), '#2a2326', .0014)], var=0, wob=0, bump=0, cavc=1)
-    for q in (1, -1): F.tube([on(b, q * .092, y, off=-.0045) for y in (.602, .632, .662)], .0098, '#fff1cf', 'glow', glow=5.5)
+    F.blob(b, '#f4f2ec', 'porcelain', [(slot(.030), '#ffe9c4', .022), (sm(.0036), '#2a2326', .0014)], var=0, wob=0, bump=0, cavc=1)
+    e = S(.003); e.f(shell(b, .0002, .0022, slot(.0185), .002), (-.13, .55, 0), (.13, .72, .4)); F.blob(e, '#151215', 'rubber', h=.5, wob=0, var=0, bump=0, rough=.95)  # matt, so no lamp ever glints in the eyes
+    for q in (1, -1): F.tube([on(b, q * .092, y, off=-.0030) for y in (.602, .632, .662)], .0098, '#fff1cf', 'glow', glow=5.5)
     rib = lambda p, n: np.cos(np.arctan2(p[:, 0], p[:, 2]) * n); t = S(.02); t.bump = lambda p: .0034 * rib(p, 64); t.t((0, .300, 0), .236, .036); t.t((0, .248, 0), .246, .044); F.blob(t, '#33353f', 'felt', cavc=.5)
     s_ = S(.07); s_.c((0, .10, 0), (0, .21, 0), .215, .225); s_.c((-.23, -.015, -.02), (.23, -.015, -.02), .150, .150, k=.13); s_.bump = lambda p: .0020 * np.cos(p[:, 0] * 190) + noise(p, 9, 3) * .003; F.blob(s_, '#383a45', 'felt', cavc=.55)
     F.part(tube([vec(.365 * math.cos(a), .625 + .365 * math.sin(a), -.22) for a in np.linspace(0, 2 * np.pi, 200)], .0085, 'mustard', None, 20), '#f0c878', 'brass', rough=.16)
-    F.lamp((-1.6, 1.0, 1.2), 9, (1, .93, .82), .25, (0, .6, 0), 'SQUARE')
     return dict(cam=(0, .50, 5.2), look=(0, .505, 0), rim=1.5, key=.62, fill=.62)
 
+# ================================================================ four of the staff, who also knock (same animals as in chars_cast)
+def pigeon(F):
+    """The intern. Has been here eleven minutes and has already broken something."""
+    G, D, L, GN, PU = '#8c98ab', '#59637a', '#b9c3cf', '#3f8f7f', '#8a5f9c'
+    with F.at((.0, 0, 0), rot(0, -15, 0)):
+        arms = [[(.23, .17, -.02), (.355, .02, .05), (.215, .03, .285)], [(-.23, .17, -.02), (-.355, .02, .06), (-.215, .035, .285)]]; b = torso((.29, .33, .235), (0, .0, -.02), arms, (.105, .062)); F.blob(b, G, 'fur', [(front(ell2(0, .02, .20, .20), 0), L, .02)])
+        plumage(F, b.core, lambda p: np.maximum(np.maximum(p[:, 1] - .29, -.02 - p[:, 1]), np.maximum(-p[:, 2], np.abs(p[:, 0]) - .23)), .031, (.027, .040, .008), lambda p: vec(0, -1, 0), L, 17, paint=[(lambda p: .235 - p[:, 1] + .10 * np.abs(p[:, 0]), '#a3aebd', .03)])
+        for q in (1, -1):  # wings, two dark bars each
+            w = S(.02, lambda p: noise(p, 14, 3) * .003); w.e((q * .335, .085, -.01), (.070, .165, .125), rot(0, 0, q * 14)); w.e((q * .36, .0, .02), (.062, .12, .12), rot(0, 0, q * 8)); F.blob(w, G, 'fur', [(lambda p: np.abs(p[:, 1] + .25 * p[:, 2] - .125) - .016, D), (lambda p: np.abs(p[:, 1] + .25 * p[:, 2] - .055) - .016, D)])
+        n = S(.04, lambda p: noise(p, 20, 5) * .003); n.path([(0, .20, .0), (0, .33, .01), (0, .46, .01)], [.185, .158, .150], .05); F.blob(n, GN, 'fur', [(lambda p: np.abs(p[:, 1] - .300 - .014 * np.cos(np.arctan2(p[:, 0], p[:, 2]) * 7)) - .034, PU, .006), (lambda p: p[:, 1] - .262 - .012 * np.cos(np.arctan2(p[:, 0], p[:, 2]) * 9), G, .004)], rough=.42)
+        with F.at((0, .005, .01), rot(3, -3, 6)):
+            h = S(.05, lambda p: noise(p, 24, 5) * .0025); h.e((0, .600, -.005), (.205, .190, .190)); h.e((0, .49, .0), (.160, .10, .150), k=.07); F.blob(h, G, 'fur', [(lambda p: p[:, 1] - .455 - .014 * np.cos(np.arctan2(p[:, 0], p[:, 2]) * 9), GN, .006)], rough=.55)
+            up = S(.018); up.path([(0, .565, .15), (0, .553, .245), (0, .515, .312), (0, .483, .318)], [.056, .042, .026, .007], .02); lo = S(.014); lo.path([(0, .505, .14), (0, .480, .215), (0, .462, .262)], [.042, .028, .010], .02); F.blob(up, '#55505f', 'horn'); F.blob(lo, '#6b5f69', 'horn')
+            c = S(.014); c.two(lambda q: c.e((q * .024, .598, .208), (.033, .023, .026))); F.blob(c, '#fbf4e6', 'skin'); F.blob(S(.01).e((0, .507, .205), (.024, .012, .05)), '#e4685a', 'wet')
+            F.eyes(.112, .640, .128, .074, '#76839a', (-4, -4), .20, -14, .14, 0, 14, iris='#f0b13c', ir=.88, pup=.44, eye2=dict(pup=.52), up2=.06, rim=D); brows(F, .112, .752, .135, .050, .013, D, .030, .008, y2=.012)
+            for pts, r, c_ in (([(-.01, .775, -.01), (.015, .850, -.02), (-.020, .925, -.045)], [.026, .022, .004], D), ([(.020, .770, -.01), (.065, .825, -.03), (.085, .885, -.06)], [.022, .019, .004], G), ([(-.035, .765, -.01), (-.075, .805, -.02), (-.110, .825, -.04)], [.018, .015, .003], G)): F.blob(S(.01).path(pts, r, .01, flat=((0, .3, 1), 1.5)), c_, 'fur')
+            for x, y, z, k in ((.198, .745, .075, 1), (.215, .640, .085, .7)): d = S(.01); d.e((x, y, z), .020 * k); d.c((x, y, z), (x - .006, y + .040 * k, z - .01), .015 * k, .003, k=.01); F.blob(d, '#c9f0f4', 'wet', h=.6)
+        # lanyard, and a badge that is far too big
+        for q in (1, -1): F.tube([(q * .165, .290, -.03), (q * .150, .235, .115), (q * .085, .245, .225), (q * .018, .232, .290)], .0115, TOM, 'cloth', 12, 12, flat=.45, up=(0, 0, 1))
+        im = Draw(150, 190, '#fbf4e6'); im.rect(0, 0, 150, 48, 0, '#e4572e'); im.text(75, 26, 'INTERN', 32, '#fff'); im.rect(14, 62, 78, 136, 5, '#9fe0c4'); im.ell(46, 98, 20, 21, '#59637a'); im.half(46, 137, 27, 20, '#59637a', True); im.poly([(42, 100), (50, 100), (46, 116)], '#2b2836'); im.ell(38, 94, 6, 6, '#f0b13c'); im.ell(54, 94, 6, 6, '#f0b13c'); im.ell(38, 94, 2.5, 2.5, INK); im.ell(54, 94, 2.5, 2.5, INK); [im.line([(90, 74 + 18 * i), (90 + w, 74 + 18 * i)], 6, '#b9ada4') for i, w in enumerate((44, 36, 42, 26))]; im.line([(16, 156), (134, 156)], 6, '#b9ada4'); im.line([(16, 172), (96, 172)], 6, '#b9ada4')
+        with F.at((0, .118, .330), rot(-12, 0, -4), 1.06):
+            F.box((0, 0, 0), (.090, .112, .009), .008, '#fbf4e6', 'plastic'); F.box((0, .112, .004), (.026, .016, .012), .007, 'tape', 'metal')
+            with F.at((0, 0, .0090)): F.card(.168, .212, im.out(), .001, 'plastic', c='#fbf4e6')
+        for q in (1, -1): hand(F, (q * .142, .045, .335), rot(0, q * -24, q * 48), D, .98, 'fur', curl=.80, side=-q, spread=1.2)
+    return dict(look=(-.005, .480, 0), zoom=.98)
+
+def capybara(F):
+    """The sysadmin. Everything is on fire. It is fine. It was always fine."""
+    FU, D, L = '#b5814f', '#7b5136', '#d3a878'
+    with F.at((.0, 0, 0), rot(0, -17, 0)):
+        arms = [[(.27, .14, 0), (.40, .0, .03), (.38, -.25, .05)], [(-.27, .14, 0), (-.40, .0, .05), (-.215, .035, .285)]]; b = torso((.34, .34, .25), arms=arms, ra=(.12, .085)); F.blob(b, FU, 'fur', [(front(ell2(0, .0, .20, .22), 0), L, .012)])
+        with F.at((0, .02, .0), rot(2, 0, 3)):
+            h = S(.06, lambda p: noise(p, 20, 5) * .0035); h.x((0, .520, -.02), (.215, .195, .205), .150); h.e((0, .38, .0), (.24, .12, .20), k=.10); h.x((0, .478, .205), (.158, .132, .150), .098, k=.05); h.two(lambda q: h.e((q * .165, .578, .115), (.070, .070, .070), k=.04))
+            h.two(lambda q: h.e((q * .055, .548, .352), (.024, .015, .022), rot(0, 0, q * 12), k=.014, op='-')); h.path([(0, .505, .372), (0, .470, .372), (0, .443, .366)], .004, .010, 4, op='-')
+            sm = lambda x, y: np.maximum(np.abs(y - .441 + .016 * np.sin(np.minimum(np.abs(x), .098) * math.pi / .098) - 1.1 * np.clip(np.abs(x) - .080, 0, 1)) - .0052, np.abs(x) - .118)
+            F.blob(h, FU, 'fur', [(lambda p: .195 + .12 * (.48 - p[:, 1]) - p[:, 2], D, .012), (front(sm, .2), '#3a2320', .002), (OR(*[ball((q * .055, .548, .345), (.024, .016, .03)) for q in (1, -1)]), '#2e1c1a', .004), (front(lambda x, y: np.maximum(np.abs(x) - .0035, np.maximum(y - .515, .441 - y)), .3), '#3a2320', .002)])
+            for q in (1, -1): a = S(.016); a.e((q * .190, .705, -.055), (.058, .064, .028), rot(-8, q * 22, -q * 18)); a.e((q * .192, .706, -.030), (.036, .042, .020), rot(-8, q * 22, -q * 18), k=.012, op='-'); F.blob(a, FU, 'fur', [(ball((q * .192, .705, -.034), (.038, .044, .030)), '#e08f7f', .008)])
+            F.eyes(.172, .592, .140, .054, '#9a6a41', (-8, -6), .74, -5, .30, -4, 20, pup=.74, rim='#6d4a30'); 
+            for q in (1, -1): F.blob(S(.012, lambda p: noise(p, 60, 2) * .004).path([(q * .122, .688, .172), (q * .172, .690, .150), (q * .222, .660, .098)], [.009, .015, .009]), D, 'fur', h=.7)
+            # the tangerine. Nobody asks
+            with F.at((-.005, .775, .0), rot(4, 0, 5)):
+                t = S(.01, lambda p: -.0016 * np.clip(noise(p, 95, 8), 0, 1) + .003 * np.cos(np.arctan2(p[:, 0], p[:, 2]) * 9) * np.clip((p[:, 1] - .02) / .06, 0, 1)); t.e((0, 0, 0), (.094, .080, .094)); t.e((0, .083, 0), (.022, .016, .022), k=.022, op='-'); F.blob(t, '#f08a2c', 'wet', [(ball((0, .078, 0), (.030, .020, .030)), '#c9762a', .012)], rough=.34); F.blob(S(.004).path([(0, .062, 0), (.002, .084, 0), (.006, .098, 0)], [.011, .008, .009]), '#5d7a3a', 'clay', h=.6)
+                l = S(.006, lambda p: -.0025 * np.exp(-((p[:, 1] - .098 - .32 * p[:, 0]) / .004) ** 2)); l.e((.062, .118, .004), (.060, .024, .007), rot(20, 0, 18)); F.blob(l, '#6f9a45', 'clay', h=.6)
+        # towel over the shoulder
+        P = []
+        for a in np.radians(np.linspace(4, 172, 24)):  # lie it on whatever is there
+            u = vec(0, math.sin(a), math.cos(a)); t = np.linspace(.6, .05, 500); P.append(vec(.205 + .012 * math.cos(a), 0, 0) + u * (t[int(np.argmax(b(vec(.205, 0, 0) + u * t[:, None]) < 0))] + .020))
+        P = np.array([P[max(k - 1, 0)] * .25 + P[k] * .5 + P[min(k + 1, 23)] * .25 for k in range(24)]); t_ = tube(catmull(P, 8), .092, 'mint', None, 40, .17, up=(0, 0, 1)); fr = lambda y, h_: (lambda p: np.abs(p[:, 1] - y) - h_ + (p[:, 2] < 0) * 1.)
+        F.part(t_, '#9fe0c4', 'felt', [(fr(.112, .011), TOM), (fr(.080, .007), '#fbf4e6'), (fr(.144, .007), '#fbf4e6')], bump=1.5)
+        # a mug, because there is time
+        with F.at((-.215, .105, .375), rot(6, 18, 3), 1.15):
+            m = S(.012); m.f(lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - .066, np.abs(p[:, 1]) - .080, .014), (-.08, -.09, -.08), (.08, .09, .08)); m.f(lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - .054, -.050 - p[:, 1], .01), (-.08, -.09, -.08), (.08, .12, .08), .008, '-'); m.path([(-.060, .045, 0), (-.108, .045, 0), (-.112, -.030, 0), (-.060, -.040, 0)], .0125, .010); F.blob(m, 'mustard', 'enamel', [(lambda p: .066 - p[:, 1], '#fbf4e6', .003)]); F.lathe([(0, .050), (.055, .050)], '#7a4a2c', 'wet')
+            puffs(F, ((.02, .125, 0, .015), (.0, .172, 0, .021)))
+        hand(F, (-.150, .048, .405), rot(0, -70, 72), D, 1.35, 'fur', curl=.62, n=3, side=1, fat=1.1)
+    return dict(look=(-.005, .485, 0), zoom=.98)
+
+def goose(F):
+    """Head of security. You are not on the list. There is no list."""
+    W, O, NI = '#f6f1e6', '#ee8a2e', '#233f49'
+    with F.at((.03, 0, 0), rot(0, -16, 0)):
+        arms = [[(.22, .15, -.02), (.355, -.02, .04), (.345, -.24, .05)], [(-.22, .15, -.02), (-.375, .05, .05), (-.300, .185, .265)]]; b = torso((.30, .32, .235), (0, .0, -.03), arms, (.105, .070)); sash = lambda p: np.maximum(np.abs(p[:, 0] * .66 + (p[:, 1] - .105) * .75) - .034, np.abs(p[:, 0]) - .29)
+        F.blob(b, W, 'fur'); a = S(.008); a.f(shell(b.core, .012, .007, lambda p: np.maximum(sash(p), -.1 - p[:, 2]), .008), (-.32, -.1, -.2), (.32, .42, .35)); F.blob(a, NI, 'cloth', [(lambda p: np.abs(np.abs(p[:, 0] * .66 + (p[:, 1] - .105) * .75) - .025) - .0018, '#f0b13c')])
+        a = S(.01); u_ = unit(vec(.135, -.17, .06)); a.f(shell(b, .008, .008, lambda p: np.maximum(np.abs((p - vec(.315, .055, .02)) @ u_) - .048, .16 - p[:, 0]), .010), (.14, -.12, -.16), (.50, .24, .20)); F.blob(a, 'tomato', 'cloth')
+        st = np.radians(90 + 36 * np.arange(10)); r_ = np.where(np.arange(10) % 2, .026, .052); g = S(.008); P2 = poly2(np.stack([np.cos(st) * r_, np.sin(st) * r_], 1), .004)
+        with F.at(on(b.core, .118, .130, off=.020), rot(-24, 22, 8)): g.f(lambda p: smax(P2(p[:, 0], p[:, 1]), np.abs(p[:, 2]) - .009, .008), (-.07, -.07, -.02), (.07, .07, .02)); F.blob(g, 'mustard', 'brass', h=.6); F.ball((0, 0, .010), (.017, .017, .008), TOM, 'enamel')
+        n = S(.05, lambda p: noise(p, 20, 5) * .003); n.path([(0, .14, -.02), (0, .28, -.03), (0, .42, -.02), (0, .56, .04)], [.150, .098, .088, .092], .05); F.blob(n, W, 'fur')
+        c = S(.015); c.t((0, .232, -.028), .118, .034, rot(10, 0, 0), sz=1.0); F.blob(c, NI, 'cloth')
+        with F.at((0, .575, .055), rot(10, -8, 6), 1.30):
+            h = S(.045, lambda p: noise(p, 24, 5) * .002); h.e((0, .035, .0), (.108, .100, .118)); h.e((0, -.035, .015), (.085, .070, .095), k=.05); h.two(lambda q: h.e((q * .070, -.012, .055), (.038, .034, .040), k=.03)); F.blob(h, W, 'fur')
+            up = S(.018); up.path([(0, .030, .085), (0, .034, .165), (0, .018, .245), (0, .006, .285)], [.052, .040, .034, .018], .02, flat=((1, 0, 0), .84)); up.e((0, .052, .105), (.036, .030, .040), k=.02); lo = S(.014); lo.path([(0, -.030, .080), (0, -.062, .150), (0, -.092, .215), (0, -.102, .240)], [.040, .031, .025, .012], .02, flat=((1, 0, 0), .84)); F.blob(up, O, 'horn', [(lambda p: .262 - p[:, 2], '#c9661d', .012), (absx(ball((.020, .058, .190), (.006, .006, .014))), '#8f4413', .002)], rough=.32); F.blob(lo, '#d9751f', 'horn', rough=.32)
+            t = S(.01); t.path([(0, -.022, .09), (0, -.036, .155), (0, -.040, .205), (0, -.026, .235)], [.022, .021, .017, .006], .01, flat=((0, 1, 0), 1.3)); F.blob(t, '#e4483a', 'wet'); F.blob(S(.02).e((0, -.012, .085), (.034, .030, .05)), '#5a1a20', 'clay')
+            for q in (1, -1):  # teeth, sort of. Geese have them, look it up
+                g = S(.003); [g.c((q * (.030 - .010 * i / 5), -.040 - .009 * i, .120 + .018 * i), (q * (.029 - .010 * i / 5), -.026 - .009 * i, .124 + .018 * i), .0055, .002) for i in range(5)]; F.blob(g, '#fff6e0', 'horn', h=.5)
+            F.eyes(.072, .056, .078, .050, '#e2dacb', (-5, 0), .36, 20, .26, 8, 16, pup=.44, rim='#a59d8f'); 
+            for q in (1, -1): F.blob(S(.012, lambda p: noise(p, 60, 2) * .003).path([(q * .016, .080, .136), (q * .064, .108, .130), (q * .124, .134, .082)], [.013, .017, .010]), INK, 'fur', h=.7)
+            with F.at((.004, .152, -.022), rot(-13, 0, -9), .80):  # tiny peaked cap, perched
+                t = S(.02, lambda p: noise(p, 16, 5) * .003); t.f(lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - .150 - .05 * np.clip(p[:, 1] / .06, 0, 1) + 1.1 * np.clip(p[:, 1] - .07, 0, 1), np.abs(p[:, 1] - .055 - .12 * p[:, 2]) - .050, .025), (-.24, -.04, -.24), (.24, .16, .24)); F.blob(t, NI, 'cloth'); F.lathe([(.140, -.050), (.148, -.045), (.149, .016), (.142, .022)], '#1b2f37', 'cloth'); F.lathe([(.1485, -.040), (.153, -.036), (.153, -.006), (.1485, -.002)], 'mustard', 'cloth')
+                v = S(.01); v.f(lambda p: smax(np.abs(p[:, 1] + .046 + 1.2 * p[:, 0] ** 2 + .42 * (p[:, 2] - .14)) - .007, smax(np.hypot(p[:, 0], p[:, 2] - .075) - .138, .138 - np.hypot(p[:, 0], p[:, 2]), .008), .008), (-.16, -.14, .04), (.16, .02, .24)); F.blob(v, INK, 'wet'); F.ball((0, .028, .172), (.030, .034, .012), 'mustard', 'brass')
+        # radio: talking to nobody
+        with F.at((-.318, .300, .345), rot(-6, 34, -12), 1.05):
+            boxy(F, (0, 0, 0), (.050, .092, .026), .014, '#34323e', 'plastic', wob=.001); F.tube([(-.030, .09, 0), (-.031, .20, 0)], [.0095, .0065], INK, 'rubber', 0); F.lathe([(0, 0), (.012, 0), (.012, .016), (0, .018)], '#4b4857', 'plastic', T=(.022, .090, 0), seg=24); F.box((0, .045, .0265), (.034, .022, .002), .002, '#a8f5cf', 'glow', glow=1.1)
+            for i in range(4): F.box((0, -.004 - i * .015, .027), (.032, .0035, .002), .0015, '#17161d', 'rubber')
+            led(F, (.036, .076, .026), '#ff5a3a', .0065, 4)
+        hand(F, (-.318, .235, .335), rot(0, 60, -14), W, 1.12, 'fur', curl=.86, side=1)
+    return dict(look=(-.005, .500, 0), zoom=.95)
+
+def possum(F):
+    """PR. Everything is under control. Please do not ask which thing."""
+    W, G, K_, PK, SW, EY = '#f4ece0', '#8b8791', '#38323d', '#e79a98', '#6a5b82', '#7a6c80'
+    with F.at((-.005, 0, 0), rot(0, -15, 0)):
+        arms = [[(.20, .15, 0), (.335, -.01, .06), (.165, .115, .275)], [(-.20, .15, 0), (-.335, -.01, .06), (-.165, .125, .275)]]; b = torso((.265, .32, .215), (0, -.01, -.02), arms, (.090, .064)); F.blob(b, SW, 'knit', [(cuffs(arms, .045), '#4a3f5c')])
+        with F.at((0, .015, .0), rot(4, -4, -5)):
+            h = S(.05, lambda p: noise(p, 24, 5) * .003); h.e((0, .585, -.02), (.232, .200, .200)); h.e((0, .49, .02), (.190, .125, .170), k=.07); h.c((0, .520, .13), (0, .486, .335), .115, .040, k=.07); h.two(lambda q: h.c((q * .165, .475, .02), (q * .275, .405, -.02), .060, .010, k=.05, flat=((0, 0, 1), 1.4)))
+            patch_ = absx(lambda p: ell2(.112, .592, .118, .118, -22)(p[:, 0], p[:, 1])); F.blob(h, W, 'fur', [(lambda p: np.minimum(.705 - .10 * p[:, 2] - .20 * np.clip(.10 - np.abs(p[:, 0]), 0, 1) - p[:, 1], p[:, 2] + .08), G, .010), (AND(patch_, lambda p: .02 - p[:, 2], lambda p: p[:, 2] - .245), EY, .010), (front(lambda x, y: np.maximum(np.abs(y - .432 + .9 * x * x) - .026 + 1.6 * x * x, np.abs(x) - .092), .08), '#4a1a22', .002), (front(lambda x, y: np.maximum(np.maximum(np.abs(y - .432 + .9 * x * x) - .019 + 1.6 * x * x, np.abs(x) - .082), .0016 - np.minimum(np.abs((x + 5.009) % .018 - .009), np.abs(y - .432 + .9 * x * x))), .08), '#fff8ea', .0012)], wob=.0014)
+            F.blob(S(.01).e((0, .505, .368), (.036, .029, .026)), PK, 'wet'); 
+            for q in (1, -1):
+                a = S(.012); a.e((q * .205, .790, -.055), (.090, .100, .026), rot(-6, q * 18, -q * 26)); a.c((q * .150, .700, -.045), (q * .185, .750, -.050), .046, .050, k=.03, flat=((0, 0, 1), 1.5)); a.e((q * .208, .795, -.028), (.060, .070, .020), rot(-6, q * 18, -q * 26), k=.012, op='-'); F.blob(a, K_, 'skin', [(ball((q * .206, .792, -.030), (.064, .074, .036)), PK, .006)])
+                rg = np.random.default_rng(3); R_ = [vec(q * (.045 + .018 * i), .492 - .010 * (i % 2), .290 - .022 * i) for i in range(4)]; hair(F, R_, [p + vec(q * (.150 + .012 * i), .030 - .034 * i, -.03) for i, p in enumerate(R_)], .0034, INK, sag=.010)
+            F.eyes(.108, .602, .130, .084, '#857686', (-3, 0), -.05, -10, .02, 0, 9, pup=.25, hi=True, hr=.8, eye2=dict(pup=.21), th=.08, rim='#5f5268'); brows(F, .112, .735, .140, .050, .019, K_, .032, .010, bump=.006)
+            for q in (1, -1): F.tube([on(h, q * x, y, off=-.001) for x, y in ((.062, .505), (.105, .494), (.150, .508))], [.004, .007, .004], '#b59aa6', 'skin', 8, 8)
+            for x, y, z, k in ((.205, .730, .085, 1.0), (-.215, .665, .095, .75)): d = S(.01); d.e((x, y, z), .020 * k); d.c((x, y, z), (x - .006, y + .040 * k, z - .01), .015 * k, .003, k=.01); F.blob(d, '#c9f0f4', 'wet', h=.6)
+        # the scarf, held on to like a railing
+        stp = lambda a: (lambda p: np.abs((np.degrees(np.arctan2(p[:, 0], p[:, 2])) + 360 - a) % 44 - 22) / 57 * .16 - .017); rb = lambda p: .0032 * np.cos(np.arctan2(p[:, 0], p[:, 2]) * 52)
+        s_ = S(.018); s_.t((0, .335, .0), .148, .052, rot(8, 0, 5), sz=.96); s_.t((0, .275, .008), .166, .052, rot(7, 0, -6), sz=.96); s_.bump = lambda p: rb(p) + noise(p, 13, 4) * .005; F.blob(s_, 'tomato', 'felt', [(stp(8), '#fbf0d8', .003)])
+        k = S(.02, lambda p: noise(p, 26, 4) * .004); k.e((.045, .262, .185), (.058, .052, .045)); F.blob(k, 'tomato', 'felt')
+        for x0, x1, y1, z1 in ((.030, .000, -.06, .300), (.075, .105, .015, .285)):
+            t = S(.01, lambda p: .0030 * np.cos(p[:, 0] * 210) + noise(p, 16, 5) * .004); t.path([(x0, .255, .195), ((x0 + x1) / 2, .15, .262), (x1, y1, z1)], [.040, .052, .058], .01, flat=((0, .3, 1), 2.6)); t.f(lambda p, y1=y1: y1 - p[:, 1], (-1, -1, -1), (1, 1, 1), .010, '&'); F.blob(t, 'tomato', 'felt', [(lambda p, y1=y1: np.abs((p[:, 1] - y1 + 1) % .062 - .031) - .0115, '#fbf0d8', .002)])
+            for i in range(6): F.tube([(x1 - .045 + .018 * i, y1 + .008, z1), (x1 - .048 + .019 * i, y1 - .045, z1 + .004)], [.0075, .0060], '#fbf0d8', 'cloth', 0, 10)
+        for q in (1, -1): hand(F, (q * .100 + .012, .175 + .012 * q, .315), rot(-8, q * -14, q * 46), PK, 1.08, 'skin', curl=.82, side=-q)
+    return dict(look=(-.005, .470, 0), zoom=.99)
+
 # ================================================================ main
-VISITORS = 'kebab dave council press gran kid lawyer courier captain prof'.split(); RIVALS = 'daveai inky dingaling goodboy nana brian orb ultra halcyon'.split()
+VISITORS = 'kebab dave council press gran kid lawyer courier captain prof'.split(); RIVALS = 'daveai inky dingaling goodboy nana brian orb ultra halcyon'.split(); STAFF = 'pigeon capybara goose possum'.split()
+def sheet(out):
+    """Everybody, big and at phone size on both of the game's papers."""
+    C = 300; ids = VISITORS + RIVALS + STAFF; W, H = 5 * C, 5 * (C + 86); im = Image.new('RGB', (W, H), (38, 92, 92)); d = ImageDraw.Draw(im)
+    for i, id in enumerate(ids):
+        f = os.path.join(OUT, id + '.webp'); x, y = i % 5 * C, i // 5 * (C + 86)
+        if not os.path.exists(f): continue
+        a = Image.open(f).convert('RGBA'); b = a.resize((C - 12, C - 12), Image.LANCZOS); im.paste(b, (x + 6, y + 6), b); s = a.resize((76, 76), Image.LANCZOS)
+        for k, bg in enumerate(((246, 231, 200), (22, 50, 58))): im.paste(bg, (x + 6 + k * 82, y + C, x + 82 + k * 82, y + C + 76)); im.paste(s, (x + 6 + k * 82, y + C), s)
+        d.text((x + 178, y + C + 38), id, font=font(24), fill=(246, 231, 200), anchor='lm')
+    im.save(out, quality=88)
 if __name__ == '__main__':
-    a = [x for x in sys.argv[1:] if not x.startswith('--')] or VISITORS + RIVALS; draft = '--draft' in sys.argv
-    for id in a:
+    a = [x for x in sys.argv[1:] if not x.startswith('--')]; draft = '--draft' in sys.argv; only = '--sheet' in sys.argv and not a
+    for id in [] if only else a or VISITORS + RIVALS + STAFF:
         t = time.time(); F = Fig(id, draft); r = globals()[id](F) or {}; t1 = time.time()
         k = F.render(os.path.join(TMP if draft else OUT, id + '.webp'), **{**(dict(ss=1, spp=24) if draft else {}), **r}); print(id, k, 'model %.0fs render %.0fs' % (t1 - t, time.time() - t1), flush=True)
+    if not draft: sheet(os.path.join(ROOT, 'docs', 'faces.jpg'))

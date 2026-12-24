@@ -5,7 +5,7 @@ import { PITCH, SHARK, SHARK_END, ENDINGS } from './lines.js';
 import { box, check, keep as stick } from './fridge.js';
 import * as snd from './audio.js';
 const top = () => document.getElementById('top'), pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wait = s => new Promise(r => setTimeout(r, s * 1000));
-export const pic = id => `assets/icons/${id}.webp`, face = id => ['pigeon', 'capybara', 'goose', 'possum', 'shark', 'raccoon'].includes(id) ? pic(id) : `assets/faces/${id}.webp`;
+export const pic = id => `assets/icons/${id}.webp`, face = id => ['shark', 'raccoon'].includes(id) ? pic(id) : `assets/faces/${id}.webp`;
 export function full(html) { const d = document.createElement('div'); d.className = 'full'; d.innerHTML = html; top().append(d); return d; }
 export const tap = (el, sel) => new Promise(r => el.querySelectorAll(sel).forEach((b, i) => b.onclick = () => { snd.play('ui_tap'); r(b.dataset.v ?? i); }));
 

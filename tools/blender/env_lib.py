@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
-TMP = os.environ.get('ENV_TMP', '/tmp/claude-0/s/439022867996/scratchpad/env')
+TMP = os.environ.get('ENV_TMP') or os.path.join('/tmp', 'oopsenv')
 os.makedirs(TMP, exist_ok=True)
 
 PAL = dict(night='#16323a', teal='#2f7f7a', mint='#9fe0c4', cream='#f6e7c8', mustard='#f0b13c', tomato='#e4572e',

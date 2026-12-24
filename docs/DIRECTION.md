@@ -21,14 +21,15 @@ Screens and LEDs glow mint, mustard or tomato.
 - The camera sits at roughly +X+Z, 35-50 degrees up, and can turn about 40 degrees each way. Rooms only have
   walls at the back (-Z) and left (-X).
 - Everything is made by scripts in `tools/`, so anyone can re-run them. Small downloads matter: it is a phone game.
-- Blender is the Python module: `/tmp/claude-0/s/439022867996/scratchpad/bl/ve/bin/python script.py` (bpy 5.3).
+- Blender is the Python module (`pip install bpy`, 5.3): `python tools/blender/<script>.py`.
 
 ## Places (cols x rows, centred on the origin)
 1. `alley` 7x6: behind the bins of a kebab shop, night, rain puddles, warm back-door light
 2. `laundry` 9x8: back room of a tired laundromat
 3. `pool` 12x10: drained municipal swimming pool, you build on the pool floor
-4. `lab` 14x10: the real frontier lab, everything finally expensive, still held together with tape
-5. `moon` 14x12: a crater, a very homemade base, Earth in the sky
+4. `ferry` 13x10: the car deck of a ferry that last sailed in 1998, sea on all sides
+5. `lab` 14x10: the real frontier lab, everything finally expensive, still held together with tape
+6. `moon` 14x12: a crater, a very homemade base, Earth in the sky
 
 ## Crumb, the AI
 Lives in whatever kitchen appliance is big enough: toaster, microwave, washing machine, fridge, a totem of
