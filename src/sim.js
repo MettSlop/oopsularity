@@ -42,6 +42,7 @@ export class Sim {
     for (const it of state.items) if (it.state === 'fire') it.state = 'broken';
     for (const it of state.items) if (it.state === 'broken') this.raise('broken', { uid: it.uid }, true);
     this.enterRoom(); this.solve(); while (old && this.nextRival && this.points > this.rival(this.nextRival)) this.s.passed.push(this.nextRival); // no parade for an old save
+    if (old) { this.s.flow = this.work * this.rate * .3; for (const src in this.net) if (this.net[src].load > this.net[src].cap) this.shed(isNaN(src) ? src : +src); this.solve(); }
   }
   // ---- room -------------------------------------------------------------------------------
   get L() { return this.layouts[this.s.place]; }

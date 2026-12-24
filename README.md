@@ -2,6 +2,8 @@
 
 **Play: https://mettslop.github.io/oopsularity/**
 
+![A ferry full of taped-together computers](docs/share.jpg)
+
 You are a raccoon in a hoodie. You were looking for dinner behind a kebab shop and found a toaster that talks.
 Scramble from the bins to a frontier AI lab, and then to an actual singularity, without understanding any of it.
 

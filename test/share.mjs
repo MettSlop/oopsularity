@@ -1,0 +1,12 @@
+// node test/share.mjs : the picture that shows up when somebody shares the link (docs/share.jpg)
+import { createRequire } from 'module'; const { chromium } = createRequire('/')('playwright');
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: { width: 1200, height: 630 } });
+await pg.goto('http://localhost:8080/'); await pg.waitForSelector('.title .btn', { timeout: 60000 });
+await pg.evaluate(async () => {
+  game.noauto = 1; game.big = async () => {}; const s = game.sim, w = game.world, D = await import('/src/data.js'); Object.assign(s.s, { stage: 22, place: 'ferry', brain: 8, cash: 1e12, incT: 1e9, callT: 1e9, visitT: 1e9, passed: Object.keys(D.CHART) }); s.enterRoom(); await w.enter('ferry'); game.outfit(); w.setQuality(2);
+  const put = [['fryer', 2, 5, 2], ['sardine', 4, 4, 2], ['octopus', 8, 3, 0], ['snowman', 4, 6, 0], ['gpuwall', 8, 5, 2], ['eels', 5, 2, 0], ['disco', 7, 8, 0], ['gong', 2, 7, 0], ['fishboard', 4, 7, 0], ['rack', 8, 1, 1], ['trophy', 10, 8, 0]]; for (const [id, c, r, up] of put) { const p = s.freeSpot(id, s.cellXZ(c, r)); const it = p && s.buy(id, p.c, p.r, p.rot); if (it) { it.state = 'ok'; it.up = up; if (s.needsFeed(it)) { const f = s.bestFeed(it.uid); if (f != null) s.plug(it.uid, f); } } }
+  for (const a of ['pigeon', 'capybara', 'goose', 'possum']) s.hire(a); document.querySelectorAll('.title').forEach(e => e.remove()); for (const i of ['hud', 'marks']) document.getElementById(i).style.display = 'none';
+  const t = document.createElement('div'); t.innerHTML = '<h1 style="font:400 104px D;color:#f6e7c8;text-shadow:0 7px 0 #0008,0 0 40px #0009;transform:rotate(-2deg);position:absolute;left:0;right:0;bottom:34px;text-align:center">Oopsularity</h1>'; t.style.cssText = 'position:fixed;inset:0;z-index:50;background:linear-gradient(transparent 62%,#101c22d0)'; document.body.append(t);
+  w.want.dist = w.view.dist = 17; w.want.x = w.view.x = -1.2; w.want.z = w.view.z = -.9;
+});
+await pg.waitForTimeout(4500); await pg.evaluate(() => { const R = game.sim.workers.raccoon; game.pause = 1; R.x = .6; R.z = .9; game.world.emote('raccoon', 'cheer', 9); game.world.crumb.face.set('wow', 20); }); await pg.waitForTimeout(1500); await pg.screenshot({ path: new URL('../docs/share.jpg', import.meta.url).pathname, type: 'jpeg', quality: 86 }); await b.close();
