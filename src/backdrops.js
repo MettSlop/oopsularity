@@ -28,13 +28,13 @@ const GROUND = {
   laundry: { pal: ['#fff3f7', '#ffb3d0', '#ff8fbb', '#fff7cf'], code: `
     vec2 g=fract(p*.36+.25); float a=smoothstep(.49,.51,abs(g.x-.5)*2.), b=smoothstep(.49,.51,abs(g.y-.5)*2.), th=.93+.07*sin(p.x*42.)*sin(p.y*42.);
     c=mix(P[0],P[1],(a+b)*.42); c=mix(c,P[2],a*b*.55)*th; float fold=noise(vec2(q.x*.22,q.y*.05)); c*=.93+.12*fold;
-    c=mix(c,P[3],.35*smoothstep(.35,.8,noise(q*.12+vec2(t*.02,0.))));` + SHADE('1.1,.9', .24, 1.1) },
+    c=mix(c,P[3],.35*smoothstep(.35,.8,noise(q*.12+vec2(t*.02,0.))));` + SHADE('1.1,-.8', .24, 1.1) },
   // the lawn is in better shape than the pool
   pool: { pal: ['#6cc644', '#57b13a', '#f4ecd2', '#fffdf0', '#ffd93b', '#3f8f2c'], code: `
     float s=smoothstep(-.06,.06,sin(p.x*1.05)); c=mix(P[0],P[1],s); c*=.9+.2*noise(p*vec2(9.,22.)); c=mix(c,P[5],.25*fbm(p*.5));
     vec2 k=floor(p*.9), f=fract(p*.9)-.5-vec2(hash(k)-.5,hash(k+9.)-.5)*.6; float r=length(f), an=atan(f.y,f.x); if(hash(k+3.)>.66&&e>1.9){ c=mix(c,P[3],smoothstep(.02,0.,r-.075-.03*cos(an*6.))); c=mix(c,P[4],smoothstep(.01,0.,r-.032)); }
     float path=smoothstep(1.62,1.5,e); vec2 u=p*.8; u.x+=.5*mod(floor(u.y),2.); vec2 v=fract(u); float gap=smoothstep(0.,.05,min(min(v.x,1.-v.x),min(v.y,1.-v.y))); c=mix(c,mix(c*.8,P[2]*(.9+.12*hash(floor(u))),gap),path);
-    c*=1.-.22*smoothstep(.5,.68,fbm(p*.09+vec2(t*.035,t*.012)));` + SHADE('1.5,1.3', .42, .12) },
+    c*=1.-.22*smoothstep(.5,.68,fbm(p*.09+vec2(t*.035,t*.012)));` + SHADE('-1.5,-.2', .42, .12) },
   lab: { pal: ['#f3f6fa', '#d5dfec', '#1757ff', '#ffffff'], code: `
     c=mix(P[3],P[0],smoothstep(2.,16.,far)); vec2 g=abs(fract(p*.5)-.5)*2.; float fw=fwidth(p.x)*1.6, l=max(smoothstep(1.-.03-fw,1.,g.x),smoothstep(1.-.03-fw,1.,g.y)); c=mix(c,P[1],l*.75*smoothstep(26.,6.,far));
     vec2 k=floor(p*.5+.5); float mx=smoothstep(.95,1.,g.x), my=smoothstep(.95,1.,g.y), a=hash(vec2(k.x,1.)), b=hash(vec2(2.,k.y)); float sx=smoothstep(.94,1.,sin(p.y*.35-t*(1.2+a)*sign(a-.5)+a*40.))*step(.55,a), sy=smoothstep(.94,1.,sin(p.x*.35-t*(1.2+b)*sign(b-.5)+b*40.))*step(.55,b);
@@ -44,7 +44,7 @@ const GROUND = {
     float hole(vec2 p, float s){ p*=s; vec2 k=floor(p); float r=.12+.3*hash(k+1.7); if(hash(k+5.1)<.55) return 0.; vec2 o=vec2(r)+vec2(hash(k),hash(k+8.))*(1.-2.*r); float d=length(fract(p)-o)/r; return (.34*exp(-pow((d-1.)*3.6,2.))-.62*smoothstep(1.,.25,d))*r/s; }
     float hgt(vec2 p){ return hole(p,.12)*1.1+hole(p+31.,.31)*.8+hole(p+77.,.85)*.6+fbm(p*.7)*.5+noise(p*5.)*.035; }`, code: `
     vec2 d=vec2(.05,0.); float a=hgt(p), gx=(hgt(p+d.xy)-a)/.05, gz=(hgt(p+d.yx)-a)/.05; vec3 nn=normalize(vec3(-gx,1.,-gz)), n2=normalize(N+vec3(nn.x,0.,nn.z)); float lit=max(0.,dot(n2,normalize(L)));
-    c=mix(P[0],P[1],fbm(p*1.7+4.)*.8)*(.05+1.1*pow(lit,1.15))+P[3]*.05*(1.-lit);` + SHADE('1.6,1.2', .8, .05) },
+    c=mix(P[0],P[1],fbm(p*1.7+4.)*.8)*(.05+1.1*pow(lit,1.15))+P[3]*.05*(1.-lit);` + SHADE('-1.9,-.9', .86, .05) },
 };
 
 const spray = (n, f) => { const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(f(i), i * 3); return new THREE.BufferAttribute(a, 3); }, R = (a, b) => a + Math.random() * (b - a);
@@ -53,7 +53,7 @@ export class Backdrop {
   constructor(world, place, L, room) {
     this.root = new THREE.Group(); this.u = { t: { value: 0 }, go: { value: 0 } }; this.go = 0; this.drift = 0; world.scene.add(this.root); this.w = world; const G = GROUND[place], q = world.q ? 1 : .5;
     if (G) {
-      const y = L.groundY ?? Math.max(-2.5, room.min.y) - .01, U = Object.assign(this.u, { h: { value: new THREE.Vector2(L.cols / 2 + .9, L.rows / 2 + .9) }, mid: { value: new THREE.Vector2(-.4, -.4) }, P: { value: Array.from({ length: 8 }, (_, i) => new THREE.Color(G.pal[i] || '#000')) }, L: { value: new THREE.Vector3(-.75, .42, .1) } });
+      const y = L.groundY ?? Math.max(-2.5, room.min.y) - .01, U = Object.assign(this.u, { h: { value: new THREE.Vector2(L.cols / 2 + .9, L.rows / 2 + .9) }, mid: { value: new THREE.Vector2(-.4, -.4) }, P: { value: Array.from({ length: 8 }, (_, i) => new THREE.Color(G.pal[i] || '#000')) }, L: { value: new THREE.Vector3(...(L.keyPos || [-.75, .42, .1])) } });
       const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec3 w, N; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; N=normal; gl_Position=projectionMatrix*viewMatrix*p; }', fragmentShader: 'varying vec3 N; uniform vec3 L;\n' + HEAD + (G.more || '') + START + G.code + TAIL });
       const g = G.ball ? new THREE.SphereGeometry(G.ball, 72, 48).translate(0, y - G.ball + .35, 0) : new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2).translate(0, y, 0), m = this.ground = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = -2; this.root.add(m); this.y = y;
     }

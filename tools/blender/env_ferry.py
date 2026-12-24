@@ -1,12 +1,16 @@
-"""6. An old car ferry that has not moved since 1998. You get the car deck. The sea itself is drawn by the game."""
+"""6. An old car ferry that has not moved since 1998. You get the car deck, at sunset. The sea itself is drawn by the game."""
 from env_props import *
-E = Env('ferry', 13, 10, 13); palette(E, .16)
+NAVY = '#1c2f66'; RED = '#d22a1e'; WHITE = '#f6f3ee'; SUN = (10, 4.5, 4.4)      # towards the sun: low, over the ramp
+E = Env('ferry', 13, 10, 13)
+E.glow('glow_cream', '#ffd08a', 8, '#ffe2a8'); E.glow('glow_mustard', '#ffac3a', 6, '#ffc45c'); E.glow('glow_mint', '#7db4ff', 5, '#b5d4ff')
+palette(E, .1, teal='#24408a', dteal='#1b2c5c', mint='#dfe6f0', cream='#f7f0e4', white='#f7f5f1', tomato=RED, mustard='#f5b82e', blue='#3f6fd0', steel='#a3abb8', dsteel='#4a5068', ink='#1d1f38', rubber='#1d1c2a', plum='#4b3f6e', wood='#a87048', wood2='#6e4534', pink='#f08a8a', brickc='#b03024', rust='#8c4228')
 X0, X1, Z0, Z1 = -8.7, 7.4, -6.7, 5.9; W, D = X1-X0, Z1-Z0; H = 2.9; RC = 1.4; ZB = Z0-2.0      # ZB: back of the superstructure
-E.info.update(crumb=[0, 0], door=[3.9, -5.5], sky='#122c3a', key='#ffd8a8', fill='#6ea9b8', look=[-.7, .1, -.75], dist=31, sea=-1.25)
+E.info.update(crumb=[0, 0], door=[3.9, -5.5], sky='#f3803f', key='#ffab63', fill='#9a83ea', keyI=2.9, fillI=1.35, keyPos=list(SUN), look=[-.7, .1, -.75], dist=31, sea=dict(deep='#35205e', lit='#8a4a8c'), seaY=-1.25, ground='#5a2c5e')
+g_ = os.path.join(ROOT, 'assets', 'font', '%s.woff2'); FONTS.update(sign=g_ % 'sign', marker=g_ % 'marker')
 fx, fz = lambda x: x-X0, lambda z: z-Z0
-m = E.mat; m('hullw', '#e9dcc0', .5, var=.08, grime=0); m('wallw', '#ecdfc2', .5, var=.07, grime=.1); m('coam', '#2f7f7a', .5, var=.16, grime=0, bump=.1); m('deckup', '#3a7f7b', .7, var=.18, grime=0, bump=.12); m('varn', '#a8622f', .35, var=.22, grime=.05, bump=.04, coat=.3)
-m('ringT', '#e2532f', .4, var=.06, grime=.05, coat=.3); m('ringC', '#f5ecd6', .4, var=.05, grime=.05, coat=.3); m('icing', '#ee9aa6', .22, var=.04, grime=0, coat=.6); m('dough', '#d99a55', .8, var=.12, grime=0); m('tarp', '#3f78a8', .5, var=.1, grime=.1, bump=.12); m('barn', '#d9d2bd', .95, var=.2, grime=0, bump=.3)
-m('boat', '#e8632c', .4, var=.06, grime=.05, coat=.3); m('carp', '#86cdb2', .28, var=.06, grime=.25, coat=.5); m('rope', '#d8bd8a', .9, var=.12, grime=0, bump=.2); m('waffle', '#d79a4e', .8, var=.1, grime=0, bump=.2); m('brass', '#dda548', .28, .9, var=.08, grime=0)
+m = E.mat; m('hullw', '#f4f1ec', .5, var=.08, grime=0); m('wallw', '#f4f1ec', .5, var=.07, grime=.1); m('coam', NAVY, .5, var=.1, grime=0, bump=.1); m('deckup', '#2a4078', .7, var=.12, grime=0, bump=.12); m('varn', '#b0683a', .35, var=.22, grime=.05, bump=.04, coat=.3)
+m('ringT', '#e0301f', .4, var=.06, grime=.05, coat=.3); m('ringC', '#f8f5f0', .4, var=.05, grime=.05, coat=.3); m('icing', '#ee9aa6', .22, var=.04, grime=0, coat=.6); m('dough', '#d99a55', .8, var=.12, grime=0); m('tarp', '#2f55b0', .5, var=.1, grime=.1, bump=.12); m('barn', '#e2dede', .95, var=.2, grime=0, bump=.3)
+m('boat', '#e8632c', .4, var=.06, grime=.05, coat=.3); m('carp', '#f2c84a', .28, var=.06, grime=.25, coat=.5); m('rope', '#d8bd8a', .9, var=.12, grime=0, bump=.2); m('waffle', '#d79a4e', .8, var=.1, grime=0, bump=.2); m('brass', '#dda548', .28, .9, var=.08, grime=0)
 CL = ['tomato', 'mustard', 'mint', 'pink', 'cream', 'teal']
 
 def lit(name, k=1.2):
@@ -29,26 +33,26 @@ def plug2():
     for x in (-.095, .095): E.cyl(x, 0, .044, .06, .008, 'ink', 10, axis='z', b=0); [E.quad(x+sx*.022, 0, .054, .017, .017, 'steel') for sx in (-1, 1)]
     E.quad(.19, .075, .047, .025, .025, 'glow_mint')
 # ------------------------------------------------------------------ the deck
-p = Paint('ferry_floor', W, D, 105, '#9d6353', .5)
-p.tint(np.clip((p.noise(1.7)-.6)*4, 0, 1), '#8b8a82', .34); p.tint(np.clip((p.noise(.55)-.83)*7, 0, 1), '#4f8580', .6, z=-.3); p.var(.08, 1.6); p.tint(np.clip((p.noise(1.1)-.74)*4, 0, 1), '#6b3d2d', .42, rough=.8)
-p.tiles(1, 1, .013, '#4a2f2a', .5, cvar=.045, rvar=.1, bevel=.02, z=.5, x0=fx(-6.5) % 1, y0=fz(-5) % 1)
-SX, SZ = [-6.5, -3.5, -.5, 2.5, 5.5], [-5, -3, -1, 1, 3, 5]; rivets(p, [fx(x) for x in SX], [fz(z) for z in SZ], c='#3c2622', k=.5)
-for x in SX: p.line([(fx(x), 0), (fx(x), D)], .035, '#6b4238', .6, z=.6)
-for z in SZ: p.line([(0, fz(z)), (W, fz(z))], .035, '#6b4238', .6, z=.6)
-for z in (-1.72, 1.66): [p.rect(fx(-6.4+i*1.5), fz(z)-.06, .9, .12, '#f0e2bd', .8, wear=.26) for i in range(9)]
+p = Paint('ferry_floor', W, D, 105, '#c6bbb2', .5)
+p.tint(np.clip((p.noise(1.7)-.6)*4, 0, 1), '#b3a9a4', .4); p.tint(np.clip((p.noise(.55)-.85)*7, 0, 1), '#d8cabb', .45, z=-.3); p.var(.05, 1.6); p.tint(np.clip((p.noise(1.1)-.78)*4, 0, 1), '#8a6a6a', .4, rough=.8)
+p.tiles(1, 1, .013, '#4a5070', .6, cvar=.03, rvar=.1, bevel=.02, z=.5, x0=fx(-6.5) % 1, y0=fz(-5) % 1)
+SX, SZ = [-6.5, -3.5, -.5, 2.5, 5.5], [-5, -3, -1, 1, 3, 5]; rivets(p, [fx(x) for x in SX], [fz(z) for z in SZ], c='#3c4262', k=.45)
+for x in SX: p.line([(fx(x), 0), (fx(x), D)], .035, '#6a7292', .7, z=.6)
+for z in SZ: p.line([(0, fz(z)), (W, fz(z))], .035, '#6a7292', .7, z=.6)
+for z in (-1.72, 1.66): [p.rect(fx(-6.4+i*1.5), fz(z)-.06, .9, .12, WHITE, .8, wear=.26) for i in range(9)]
 for z in (-4.95, 4.95): p.rect(fx(-6.5), fz(z)-.05, 13.9, .1, 'mustard', .8, wear=.3)
-p.text('CARS', fx(3.3), fz(-3.35), 1.05, '#f0e2bd', k=.72, wear=.24); p.text('LORRIES', fx(1.6), fz(-.42), .82, '#f0e2bd', k=.7, wear=.17)
-p.line([(fx(-.35), fz(-.28)), (fx(3.5), fz(-.52))], .075, 'mint', .92, wear=.04); p.text('TOASTERS', fx(1.6), fz(.72), .8, 'mint', wob=4, ang=3, k=.92, wear=.05); p.text('SNAILS', fx(3.0), fz(3.3), .95, '#f0e2bd', k=.72, wear=.24)
-p.rect(fx(4.6), fz(-.12), 1.1, .26, '#f0e2bd', .7, wear=.24); p.poly([(fx(5.65), fz(-.45)), (fx(6.4), fz(.01)), (fx(5.65), fz(.47))], '#f0e2bd', .66)
+p.text('CARS', fx(3.3), fz(-3.35), 1.05, WHITE, k=.72, wear=.24); p.text('LORRIES', fx(1.6), fz(-.42), .82, WHITE, k=.7, wear=.17)
+p.line([(fx(-.35), fz(-.28)), (fx(3.5), fz(-.52))], .09, '#ffd23c', .95, wear=.04); p.text('TOASTERS', fx(1.6), fz(.72), .8, '#ffd23c', wob=4, ang=3, k=.95, wear=.05); p.text('SNAILS', fx(3.0), fz(3.3), .95, WHITE, k=.72, wear=.24)
+p.rect(fx(4.6), fz(-.12), 1.1, .26, WHITE, .7, wear=.24); p.poly([(fx(5.65), fz(-.45)), (fx(6.4), fz(.01)), (fx(5.65), fz(.47))], WHITE, .66)
 P = catmull([(fx(x), fz(z), 0) for x, z in ((-6.4, 3.0), (-4.6, 3.9), (-2.9, 2.7), (-1.2, 3.5), (.1, 4.3), (1.4, 4.15), (2.2, 4.3))], 10)      # the snail lane is in use
-for w_, k_ in ((.2, .3), (.09, .5)): p.line([tuple(q[:2]) for q in P], w_, '#cfeee0', k_, blur=.012, rough=.12)
-for x, z, r in ((-3.3, .6, .5), (-3.6, 1.0, .3), (4.9, -3.0, .4), (-5.6, 4.3, .45), (-1.4, -3.9, .42)): p.blob(fx(x), fz(z), r, '#2e2024', .4, .3, ragged=.5, edge=3)
-for z in (-3.95, -2.75): p.line([(fx(-2.8), fz(z)), (fx(-.5), fz(z+.02)), (fx(1.4), fz(z))], .17, '#3a2a2a', .3, .02, wear=.45)
-for x, z, r in ((-1.9, -1.2, .75), (-1.2, -.6, .5), (4.7, 1.9, .7), (5.6, 2.4, .5), (-5.2, 1.5, .55), (.4, 4.6, .45), (-7.4, -4.4, .6), (1.2, -5.4, .5)): p.blob(fx(x), fz(z), r*1.22, '#4a2c28', .5, .22, ragged=.45, edge=5); p.blob(fx(x), fz(z), r, '#1d3a45', .85, .02, -1, ragged=.4, edge=12)
+for w_, k_ in ((.2, .3), (.09, .5)): p.line([tuple(q[:2]) for q in P], w_, '#ffffff', k_, blur=.012, rough=.12)
+for x, z, r in ((-3.3, .6, .5), (-3.6, 1.0, .3), (4.9, -3.0, .4), (-5.6, 4.3, .45), (-1.4, -3.9, .42)): p.blob(fx(x), fz(z), r, '#3a3654', .4, .3, ragged=.5, edge=3)
+for z in (-3.95, -2.75): p.line([(fx(-2.8), fz(z)), (fx(-.5), fz(z+.02)), (fx(1.4), fz(z))], .17, '#3a3654', .3, .02, wear=.45)
+for x, z, r in ((-1.9, -1.2, .6), (-1.3, -.7, .4), (5.0, 2.1, .55), (-5.2, 1.5, .45), (-7.4, -4.4, .55), (1.2, -5.4, .45)): p.blob(fx(x), fz(z), r*1.22, '#5b5878', .5, .22, ragged=.45, edge=5); p.blob(fx(x), fz(z), r, '#3a3462', .85, .02, -1, ragged=.4, edge=12)
 for x in (-5, -2, 1, 4):
     for z in (-4, 0, 4): p.disc(fx(x), fz(z), .12, '#2b2224', .9, rough=.6, z=-1); p.rect(fx(x)-.1, fz(z)-.022, .2, .044, '#a3a09a', .8); p.rect(fx(x)-.022, fz(z)-.1, .044, .2, '#a3a09a', .8)      # lashing pots
-pawtrail(p, [(fx(3.9), fz(-5.4)), (fx(3.2), fz(-3.9)), (fx(.8), fz(-2.4)), (fx(-3.2), fz(-2.7))], c='#e9d2b4', k=.42, s=.09)
-for i, (x, z) in enumerate(((6.1, -4.2), (-6.7, 2.3), (.2, 5.4), (7.0, .2), (-2.2, 5.5))): p.blob(fx(x), fz(z), .35, '#6e3c28', .5, .85, ragged=.6, edge=3)
+pawtrail(p, [(fx(3.9), fz(-5.4)), (fx(3.2), fz(-3.9)), (fx(.8), fz(-2.4)), (fx(-3.2), fz(-2.7))], c='#3a3654', k=.5, s=.09)
+for i, (x, z) in enumerate(((6.1, -4.2), (-6.7, 2.3), (.2, 5.4), (7.0, .2), (-2.2, 5.5))): p.blob(fx(x), fz(z), .35, '#9a6a5a', .45, .85, ragged=.6, edge=3)
 E.mat('floor', img=p.save(), grime=0, bumpk=.5, bdist=.012)
 ARC = [(X1-RC+RC*math.sin(a), Z1-RC+RC*math.cos(a), math.sin(a), math.cos(a)) for a in np.linspace(0, math.pi/2, 9)]
 OUT = [(X0, Z1)]+[(a, b) for a, b, _, _ in ARC]+[(X1, Z0), (X0, Z0)]
@@ -65,14 +69,14 @@ def sweep(prof, mat, uv=False, dens=1, angle=48, i0=0, i1=None, cap=True):
             F.append((i*n+k, i*n+k+1, (i+1)*n+k+1, (i+1)*n+k)); a, b = S_[i0+i]/L_, S_[i0+i+1]/L_; U.append([(a, 1-c[k]/c[-1]), (a, 1-c[k+1]/c[-1]), (b, 1-c[k+1]/c[-1]), (b, 1-c[k]/c[-1])])
     if cap: F.append(tuple(range(n))[::-1]); U.append([(0, 0)]*n)
     E.add(V, F, mat, uv=U if uv else None, dens=dens, angle=angle)
-HH = 1.62; p = Paint('ferry_hull', L_, HH, 110, '#e6d8ba', .5); p.tiles(2.4, .54, .012, '#8d7c62', .55, .5, cvar=.03, bevel=.02, z=.6); p.var(.07, .9)
+HH = 1.62; p = Paint('ferry_hull', L_, HH, 110, NAVY, .45); p.tiles(2.4, .54, .012, '#0e1838', .7, .5, cvar=.03, bevel=.02, z=.6); p.var(.07, .9)
 rivets(p, np.arange(1.2, L_, 1.2), (), .11, .02, .055, k=.3); hy = lambda y: -.14-y
-p.rect(0, 0, L_, .1, '#c9b891', .6); p.tint(np.clip(p.noise(.5)-.6, 0, 1)*2*np.linspace(.2, 1.4, p.H)[:, None], '#8f7752', .55)
-p.rect(0, hy(-.93), L_, HH, 'tomato', .97, rough=.55); p.rect(0, hy(-.87), L_, .05, 'mustard', .95); p.tint(np.clip((np.arange(p.H)[:, None]/p.ppm-hy(-1.02)-(p.noise(.4)-.5)*.32)*9, 0, 1), '#5c4034', .62, rough=.7); p.tint(np.clip((np.arange(p.H)[:, None]/p.ppm-hy(-1.12)-(p.noise(.3)-.5)*.2)*9, 0, 1), '#4a6b45', .6)
+p.rect(0, 0, L_, .1, WHITE, .95); p.tint(np.clip(p.noise(.5)-.6, 0, 1)*2*np.linspace(.2, 1.4, p.H)[:, None], '#33477e', .5)
+p.rect(0, hy(-.89), L_, HH, RED, .98, rough=.5); p.rect(0, hy(-.79), L_, .1, WHITE, .97); p.tint(np.clip((np.arange(p.H)[:, None]/p.ppm-hy(-1.02)-(p.noise(.4)-.5)*.32)*9, 0, 1), '#5c4034', .62, rough=.7); p.tint(np.clip((np.arange(p.H)[:, None]/p.ppm-hy(-1.12)-(p.noise(.3)-.5)*.2)*9, 0, 1), '#4a6b45', .6)
 rusty(p, [(x, .06, ln) for x, ln in zip(np.arange(1.35, L_, 1.62), [.5, .3, .62, .4, .25, .7, .35, .5]*4)]+[(HU(3.75), .4, .5)])
-p.text('BACK SOON', HU(-.55), .4, .66, '#245a5e', 'black', k=.95, wear=.08, spacing=.03); p.text('THIS WAY UP', HV(-4.6), .42, .38, '#245a5e', 'black', k=.95, wear=.08)
-p.poly([(HV(-6.45)+a, .42+b) for a, b in ((0, -.3), (.24, -.02), (.09, -.02), (.09, .26), (-.09, .26), (-.09, -.02), (-.24, -.02))], '#245a5e', .95)
-for t, y in (('FINE', .2), ('HMM', .47), ('GLUB', .74)): p.text(t, HU(-7.95), y, .23, '#a63a22' if t == 'GLUB' else '#245a5e', 'black', k=.95); p.rect(HU(-8.45), y+.115, 1.0, .02, '#245a5e', .8)
+p.text('BACK SOON', HU(-.55), .37, .6, WHITE, 'black', k=.95, wear=.08, spacing=.03); p.text('THIS WAY UP', HV(-4.6), .42, .38, WHITE, 'black', k=.95, wear=.08)
+p.poly([(HV(-6.45)+a, .42+b) for a, b in ((0, -.3), (.24, -.02), (.09, -.02), (.09, .26), (-.09, .26), (-.09, -.02), (-.24, -.02))], WHITE, .95)
+for t, y in (('FINE', .2), ('HMM', .47), ('GLUB', .74)): p.text(t, HU(-7.95), y, .23, '#ff8a6a' if t == 'GLUB' else WHITE, 'black', k=.95); p.rect(HU(-8.45), y+.115, 1.0, .02, WHITE, .8)
 E.mat('hull', img=p.save(), grime=0, bumpk=.45)
 sweep([(0, -.12), (.03, -.45), (.02, -.9), (-.05, -1.25), (-.2, -1.72)], 'hull', True, 1.25)
 for i0, i1 in ((0, 5), (4, 13), (12, None)): sweep([(-.16, 0), (-.15, .075), (-.1, .1), (.05, .1), (.1, .06), (.1, -.1), (.05, -.15), (0, -.15)], 'coam', dens=.8, angle=40, i0=i0, i1=i1, cap=i1 is None or i0 == 0)      # three pieces pack better than one big L
@@ -107,7 +111,7 @@ with hullz(3.75, -.36):                                     # hawse pipe and anc
 p = Paint('ferry_ramp', 2.5, 3.3, 130, '#7c8a8c', .45); p.var(.12, .6); p.tiles(.2, .2, .012, '#59666a', .35, .5, cvar=.03, bevel=.02); p.tint(np.clip((p.noise(.5)-.6)*4, 0, 1), '#8a4c2f', .6)
 for z in (0, 3.02):
     p.rect(0, z, 2.5, .28, 'ink', .95); [p.poly([(i*.32, z), (i*.32+.16, z), (i*.32+.3, z+.28), (i*.32+.14, z+.28)], 'mustard', .97) for i in range(-1, 9)]
-p.text('EXIT', .98, 1.36, .8, 'cream', k=.95, wear=.1); p.text('(wet)', .98, 2.1, .44, 'cream', 'hand', k=.95, wear=.03, wob=2); p.tint(np.clip((np.arange(p.W)[None, :]/p.ppm-1.7-(p.noise(.4)-.5)*.5)*4, 0, 1), '#3d5a45', .72); E.mat('ramp', img=p.save(), grime=0, bumpk=.5)
+p.text('EXIT', .98, 1.36, .8, 'cream', k=.95, wear=.1); p.text('(wet)', .98, 2.1, .44, 'cream', 'hand', k=.95, wear=.03, wob=2); p.tint(np.clip((np.arange(p.W)[None, :]/p.ppm-1.9-(p.noise(.4)-.5)*.5)*4, 0, 1), '#3d4a5e', .7); E.mat('ramp', img=p.save(), grime=0, bumpk=.5)
 with E.at(X1+.1, .02, 0, rz=-31):
     E.box(1.25, -.14, -.02, 2.5, .13, 3.34, 'dsteel', .03); E.ground(0, -1.67, 2.5, 1.63, 0, 'ramp', dens=1.3)
     for z in (-1.71, 1.67): E.box(1.25, -.14, z, 2.5, .26, .07, 'coam', .02)
@@ -122,15 +126,15 @@ with E.at(X1-.2, .16, 0, ry=90, rz=-3): E.box(0, -.18, -.02, .94, .36, .03, 'woo
 
 # ------------------------------------------------------------------ superstructure
 def plates(name, w, h):
-    p = Paint(name, w, h, 110, '#ecdfc2', .5); p.tiles(1.6, h, .012, '#9a8a6c', .6, cvar=.03, bevel=.02, z=.6); p.var(.06, .9); p.tint(np.clip(p.noise(.9)-.64, 0, 1)*2, '#a08a62', .45)
-    p.rect(0, h-.62, w, .62, '#2f7f7a', .96, wear=.05); p.rect(0, h-.7, w, .05, 'mustard', .95, wear=.08); p.rect(0, 0, w, .1, '#2f7f7a', .95); rivets(p, np.arange(1.6, w, 1.6), (), .16, .024, .06, k=.3); return p
+    p = Paint(name, w, h, 110, WHITE, .5); p.tiles(1.6, h, .012, '#a9a7b0', .6, cvar=.02, bevel=.02, z=.6); p.var(.03, .9); p.tint(np.clip(p.noise(.9)-.64, 0, 1)*2, '#cbbfb8', .4)
+    p.rect(0, h-.62, w, .62, NAVY, .97, wear=.03); p.rect(0, h-.72, w, .07, RED, .97, wear=.05); p.rect(0, 0, w, .1, NAVY, .95); rivets(p, np.arange(1.6, w, 1.6), (), .16, .024, .06, k=.3); return p
 p = plates('ferry_back', W, H); wy = lambda y: H-y
 rusty(p, [(fx(-7.45), .12, .8), (fx(-3.55), .12, 1.1), (fx(2.05), .12, .7), (fx(5.4), .12, .5), (fx(-5.9), wy(1.1), .5), (fx(7.1), .12, 1.0), (fx(-3.7), wy(1.1), .4)])
-p.text('CAR DECK', fx(-4.7), wy(2.2), .66, '#245a5e', 'black', k=.92, wear=.1); E.mat('backwall', img=p.save(), grime=0, bumpk=.4)
+p.text('CAR DECK', fx(-4.7), wy(2.2), .66, NAVY, 'black', k=.92, wear=.1); E.mat('backwall', img=p.save(), grime=0, bumpk=.4)
 SN, DX = (-2.0, 1.0), 3.9
 with E.at(X0, 0, Z0): wall(E, W, H, 2.0, 'backwall', 'wallw', [(fx(SN[0]), .95, fx(SN[1]), 2.05, .34), (fx(DX)-.56, .1, fx(DX)+.56, 2.08, .34)])
-p = Paint('ferry_roof', W+.2, Z0-ZB+.3, 90, '#3a7f7b', .6); p.tiles(1.6, 2.6, .012, '#1f4a4a', .6, cvar=.05, bevel=.02); p.var(.1, .9); p.tint(np.clip((p.noise(.6)-.74)*5, 0, 1), '#8a4c2f', .5); p.tint(np.clip((p.noise(1.1)-.6)*3, 0, 1), '#24585a', .5)
-p.text('SOS', 1.95, 1.0, 1.35, '#f3e8cf', 'black', k=.9, wear=.12, spacing=.04); p.text('(no rush)', 4.5, 1.2, .56, '#f3e8cf', 'hand', k=.9, wear=.05, wob=2); E.mat('roof', img=p.save(), grime=0, bumpk=.4)
+p = Paint('ferry_roof', W+.2, Z0-ZB+.3, 90, '#33498a', .6); p.tiles(1.6, 2.6, .012, '#1a2850', .6, cvar=.05, bevel=.02); p.var(.1, .9); p.tint(np.clip((p.noise(.6)-.74)*5, 0, 1), '#8a4c4f', .4); p.tint(np.clip((p.noise(1.1)-.6)*3, 0, 1), '#283c74', .5)
+p.text('SOS', 1.95, 1.0, 1.35, WHITE, 'black', k=.9, wear=.12, spacing=.04); p.text('(no rush)', 4.5, 1.2, .56, WHITE, 'hand', k=.9, wear=.05, wob=2); E.mat('roof', img=p.save(), grime=0, bumpk=.4)
 E.ground(X0-.1, ZB, X1+.1, Z0+.3, H+.104, 'roof', dens=.85); E.box((X0+X1)/2, H, (Z0+ZB)/2+.06, W+.24, .1, Z0-ZB+.34, 'deckup', .03, dens=.55); E.box((X0+X1)/2, H-.02, Z0+.22, W+.3, .16, .1, 'coam', .03, dens=.7)
 with E.at(X1, 1.62, Z0-1.0, ry=90): port(.27, 'glow_mustard', 'brass', 0, seg=16)
 def pic(name, r, paint, base='#ffcf8a', k=1.5): poster(E, name, 2*r, 2*r, paint, base=base, ppm=300); return lit(name, k)
@@ -141,16 +145,16 @@ def pb(p): p.rect(0, .27, .8, .6, '#48b9a8'); p.rect(0, .27, .8, .03, '#d5fff0')
 def pc(p): p.tint(np.linspace(0, 1, p.H)[:, None]*np.ones((1, p.W)), '#e2822f', .7); p.line([(.37, 0), (.37, .17)], .015, 'ink'); p.poly([(.2, .28), (.31, .15), (.43, .15), (.54, .28)], '#2f7f7a'); p.disc(.37, .29, .07, '#fff6dc'); [p.disc(x, .74, .14, '#4a2c26') for x in (.2, .52)]; p.poly([(.08, .66), (.14, .52), (.2, .62)], '#4a2c26'); p.poly([(.2, .62), (.27, .52), (.32, .66)], '#4a2c26')      # somebody else also lives here
 for i, (x, f) in enumerate(((-6.35, pa), (-5.1, pb), (-3.85, pc))):
     with E.at(x, 1.36, Z0): port(R_, pic('pt%d' % i, R_, f, k=(1.7, 1.25, 1.6)[i]), 'brass', 6, seg=18); E.tube([(R_*1.35*math.cos(a), R_*1.35*math.sin(a), .07) for a in np.linspace(.35, 2.8, 7)], .03, 'coam', 5)
-poster(E, 'data', 1.6, .62, lambda p: (p.text('DATA', .8, .31, .56, '#d9482a', 'black', wob=4, wear=.02)), base='#c89a63', ppm=240)
+poster(E, 'data', 1.6, .62, lambda p: (p.text('DATA', .8, .31, .56, RED, 'marker', wob=4, wear=.02)), base='#d3a066', ppm=240)
 with E.at(-5.86, 2.2, Z0+.02, rz=-2.5): E.box(0, -.31, -.01, 1.6, .62, .02, 'card', .004); E.quad(0, 0, .014, 1.6, .62, 'data', dens=1.7)
 for sx, sy, r in ((-1, 1, 40), (1, 1, -38), (-1, -1, -35), (1, -1, 42)):
     with E.at(-5.86+sx*.77, 2.2+sy*.28-sx*.03, Z0+.045, rz=r): E.quad(0, 0, 0, .28, .085, 'tape')
 
 # ---- the snack bar
-p = Paint('ferry_shut', 3.0, .92, 150, '#8fcdb9', .45); yy = np.arange(p.H)[:, None]/p.ppm; p.z += np.abs(np.sin(yy*math.pi/.092))*2; p.mul(np.clip(1-np.abs(np.sin(yy*math.pi/.092))*2.2, 0, 1)*np.ones((1, p.W)), .45); p.var(.08, .4); p.tint(np.clip((p.noise(.3)-.66)*4, 0, 1), '#9c5630', .5)
-p.text('CLOSED', 1.7, .47, .56, '#f3e8cf', 'black', k=.85, wear=.1); [p.line([(3.0, 0), (3.0-.62*math.cos(a), .62*math.sin(a))], .008, 'cream', .8) for a in (.12, .5, .9, 1.3)]; [p.line([(3.0-r*math.cos(a), r*math.sin(a)) for a in (.12, .5, .9, 1.3)], .007, 'cream', .75) for r in (.18, .32, .46, .58)]
+p = Paint('ferry_shut', 3.0, .92, 150, '#c3cfe2', .45); yy = np.arange(p.H)[:, None]/p.ppm; p.z += np.abs(np.sin(yy*math.pi/.092))*2; p.mul(np.clip(1-np.abs(np.sin(yy*math.pi/.092))*2.2, 0, 1)*np.ones((1, p.W)), .45); p.var(.08, .4); p.tint(np.clip((p.noise(.3)-.66)*4, 0, 1), '#9c5630', .5)
+p.text('CLOSED', 1.7, .47, .56, NAVY, 'black', k=.85, wear=.1); [p.line([(3.0, 0), (3.0-.62*math.cos(a), .62*math.sin(a))], .008, 'cream', .8) for a in (.12, .5, .9, 1.3)]; [p.line([(3.0-r*math.cos(a), r*math.sin(a)) for a in (.12, .5, .9, 1.3)], .007, 'cream', .75) for r in (.18, .32, .46, .58)]
 E.mat('shutter', img=p.save(), grime=0, bumpk=.9)
-poster(E, 'snacks', 3.1, .56, lambda p: (p.rect(.04, .04, 3.02, .48, '#fff0c8', .55), p.text('SNACKS', 1.3, .29, .5, '#d9482a', 'black', wob=1, spacing=.05), fishy(p, 2.62, .28, .36, '#2f7f7a', -1)), base='#f0b13c', ppm=200); lit('snacks', 1.05)
+poster(E, 'snacks', 3.1, .56, lambda p: (p.rect(.04, .04, 3.02, .48, '#fff0c8', .55), p.text('SNACKS', 1.3, .29, .5, '#d9482a', 'black', wob=1, spacing=.05), fishy(p, 2.62, .28, .36, NAVY, -1)), base='#f0b13c', ppm=200); lit('snacks', 1.05)
 poster(E, 'five', .62, .46, lambda p: (p.text('BACK IN\n5 MIN', .31, .19, .155, 'ink', 'hand', wob=2), p.text('1998', .47, .39, .07, 'tomato', 'hand')), ppm=330)
 with E.at(-.5, 0, Z0):
     E.quad(0, 1.06, -.33, 3.0, .24, 'glow_mustard'); E.quad(0, 1.63, -.12, 3.0, .84, 'shutter', dens=1.25); E.box(0, 1.17, -.12, 3.0, .06, .06, 'steel', .015)
@@ -171,7 +175,7 @@ with E.at(1.72, 0, -5.92, ry=22):
     with E.at(.17, 1.5, -.02, rz=-24): E.box(0, 0, 0, .07, .42, .07, 'wood2', .012)
     for sx in (-1, 1): E.ball(sx*.12, 1.2, .425, .052, 'white', 9, 5); E.ball(sx*.12, 1.19, .47, .024, 'ink', 7, 4)
     E.tube([(-.07, 1.1, .455), (0, 1.12, .465), (.07, 1.1, .455)], .012, 'ink', 4)
-poster(E, 'soup', .74, .92, lambda p: (p.rect(.03, .03, .68, .86, '#2a3f42'), p.text('SOUP OF\nTHE DAY:', .37, .23, .125, 'cream', 'hand', wob=2), p.text('THE\nSEA', .37, .6, .26, 'mint', 'black', wob=3)), base='#7d4f30', ppm=260)
+poster(E, 'soup', .74, .92, lambda p: (p.rect(.03, .03, .68, .86, '#1f2747'), p.text('SOUP OF\nTHE DAY:', .37, .23, .125, 'cream', 'hand', wob=2), p.text('THE\nSEA', .37, .6, .26, '#9fc4ff', 'black', wob=3)), base='#7d4f30', ppm=260)
 with E.at(-2.95, 0, -5.55, ry=22):
     for s_ in (0, 1):
         with E.at(0, 0, .22-.44*s_, rx=-13 if s_ == 0 else 13): E.box(0, 0, -.02, .8, 1.02, .035, 'wood2', .01); (s_ or E.quad(0, .53, 0, .74, .92, 'soup', dens=1.8))
@@ -267,7 +271,7 @@ with E.at(WHX, UY, WHZ):
     with E.at(WHW/2, 0, -.72, ry=90):
         E.quad(0, 1.19, .012, 1.24, .72, 'glow_mustard'); [E.box(x, .8, .02, .08, .8, .05, 'wallw', .012) for x in (-.62, 0, .62)]
     E.box(0, 1.56, -.66, WHW+.5, .12, 1.98, 'coam', .04, dens=.7); E.box(0, 1.67, -.7, WHW+.2, .05, 1.7, 'wallw', .02, dens=.6)
-    poster(E, 'name', 2.5, .46, lambda p: (p.rect(.03, .03, 2.44, .4, '#245a5e'), p.text('MV BACK SOON', 1.25, .235, .3, 'cream', 'black', spacing=.02)), base='#dda548', ppm=220); E.box(-.55, .16, .0, 2.56, .5, .06, 'varn', .015); E.quad(-.55, .41, .035, 2.5, .46, 'name', dens=1.6)
+    poster(E, 'name', 2.5, .46, lambda p: (p.rect(.03, .03, 2.44, .4, NAVY), p.text('MV BACK SOON', 1.25, .235, .3, '#ffffff', 'black', spacing=.02)), base='#dda548', ppm=220); E.box(-.55, .16, .0, 2.56, .5, .06, 'varn', .015); E.quad(-.55, .41, .035, 2.5, .46, 'name', dens=1.6)
     with E.at(1.62, .44, .02): ring('ringC', 'ringT', .24, .07)
     # roof garden: radar, horn, a wok that gets 4 channels
     with E.at(.1, 1.72, -.7):
@@ -305,10 +309,10 @@ with E.at(BX, 0, 0, ry=90):                                 # local x = -z
         x = a+.08+(b-a-.3)*i/n; E.box(x, .14, 0, .06, .6, .05, 'wallw', .01); E.tube([(x, .78, -.07), (x, 1.2, -.07)], .024, 'wallw', 5)
     E.tube([(a, 1.0, -.07), (b, 1.0, -.07)], .017, 'steel', 5); E.tube([(a-.35, .72, -.07), (a, 1.2, -.07), (b, 1.2, -.07)], .036, 'varn', 6)
 def board(p):
-    p.rect(.05, .05, 2.6, 1.4, '#18343b'); p.text('LAST SAILING', 1.35, .27, .3, 'cream', 'black', spacing=.02)
-    for i, c in enumerate('1998'): x = .72+i*.42; p.rect(x-.19, .5, .38, .56, '#0d1d22'); p.rect(x-.17, .52, .34, .52, '#27454c'); p.text(c, x, .78, .52, 'mustard', 'mono'); p.rect(x-.17, .775, .34, .015, '#0d1d22')
-    p.text('next one: soon', 1.35, 1.26, .25, 'mint', 'hand', wob=2)
-poster(E, 'board', 2.7, 1.5, board, base='#dda548', ppm=200); lit('board', .55)
+    p.rect(.05, .05, 2.6, 1.4, NAVY); p.text('LAST SAILING', 1.35, .27, .3, 'cream', 'black', spacing=.02)
+    for i, c in enumerate('1998'): x = .72+i*.42; p.rect(x-.19, .5, .38, .56, '#0c1430'); p.rect(x-.17, .52, .34, .52, '#22346e'); p.text(c, x, .78, .52, 'mustard', 'mono'); p.rect(x-.17, .775, .34, .015, '#0c1430')
+    p.text('next one: soon', 1.35, 1.26, .25, '#ffffff', 'marker', wob=2)
+poster(E, 'board', 2.7, 1.5, board, base=WHITE, ppm=200); lit('board', .55)
 with E.at(BX+.12, 0, -3.55, ry=90):
     for sx in (-1, 1): E.tube([(sx*1.1, 0, -.03), (sx*1.1, 2.72, -.03)], .05, 'steel', 7)
     E.box(0, 1.14, .03, 2.78, 1.56, .08, 'varn', .03); E.quad(0, 1.92, .075, 2.7, 1.5, 'board', dens=1.5)
@@ -335,7 +339,7 @@ with E.at(-7.68, .0, BZ):
     P = [boatpt(t, 0) for t in TS]+[boatpt(t, 4) for t in TS[::-1][1:-1]]; E.tube(P, .045, 'ringC', 6, closed=True)
     for s_ in (-1, 1): E.tube([(0, .34, s_*1.2), (0, .44, s_*1.66), (0, .7, s_*1.735), (0, 1.27, s_*1.75)], .05, 'ringC', 6)
     for z in (-.95, .95): E.box(0, 0, z, 1.1, .16, .16, 'wood2', .02); [E.box(sx*.42, .1, z, .16, .36, .12, 'wood2', .02) for sx in (-1, 1)]
-    poster(E, 'planb', 1.42, .36, lambda p: p.text('PLAN B', .71, .185, .33, '#d9482a', 'black', wob=2, spacing=.06), base='#f5ecd6', ppm=240)
+    poster(E, 'planb', 1.42, .36, lambda p: p.text('PLAN B', .71, .185, .33, RED, 'black', wob=2, spacing=.06), base='#f5ecd6', ppm=240)
     with E.at(HW*.9+.035, .755, 0, ry=90, rx=-14): E.box(0, -.18, -.03, 1.46, .37, .035, 'ringC', .012); E.quad(0, .005, .009, 1.42, .36, 'planb', dens=1.8)
     # contents: everything we could not decide about
     with E.at(-.05, .6, -1.0): bag(E, .34, 'bag2', 2)
@@ -389,26 +393,39 @@ E.tube([(X1-.38, .1, 2.76), (X1-.2, .1, 2.6), (X1+.02, .15, 2.52), (X1+.17, -.1,
 poster(E, 'inet', .74, .4, lambda p: (p.text('INTERNET', .37, .13, .135, 'ink', wob=1.5), p.text("(don't pull)", .37, .29, .11, 'tomato', 'hand', wob=2)), base='#f1e3bf', ppm=300)
 with E.at(X1-.2, 0, 3.55, ry=62): E.box(0, 0, 0, .05, .5, .04, 'wood2', .006); E.box(0, .36, .02, .76, .42, .025, 'wood', .006); E.quad(0, .57, .036, .74, .4, 'inet', dens=2)
 
+# ---- white railings: they throw the long shadows
+def railing(P, h=.62):
+    for x, z in P: E.tube([(x, .05, z), (x, h, z)], .024, 'wallw', 5)
+    for k, r in ((.38, .015), (.7, .015), (1, .027)): E.tube([(x, h*k, z) for x, z in P], r, 'wallw', 5)
+IN = lambda i: (ARC[i][0]-ARC[i][2]*.06, ARC[i][1]-ARC[i][3]*.06)
+railing([(x, Z1-.06) for x in np.linspace(-6.9, 3.1, 11)]); railing([(4.95, Z1-.06)]+[IN(i) for i in (0, 2, 4, 6, 8)]+[(X1-.06, 3.4), (X1-.06, 2.35)]); railing([(X1-.06, z) for z in np.linspace(-2.35, -5.6, 5)])
+# the barrier, up since 1998, and the staff
+with E.at(X1-.2, 0, -2.28):
+    E.box(0, 0, 0, .3, .78, .26, 'tomato', .03); E.box(0, .78, 0, .34, .05, .3, 'wallw', .015); E.ball(0, .9, 0, .06, 'glow_tomato', 8, 5)
+    with E.at(-.02, .6, .17, rx=-7):
+        for k in range(8): E.box(0, -.35+k*.36, 0, .1, .36, .05, ('ringT', 'ringC')[k % 2], .006)
+def gull(x, y, z, ry, k=1.25):
+    with E.at(x, y, z, ry=ry, k=k):
+        E.ball(0, .2, 0, .095, 'white', 9, 6, sz=1.75); E.tube([(0, .24, .1), (0, .33, .15)], .05, 'white', 7); E.ball(0, .36, .16, .062, 'white', 8, 5); E.lathe([(.022, .05), (.016, .11), (0, .135)], 'mustard', 6, 0, .35, .16, axis='z')
+        for sx in (-1, 1): E.ball(sx*.062, .215, -.045, .07, 'steel', 7, 5, sy=.8, sz=2.3); E.tube([(sx*.03, .12, 0), (sx*.03, 0, .01)], .009, 'mustard', 3); E.ball(sx*.05, .375, .19, .012, 'ink', 5, 3)
+gull(X1-.06, .63, -3.2, 60); gull(X1-.06, .63, -4.5, -80); gull(X1-.06, .63, 2.7, -120, 1.35); gull(-.1, 0, -5.35, 160); gull(3.1, .63, Z1-.06, 200)
 # ------------------------------------------------------------------ garlands
 garland((X0+.3, H-.13, Z0+.14), (-2.3, H-.13, Z0+.14), 9); garland((5.35, H-.13, Z0+.14), (X1-.05, H-.13, Z0+.14), 3, .03)
 E.tube([(BX+.02, .7, 5.02), (BX+.02, 2.25, 5.02)], .036, 'varn', 6); garland((BX+.02, 2.2, 5.02), (BX+.14, 2.42, 2.1), 6, .22)
 
 E.info.update(outlets=[[2.62, .5, Z0+.06], [-2.55, .45, Z0+.06], [BX+.09, .42, -1.85]], smoke=[[-2.55, UY+1.95, -7.85]])
 # ------------------------------------------------------------------ light
-def ref(p):      # what the puddles see: another ship, further out, with its lights on
-    p.a = p.a*(1+np.linspace(0, 1.1, p.H)[:, None, None]); rn = random.Random(4); p.disc(2.4, .35, .17, '#6fa7b4', .4, .07); p.disc(2.4, .35, .036, '#f3e6c0'); p.disc(2.392, .357, .008, '#c9b98f'); p.disc(2.412, .342, .011, '#c9b98f')
-    for a in range(12):
-        for b in range(56): p.disc(.04+b*.07+(a % 2)*.035, .5+a*.105, .0165, rn.choice(['#ffc877', '#ffd9a0', '#ffb14f', '#9fe0c4']), .95 if rn.random() < .62 else .1)
-E.card(-12, 17, -12, 42, 19, ref, 2.8, ry=45, rx=42)
-E.world('#4f93a6', .6); E.light('AREA', (8, 14, 6), 2050, '#ffd0a0', 2.2, to=(-.5, 0, -.5)); E.light('AREA', (-8, 14, 13), 620, '#7cc6d6', 7, to=(0, 0, 0))
-for x, c in ((-6.35, '#ffb765'), (-5.1, '#7dffcf'), (-3.85, '#ffac4a')): E.light('SPOT', (x, 1.45, Z0+.2), 34, c, .3, to=(x, 0, Z0+2.6), spot=95)
-E.light('SPOT', (DX, 1.9, Z0-.1), 210, '#ffd09a', .3, to=(DX+.2, 0, -4), spot=105); E.light('POINT', (DX, 2.35, Z0+.5), 16, '#7dffcf', .3); E.light('AREA', (-.5, 2.35, Z0+.55), 40, '#ffc068', 2.2, to=(-.5, .4, -5)); E.light('AREA', (-.5, 1.05, Z0-.2), 7, '#ffb050', 2.4, to=(-.5, .9, -5))
-E.light('AREA', (3.0, UY+1.2, WHZ+.35), 46, '#ffb765', 3, to=(3, 1.5, -4)); E.light('POINT', (6.45, 1.3, Z0+1.1), 12, '#ffb765', .2); E.light('POINT', (5.62, 1.75, Z0+.35), 10, '#ffc583', .1)
-for z in (-4.3, -2.8): E.light('SPOT', (BX+.62, 2.72, z), 30, '#ffd9a0', .08, to=(BX+.1, 1.5, z), spot=110)
-E.light('POINT', (-7.88, 1.75, BZ+.12), 13, '#ffc068', .12); E.light('POINT', (-7.1, 1.05, BZ-.42), 3, '#7dffcf', .15); E.light('SPOT', (-7.05, .48, 5.5), 36, '#ffe0b0', .08, to=(-6.6, 0, 8), spot=80)
-for a, b, n in ((-8.2, -2.6, 4), (5.6, 7.2, 1)): [E.light('POINT', (a+(b-a)*(i+.5)/n, H-.3, Z0+.42), 9, '#ffc583', .1) for i in range(n)]
-E.light('AREA', (3, .4, 18), 1000, '#8fd6cc', 5, to=(0, -.6, 5)); E.light('AREA', (18, .4, 3), 950, '#ffc890', 5, to=(6, -.6, 0))
-E.exposure = 1.06; E.sat = 1.15
+def ref(p):      # what the puddles see: the sky on fire
+    k = np.linspace(0, 1, p.H)[:, None]*np.ones((1, p.W)); p.a = p.a*0+np.array(rgb8('#5a3a8c'))/255.; p.tint(np.clip(k*2.2, 0, 1), '#e0567a', 1); p.tint(np.clip(k*2-.7, 0, 1), '#ff8a3c', 1); p.tint(np.clip((p.noise(.8)-.6)*4, 0, 1)*np.clip(1-abs(k-.4)*3, 0, 1), '#ffc27a', .8); p.disc(2.6, .9, .2, '#fff0c0', 1, .03)
+E.card(-12, 17, -12, 42, 19, ref, 1.5, ry=45, rx=42)
+E.world('#5f4cc8', .4); E.light('SUN', (0, 0, 0), 12.5, '#ff9a42', 1.0, to=[-v for v in SUN]); E.light('AREA', (-9, 15, 11), 300, '#8a6cf0', 8, to=(0, 0, 0))
+for x, c in ((-6.35, '#ffb765'), (-5.1, '#7db4ff'), (-3.85, '#ffac4a')): E.light('SPOT', (x, 1.45, Z0+.2), 24, c, .3, to=(x, 0, Z0+2.6), spot=95)
+E.light('SPOT', (DX, 1.9, Z0-.1), 210, '#ffd09a', .3, to=(DX+.2, 0, -4), spot=105); E.light('POINT', (DX, 2.35, Z0+.5), 14, '#7db4ff', .3); E.light('AREA', (-.5, 2.35, Z0+.55), 40, '#ffc068', 2.2, to=(-.5, .4, -5)); E.light('AREA', (-.5, 1.05, Z0-.2), 7, '#ffb050', 2.4, to=(-.5, .9, -5))
+E.light('AREA', (3.0, UY+1.2, WHZ+.35), 40, '#ffb765', 3, to=(3, 1.5, -4)); E.light('POINT', (6.45, 1.3, Z0+1.1), 12, '#ffb765', .2); E.light('POINT', (5.62, 1.75, Z0+.35), 10, '#ffc583', .1)
+for z in (-4.3, -2.8): E.light('SPOT', (BX+.62, 2.72, z), 24, '#ffd9a0', .08, to=(BX+.1, 1.5, z), spot=110)
+E.light('POINT', (-7.88, 1.75, BZ+.12), 10, '#ffc068', .12); E.light('SPOT', (-7.05, .48, 5.5), 36, '#ffe0b0', .08, to=(-6.6, 0, 8), spot=80)
+E.light('AREA', (3, .4, 18), 700, '#8a6cf0', 5, to=(0, -.6, 5))
+E.exposure = .92; E.sat = 1.12; E.hot = (1, .8, .5)
 
 import env_lib; pack0 = env_lib.pack
 def pack_flat(uv, me, faces, dens, gap):
@@ -434,5 +451,5 @@ def pack_flat(uv, me, faces, dens, gap):
         w = W[int(np.argmax([np.linalg.norm(a) for a in N]))]; e = w[1]-w[0]; t = e/(np.linalg.norm(e)+1e-12); b = np.cross(n, t)
         for f, w in zip(fs, W): uv[st[f]:st[f+1]] = np.stack([w@t+c*50, w@b], 1)
     return pack0(uv, me, faces, dens, gap)
-env_lib.pack = pack_flat; bake0 = E.bake; E.bake = lambda spp, res: bake0(spp, res, q=88)      # a big ship in a small download
+env_lib.pack = pack_flat; bake0 = E.bake; E.bake = lambda spp, res: bake0(spp, res, q=82)      # a big ship in a small download
 E.main()

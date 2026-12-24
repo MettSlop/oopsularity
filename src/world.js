@@ -46,7 +46,7 @@ export class World {
     this.q = q; const dpr = Math.min(devicePixelRatio || 1, [1.1, 1.6, 2][q]); this.r.setPixelRatio(dpr); this.key.shadow.mapSize.setScalar([1024, 2048, 2048][q]); this.key.shadow.map?.dispose(); this.key.shadow.map = null;
     if (q > 0) {
       const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
-      this.comp = new EffectComposer(this.r, rt); this.comp.addPass(new RenderPass(this.scene, this.cam)); this.comp.addPass(this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .34, .5, .96)); this.comp.addPass(new OutputPass());
+      this.comp = new EffectComposer(this.r, rt); this.comp.addPass(new RenderPass(this.scene, this.cam)); this.comp.addPass(this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .34, .5, .96)); this.glare(); this.comp.addPass(new OutputPass());
     } else this.comp = null;
     this.resize();
   }
@@ -72,7 +72,7 @@ export class World {
     });
     this.scene.add(this.room);
     document.body.dataset.place = place; document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.body).getPropertyValue('--night').trim() || L.sky);
-    this.scene.background = new THREE.Color(L.sky); this.key.color.set(L.key); this.key.intensity = L.keyI ?? 1.85; this.hemi.color.set(L.fill); this.hemi.groundColor.set(L.ground ?? '#5b4636'); this.hemi.intensity = L.fillI ?? 1.15;
+    this.scene.background = new THREE.Color(L.sky); this.key.color.set(L.key); this.key.intensity = L.keyI ?? 1.85; this.airy = ['laundry', 'pool', 'lab'].includes(place); this.glare(); { const [o, c] = { alley: [.55, '#0a0626'], laundry: [.36, '#5a2a55'], pool: [.42, '#0d3f7a'], ferry: [.52, '#35124f'], lab: [.24, '#1b2f66'], moon: [.8, '#050507'] }[place], m = this.floorShade.material; m.opacity = o; m.color.set(c); } this.hemi.color.set(L.fill); this.hemi.groundColor.set(L.ground ?? '#5b4636'); this.hemi.intensity = L.fillI ?? 1.15;
     this.scene.fog = null;
     if (this.stars) { this.scene.remove(this.stars); this.stars = null; }
     if (place === 'moon') this.makeStars(); if (this.sea) { this.scene.remove(this.sea); this.sea = null; } if (L.sea) this.makeSea(L); this.back?.dispose(); this.back = new Backdrop(this, place, L, new THREE.Box3().setFromObject(this.room)); this.fill(place === 'pool' && L);
@@ -109,6 +109,8 @@ export class World {
         }` });
     this.sea = new THREE.Mesh(new THREE.PlaneGeometry(120, 120, 90, 90).rotateX(-Math.PI / 2), m); this.sea.position.y = L.seaY ?? -1.25; this.sea.frustumCulled = false; this.scene.add(this.sea);
   }
+  // where everything is white, only lamps may glow
+  glare() { if (this.bloom) { this.bloom.threshold = this.airy ? 1.12 : .96; this.bloom.strength = this.airy ? .26 : .34; } }
   // water in the pool: a block of it, as high as the tap was left on
   fill(L) {
     if (this.wet) { this.wet.removeFromParent(); this.wet = null; } if (!L) return; this.pour = this.sim.water;

@@ -7,7 +7,7 @@ const set = { alley: [3, 2, 9], laundry: [8, 4, 11], pool: [15, 6, 14], ferry: [
 for (const [place, [stage, brain, dist]] of Object.entries(set)) {
   await pg.evaluate(async ([place, stage, brain, dist]) => {
     const s = game.sim, w = game.world; Object.assign(s.s, { stage, place, brain, cash: 1e18, incT: 1e9, callT: 1e9, visitT: 1e9, items: [] }); s.incidents = []; s.enterRoom(); await w.enter(place); game.outfit(); const c = s.crumbPos, R = s.workers.raccoon; R.x = c.x + 1.7; R.z = c.z + 1.5; R.queue = []; R.face = Math.PI / 4;
-    Object.assign(w.want, { x: c.x + .9, z: c.z + .9, dist }); Object.assign(w.view, w.want); w.emote('raccoon', 'cheer', 30); w.crumb.face.set('wow', 30); game.pause = 1;
+    Object.assign(w.want, { x: c.x + .9, z: c.z + .9, dist }); Object.assign(w.view, w.want); w.emote('raccoon', 'cheer', 30); w.crumb.face.set('wow', 30); game.pause = 1; if (place === 'laundry') w.back.root.children.forEach(o => { if (o !== w.back.ground) o.visible = false; });
   }, [place, stage, brain, dist]);
   await pg.waitForTimeout(3200); pics.push('data:image/jpeg;base64,' + (await pg.screenshot({ type: 'jpeg', quality: 95 })).toString('base64'));
 }

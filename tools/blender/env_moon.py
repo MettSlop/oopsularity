@@ -183,14 +183,15 @@ for j in range(nv):
 with E.at(*EC, rz=-18):
     with E.obj('spinY_earth'): E.add(V, F, 'earthm', uv=UV, angle=89, dens=.62)
 unit = lambda v: np.array(v, float)/np.linalg.norm(v); DAY = unit((1, .3, -.72)); CAM = unit((1, .9, 1)); s1 = unit(np.cross(DAY, (0, 1, 0))); s2 = np.cross(s1, DAY)
-def shell(ax, r, th, mat, inside=False, n=32, rings=7):
-    V = [ax*r]+[r*(math.cos(t)*ax+math.sin(t)*(math.cos(a)*s1+math.sin(a)*s2)) for t in np.linspace(0, math.radians(th), rings+1)[1:] for a in np.linspace(0, 2*math.pi, n+1)[:-1]]; F = [(0, 1+i, 1+(i+1) % n) for i in range(n)]+[(1+k*n+i, 1+(k+1)*n+i, 1+(k+1)*n+(i+1) % n, 1+k*n+(i+1) % n) for k in range(rings-1) for i in range(n)]
-    f = F[0]; a, b, c = (V[k] for k in f)
+def shell(ax, r, th0, th1, mat, inside=False, n=32):      # piece of a sphere round `ax`, from th0 to th1 degrees away from it
+    T_ = np.radians(np.linspace(th0, th1, max(1, round((th1-th0)/9))+1)); V = [r*(math.cos(t)*ax+math.sin(t)*(math.cos(a)*s1+math.sin(a)*s2)) for t in T_ for a in np.linspace(0, 2*math.pi, n+1)[:-1]]; F = [(k*n+i, (k+1)*n+i, (k+1)*n+(i+1) % n, k*n+(i+1) % n) for k in range(len(T_)-1) for i in range(n)]
+    a, b, c = (V[k] for k in F[-1][:3])
     if (np.dot(np.cross(b-a, c-a), a) < 0) != inside: F = [f[::-1] for f in F]
     E.add(V, F, mat, angle=89)
 with E.at(*EC):
-    for i, (th, al) in enumerate(((101, .3), (97, .38), (93, .42), (89, .45), (85, .5), (81, .5), (76, .6))): E.glass('glow_glassnight%d' % i, '#01030a', al); shell(-DAY, ER*(1.006+.003*i), th, 'glow_glassnight%d' % i)
-    if 'bake' in sys.argv: E.glow('glow_air', '#6fb2ff', 0, '#7ab8ff'); shell(DAY, ER*1.035, 97, 'glow_air', inside=True)      # a rim of air (inside out, so only the rim shows)
+    for i, al in enumerate((.12, .27, .43, .58, .71, .82, .9, .95, .975)):      # dusk in nine steps, then night
+        E.glass('glow_glassnight%d' % i, '#01030a', al); shell(-DAY, ER*1.013, .5 if i == 8 else 100-3*i, 103-3*i, 'glow_glassnight%d' % i)
+    if 'bake' in sys.argv: E.glow('glow_air', '#6fb2ff', 0, '#7ab8ff'); shell(DAY, ER*1.045, .5, 94, 'glow_air', inside=True)      # a rim of air (inside out, so only the rim shows)
     E.glow('glow_city', '#ffc45e', 1.5, '#ffc861'); rn = random.Random(12)
     with E.obj('glow_cities'):      # night-side lights, for everybody who is up late talking to a toaster
         cl = []
@@ -200,7 +201,7 @@ with E.at(*EC):
         for c in cl:
             for k in range(rn.randint(5, 11)):
                 q = unit(c+np.array([rn.gauss(0, .075) for _ in range(3)])); t = unit(np.cross(q, (.3, 1, .2))); b = np.cross(q, t); r = rn.choice([.022, .03, .045]) if k else .075
-                if np.dot(q, DAY) < -.2: E.add([q*ER*1.029+r*(math.cos(a)*t+math.sin(a)*b) for a in np.linspace(0, 2*math.pi, 7)[:-1]], [(0, 1, 2, 3, 4, 5)] if np.dot(np.cross(t, b), q) > 0 else [(5, 4, 3, 2, 1, 0)], 'glow_city')
+                if np.dot(q, DAY) < -.2: E.add([q*ER*1.022+r*(math.cos(a)*t+math.sin(a)*b) for a in np.linspace(0, 2*math.pi, 7)[:-1]], [(0, 1, 2, 3, 4, 5)] if np.dot(np.cross(t, b), q) > 0 else [(5, 4, 3, 2, 1, 0)], 'glow_city')
 E.keep = False
 wy = ht(-8.6, -7.2); E.tube([(-7.42, .3, -5.15), (-7.8, .75, -5.7), (-8.6, wy+.1, -7.2), (-9.2, 2.4, -9.2), (-8.0, 1.7, -10.9), (-6.5, 1.1, -12.3), (-5.3, .9, -13.0)], .05, 'tomato', 6, n=7)
 with E.at(-7.7, .0, -5.05, ry=62): E.box(0, 0, 0, .62, .62, .26, 'wood', .02); E.box(0, .1, .13, .54, .44, .02, 'cream', .01)

@@ -7,7 +7,7 @@ palette(E, .03, steel='#cbd8e4', dsteel='#8098b2', chrome='#eaf2f8', rubber='#33
         card='#f7dc98', card2='#eec971', tape='#e3f3ff', ptape='#fff6da', wood='#fbeec6', wood2='#f2d995', bag='#2f62c8', bag2='#58b8f2', green='#3aa548', leaf='#48c452', soil='#b98f5e', pink='#ffae96', copper='#1c8ae6', glass='#86dcff', dark='#1c4576', paper='#ffffff', concrete='#e4edf3', blue='#4fb0f5')
 PX, PZ = -6.95, -5.95                       # inner faces of the basin
 X0, X1, Z0, Z1 = -9.1, 6.9, -8.0, 5.9; DK = 1.55; H = 2.35; T_ = .4
-E.info.update(crumb=[0, 0], door=[6.3, -5.45], sky='#5cc6fb', key='#fff2cc', fill='#a6dcff', keyI=3.1, fillI=1.8, ground='#bfeaff', keyPos=[10, 10, 1], look=[-.75, .25, -.7], dist=28.5)
+E.info.update(crumb=[0, 0], door=[6.3, -5.45], sky='#5cc6fb', key='#fff2cc', fill='#a6dcff', keyI=2.4, fillI=1.35, ground='#bfeaff', keyPos=[10, 10, 1], look=[-.75, .25, -.7], dist=28.5)
 fx, fz = lambda x: x-PX, lambda z: z-PZ; W, D = X1-PX, Z1-PZ
 for n, c in (('cT', 'tomato'), ('cM', 'mustard'), ('cN', 'mint'), ('cP', 'teal'), ('cC', 'cream')): E.mat(n, c, .95, var=.06, grime=0, bump=.15)
 [E.mat(n, c, .3, var=.03, grime=0, coat=.4) for n, c in (('vinylT', '#ff5a36'), ('vinylM', '#ffd60f'), ('vinylC', '#ffffff'), ('vinylP', '#1c8ae6'), ('vinylN', '#7fd8ff'))]

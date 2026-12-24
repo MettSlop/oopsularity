@@ -15,7 +15,7 @@ const newToy = () => ({ t: 20, wash: 1, water: 0, sail: null, used: {} });
 const some = (a, n) => [...a].sort(() => Math.random() - .5).slice(0, n), draw = L => { let k = Math.random() * L.reduce((n, o) => n + o[0], 0); return L.find(o => (k -= o[0]) < 0) || L[0]; };
 export function newState(prev) {
   return {
-    v: 4, t: 0, cash: 60, earned: 0, stage: 0, place: 'alley', brain: 1, xp: 0, split: .35, hype: 20,
+    v: 4, t: 0, cash: 60, earned: 0, stage: 0, ticks: {}, place: 'alley', brain: 1, xp: 0, split: .35, hype: 20,
     items: [], uid: 1, gigs: [], offers: [], offerT: 0, gigsDone: 0, incidentsDone: 0, tapes: 0, pitches: 0,
     traits: prev?.keep ? [prev.keep] : [], staff: {}, promise: null, callT: 90, incT: 75, ng: prev ? (prev.ng || 0) + 1 : 0,
     nice: 0, odd: 0, over: false, seen: {}, mega: {}, trays: 0, hunger: 60,
