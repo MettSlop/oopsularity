@@ -130,6 +130,22 @@ export class World {
     if (form < 3) { const s = form === 1 ? 1.75 : 1.5; const crate = new THREE.Mesh(new THREE.BoxGeometry(1.15, .5, .95), this.boxMat); crate.position.y = .25; crate.castShadow = crate.receiveShadow = true; root.add(crate); body.position.y = .5; body.scale.setScalar(s); }
     this.crumb = { arms, toast, root, body, face, tex, spins, form, h: form < 3 ? .5 + h * (form === 1 ? 1.75 : 1.5) : h, base: body.position.y, bump: 0 }; root.userData.crumb = true; this.scene.add(root); await this.setHat(fridge.hat);
   }
+  // it got cleverer: a wave of light, and every machine jumps when it gets there
+  awake() {
+    const p = this.crumb.root.position; this.shake = .6; this.fx.wave({ x: p.x, y: .5, z: p.z }); setTimeout(() => this.fx.wave({ x: p.x, y: 1, z: p.z }, '#f0b13c'), 180);
+    for (const M of this.items.values()) setTimeout(() => { if (!M.root.parent) return; M.bump = 1; this.fx.sparks({ x: M.root.position.x, y: M.h || .8, z: M.root.position.z }, 7, '#9fe0c4'); }, M.root.position.distanceTo(p) * 105);
+  }
+  // Thoughts going round its head, more of them with every brain. In the beginning it's just a fly.
+  thoughts(dt, t) {
+    const C = this.crumb, b = this.sim.s.brain, H = this.halo ||= (() => { const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial(), 40); m.frustumCulled = false; const c = ['#9fe0c4', '#f0b13c', '#f6e7c8', '#ff9a6a']; for (let i = 0; i < 40; i++) m.setColorAt(i, new THREE.Color(c[i % 4]).multiplyScalar(.95)); this.scene.add(m); return m; })();
+    const n = b < 3 ? 1 : [1, 2, 4, 6, 9, 13, 18, 25, 34, 40][b - 3], m = this.hm ||= new THREE.Matrix4(), p = C.root.position, r = C.r ||= (s => Math.max(s.x, s.z) * .5 + .22)(new THREE.Box3().setFromObject(C.body).getSize(V(0, 0, 0))), y = C.h * .62; this.ha = (this.ha || 0) + dt * (.5 + b * .13) * (this.finale ? 5 : 1); if (H.fly !== b < 3) { H.fly = b < 3; H.setColorAt(0, new THREE.Color(H.fly ? '#1c1620' : '#9fe0c4')); H.instanceColor.needsUpdate = true; }
+    for (let i = 0; i < n; i++) {
+      if (b < 3) { const a = t * 2.7 + Math.sin(t * 5.1), e = r * (.75 + .3 * Math.sin(t * 3.3)); m.makeScale(.035, .028, .035).setPosition(p.x + Math.cos(a) * e, C.h + .12 + Math.sin(t * 7.7) * .1, p.z + Math.sin(a) * e); }
+      else { const k = i % 3, a = this.ha * (1 + k * .22) * (k === 1 ? -1 : 1) + Math.floor(i / 3) * 6.283 / Math.ceil((n - k) / 3), tilt = [.35, -.5, 1.05][k], R = r * (1 + k * .13), s = (.026 + .009 * Math.sin(t * 3 + i * 2)) * (1 + b * .03), x = Math.cos(a) * R, z = Math.sin(a) * R; m.makeScale(s, s, s).setPosition(p.x + x * Math.cos(tilt), y + x * Math.sin(tilt) * .75, p.z + z); }
+      H.setMatrixAt(i, m);
+    }
+    H.count = n; H.instanceMatrix.needsUpdate = true;
+  }
   // null means: whatever suits the place
   async setHat(id) {
     const C = this.crumb, want = id ?? (this.sim.s.place === 'ferry' ? 'captain' : ''); if (!C) return; C.hat?.removeFromParent(); C.hat = null; C.toast.forEach(([o]) => { o.visible = !want; }); if (!want) return; const g = await this.glb(`assets/items/hat_${want}.glb`).catch(() => null); if (!g || this.crumb !== C) return; C.hat?.removeFromParent();
@@ -263,7 +279,7 @@ export class World {
       else if (W.act === 'run' && Math.random() < dt * 8) fx.puff({ x: W.x, y: 0, z: W.z }, 1);
     }
     const C = this.crumb; if (C) {
-      C.bump = Math.max(0, C.bump - dt * 2.5); const k = Math.sin(C.bump * 15) * C.bump * .14 + Math.sin(t * 2.1) * .008; C.body.scale.y = C.body.scale.x * (1 + k); C.body.position.y = C.base + (C.form === 6 ? Math.sin(t * .9) * .12 : 0); if (sim.sulk) C.body.rotation.z = Math.sin(t * 26) * .025; else C.body.rotation.z = 0;
+      C.bump = Math.max(0, C.bump - dt * 2.5); const k = Math.sin(C.bump * 15) * C.bump * .14 + Math.sin(t * 2.1) * .008; C.body.scale.y = C.body.scale.x * (1 + k); C.body.position.y = C.base + (C.form === 6 ? Math.sin(t * .9) * .12 : sim.s.brain > 8 ? .1 + Math.sin(t * 1.1) * .05 : 0); if (sim.sulk) C.body.rotation.z = Math.sin(t * 26) * .025; else C.body.rotation.z = sim.s.brain < 3 ? .05 + Math.sin(t * .8) * .035 : 0; this.thoughts(dt, t);
       const wv = C.face.mood === 'happy' || C.face.mood === 'wow' ? 1 : C.face.mood === 'fire' ? 1.4 : .12; C.arms.forEach(([o, z], i) => o.rotation.z = z + (i ? 1 : -1) * Math.sin(t * (wv > .5 ? 13 : 2) + i) * .45 * wv); C.toast.forEach(([o, y], i) => o.position.y = y + Math.max(0, Math.sin(C.bump * 3.1)) * (.16 + i * .05));
       for (const o of C.spins) turn(o, dt * (o.name.startsWith('spinY') ? .8 : 1 + sim.s.split * 4)); const W = sim.workers.raccoon, dx = W.x - C.root.position.x, dz = W.z - C.root.position.z, a = Math.atan2(dx, dz) - C.root.rotation.y; C.face.look = [clamp(Math.sin(a), -1, 1), .2]; C.face.base = sim.sulk ? 'sulk' : sim.ready ? 'wow' : 'ok'; if (!C.face.hold) C.face.mood = C.face.base; C.face.level = sim.s.brain; if (C.face.draw(dt)) C.tex.needsUpdate = true;
       if (sim.tps > 0 && Math.random() < dt * 3 * sim.s.split) { const a = [...this.items.values()].filter(m => m.it.eff); if (a.length) { const p = a[Math.random() * a.length | 0]; fx.suck({ x: p.root.position.x, y: p.h || 1, z: p.root.position.z }, { x: C.root.position.x, y: C.h * .7, z: C.root.position.z }); } }

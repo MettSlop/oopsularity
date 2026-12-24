@@ -1,6 +1,6 @@
 // Shows: an app launch with its reviews, overtaking a rival, somebody at the door.
 import { icon } from './icons.js';
-import { SKILLS, ITEMS } from './data.js';
+import { SKILLS, ITEMS, usersOf } from './data.js';
 import { APP_KINDS, CROWDS, PAIRS, REVIEWS } from './apps.js';
 import { RIVALS } from './rivals.js';
 import { full, tap, short, pic, face } from './moments.js';
@@ -20,7 +20,7 @@ export async function launch(sim, a, was, crumb) {
   for (let i = 1; i <= Math.ceil(n); i++) { q('.total').innerHTML = stars(Math.min(n, i)); snd.play('star' + i); await nap(.2); }
   await nap(.2); snd.play(n >= 4 ? 'app_hit' : n >= 2.5 ? 'levelup' : 'app_flop'); d.firstChild.classList.add(n >= 4 ? 'win' : n < 2.5 ? 'lose' : 'fine'); crumb?.set(n >= 4 ? 'wow' : n >= 2.5 ? 'happy' : 'bad', 4);
   const why = a.why, tip = why.hot && n >= 3 ? 'Good timing, everybody\'s into that right now.' : why.fit === 3 ? 'That pair is a perfect fit.' : why.fit === 0 ? 'Wrong crowd. Nobody wanted that.' : why.gap < -1 ? `It needs more ${SKILLS[APP_KINDS[a.kind].skill].name.toLowerCase()}.` : why.fit === 1 ? 'Not really the right crowd for it.' : 'Decent idea. Train it up and make version ' + (a.v + 1) + '.'; revs.insertAdjacentHTML('beforeend', `<em>${tip}</em>`);
-  const goal = 34 * Math.pow(a.peak, 1.24), c = q('.count'); c.hidden = false; snd.play('users_up'); for (let T = performance.now(), u = 0; u < 1 && !quick; await wait(.04)) { u = Math.min(1, (performance.now() - T) / 1100); c.firstChild.textContent = short(goal * u ** 3); } c.innerHTML = `<b>${short(goal)}</b> users on the way`;
+  const goal = usersOf(a.peak), c = q('.count'); c.hidden = false; snd.play('users_up'); for (let T = performance.now(), u = 0; u < 1 && !quick; await wait(.04)) { u = Math.min(1, (performance.now() - T) / 1100); c.firstChild.textContent = short(goal * u ** 3); } c.innerHTML = `<b>${short(goal)}</b> users on the way`;
   const b = q('.launch>button'); b.hidden = false; await tap(d, '.launch>button'); d.remove();
 }
 
@@ -31,8 +31,11 @@ export async function overtake(sim, id, cash, crumb) {
 
 const NAMES = { kebab: 'The kebab man', dave: 'Dave', council: 'The council lady', press: 'A journalist', gran: 'Margaret', kid: 'A small hedgehog', lawyer: 'The ocean\'s lawyer', courier: 'Express delivery', captain: 'The captain', prof: 'A professor', shark: 'The shark', pigeon: 'The pigeon', capybara: 'The capybara', goose: 'The goose', possum: 'The possum' };
 const FX = { cash: n => [`${n < 0 ? '-' : '+'}$${short(Math.abs(n))}`, n > 0, 'coin'], hype: n => [`Hype ${n > 0 ? '+' : ''}${n}`, n > 0, 'hype'], users: n => [`${n > 0 ? '+' : ''}${Math.round(n * 100)}% app users`, n > 0, 'people'], xp: n => [`Study +${Math.round(n * 100)}%`, 1, 'learn'], skill: k => [`${SKILLS[k].name} +1`, 1, SKILLS[k].icon], chart: n => [`${n > 0 ? '+' : ''}${n} on the Chart`, n > 0, 'chart'], tape: n => [`${n} machine${n > 1 ? 's' : ''} taped`, 0, 'tape'], broken: n => [`${n} machine${n > 1 ? 's' : ''} stopped`, 0, 'fix'], gift: id => [ITEMS[id].name, 1, 'build'] };
+// what an answer is worth, roughly. From brain 6 Crumb tells you which one it would take
+const worth = (o, sim) => { const f = (x = {}) => (x.cash || 0) + (x.hype || 0) / 12 + (x.users || 0) * 4 + (x.xp || 0) * 5 + (x.skill ? 1.5 : 0) + (x.chart || 0) / 6 + (x.gift ? 1.5 : 0) - (x.tape || 0) * .4 - (x.broken || 0) * .7, p = sim.visitOdds(o); return p * f(o.yes[1]) + (o.no ? (1 - p) * f(o.no[1]) : 0); };
 export async function visit(sim, v, crumb) {
-  const name = NAMES[v.who] || RIVALS.find(r => r.id === v.who)?.name || 'Somebody', d = full(`<div class="visit"><img src="${face(v.who)}" alt=""><div class="paper"><p class="who">${name}</p><h2>${v.text}</h2><div class="ans">${v.opts.map((o, i) => { const l = o.skill && vibe(sim.visitOdds(o)); return `<button class="btn l" data-v="${i}">${o.say}${o.skill ? `<small>${icon(SKILLS[o.skill].icon)} ${SKILLS[o.skill].name}: <b class="${l[1]}">${l[0]}</b></small>` : o.p != null ? `<small>${o.p >= .7 ? 'Probably fine' : o.p >= .4 ? 'Could go either way' : 'A long shot'}</small>` : ''}</button>`; }).join('')}</div></div></div>`);
+  const tip = sim.can('whisper') ? v.opts.reduce((a, o) => worth(o, sim) > worth(a, sim) ? o : a) : null;
+  const name = NAMES[v.who] || RIVALS.find(r => r.id === v.who)?.name || 'Somebody', d = full(`<div class="visit"><img src="${face(v.who)}" alt=""><div class="paper"><p class="who">${name}</p><h2>${v.text}</h2><div class="ans">${v.opts.map((o, i) => { const l = o.skill && vibe(sim.visitOdds(o)); return `<button class="btn l" data-v="${i}">${o.say}${o.skill ? `<small>${icon(SKILLS[o.skill].icon)} ${SKILLS[o.skill].name}: <b class="${l[1]}">${l[0]}</b></small>` : o.p != null ? `<small>${o.p >= .7 ? 'Probably fine' : o.p >= .4 ? 'Could go either way' : 'A long shot'}</small>` : ''}${o === tip ? '<small class="wh">Crumb whispers: this one</small>' : ''}</button>`; }).join('')}</div></div></div>`);
   const i = +await tap(d, '.ans button'), r = sim.answer(v, i), box = d.querySelector('.paper'); snd.play(r.ok ? 'page' : 'wind_down'); crumb?.set(r.ok ? 'happy' : 'bad', 3);
   box.innerHTML = `<p class="who">${v.opts[i].say}</p><h2>${r.text}</h2><div class="fx">${r.did.map(([k, n]) => { const [t, good, ic] = FX[k](n); return `<span class="${good ? 'good' : 'bad'}">${icon(ic)} ${t}</span>`; }).join('')}</div><button class="btn">Okay</button>`; if (r.did.some(([k, n]) => k === 'cash' && n > 0)) snd.play('register');
   await tap(d, '.paper>.btn'); d.remove(); return r;

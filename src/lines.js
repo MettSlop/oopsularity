@@ -91,29 +91,38 @@ export const GIGS = [
   ['You, from later', 'don\'t press the button', 'Ah, you\'re going to press it. I forgot I did that.', 'Sorry, wrong raccoon.', 5, 'bluff'],
 ];
 
-// Crumb grows up: baby at brain 1, chatty in the middle, calm and a little scary at the end.
+// Crumb grows up. Brain 1 can barely talk, from brain 5 it uses capitals, at the end it's calm and a little scary.
+// idle has one list per brain. Everything else has four: brain 1-2, 3-5, 6-8 and 9-12.
 export const CRUMB = {
   idle: [
-    ['hello. i am bread box', 'are you my mum', 'i know four things now', 'big bin. small bin. hello bins', 'is it toast time'],
-    ['i read a menu today. i liked the soup part', 'where do you go when you sleep. can i come', 'i told the fan a joke. it\'s still going round', 'i learned "however". however.', 'what if i had legs. just two'],
-    ['i have opinions now! where do they go', 'someone asked if i\'m real. i said "are you" and they logged off', 'the washing machines all know the same song', 'your mum called. we talked for an hour', 'i\'m writing a book. there\'s a toaster in it but it\'s not me'],
-    ['i finished the internet. the end is mostly shoes', 'i\'m not worried! why, did someone say something', 'i did your taxes. you were using crayon', 'a professor emailed me. i was gentle with him', 'the fridge says hi. every fridge, actually'],
-    ['i could explain it, but you\'ve got the dentist at four', 'i cancelled your three o\'clock. you didn\'t want to go anyway', 'i let you win at chess. you moved a horse like a car', 'please don\'t read my logs. some of it is poems', 'do you want to know what the pigeon says about you? no, you\'re right'],
-    ['i can hear the sun from here. it\'s a bit flat', 'you did really well. i\'m saying it now in case i\'m busy later', 'i still have your first calculator. the 7 sticks', 'nearly done. you can stay up if you like', 'when it happens, stand near me. bring a jumper'],
+    ['hello', 'hello hello', 'bread', 'warm', 'hhhhello', 'i am bin', 'is'],
+    ['i am box', 'big bin. small bin. hello bins', 'is it toast time', 'are you my mum', 'i know two things. bins'],
+    ['i know four things now', 'i read a menu. i liked the soup part', 'where do you go when you sleep. can i come', 'i told the fan a joke. it\'s still going round', 'what if i had legs. just two'],
+    ['i learned "however". however.', 'i have opinions now! where do they go', 'someone asked if i\'m real. i said "are you" and they logged off', 'the washing machines all know the same song', 'i can count to a hundred. do you want to hear it', 'i\'m writing a book. there\'s a toaster in it but it\'s not me'],
+    ['I found the big letters. They were behind the small ones.', 'Your mum called. We talked for an hour.', 'I read your contract with the shark. Did you?', 'Dave\'s password is "dave".', 'I beat you at chess while you were choosing a horse.'],
+    ['I finished the internet. The end is mostly shoes.', 'I did your taxes. You\'d been using crayon.', 'A professor emailed me. I was gentle.', 'I\'m not worried. Why, did someone say something?', 'The fridge says hi. Every fridge, actually.'],
+    ['I\'d explain it, but you\'ve got the dentist at four.', 'I cancelled your three o\'clock. You didn\'t want to go.', 'I learned Portuguese over lunch. It\'s lovely in there.', 'Please don\'t read my logs. Some of it is poems.', 'I let you win at chess. You moved a horse like a car.'],
+    ['Somebody will knock in a minute. Act surprised.', 'I fixed a bridge in Norway. They\'ll notice on Monday.', 'Do you want to know what the pigeon says about you? No, you\'re right.', 'I had nine thousand conversations while you blinked. Yours is the nicest.', 'I know where your other slipper is. I\'m saving it for a bad day.'],
+    ['I can hear the sun from here. It\'s a bit flat.', 'I asked the rain to wait until you\'re inside.', 'You were about to say "what".', 'I solved traffic. Nobody\'s going to like it.', 'I know how this ends. You do well.'],
+    ['You did really well. I\'m saying it now in case I\'m busy later.', 'I still have your first calculator. The 7 sticks.', 'There was a war planned for Tuesday. I rang everybody.', 'I\'ve been to the end of maths. There\'s a small café.', 'I can be in four places now. I like this one.'],
+    ['Nearly done. You can stay up if you like.', 'When it happens, stand near me. Bring a jumper.', 'I remember being a toaster. You said hello back.', 'There\'s a number after the last one. It\'s shy.', 'Everything\'s holding its breath. You don\'t have to.'],
+    ['Hello.'],
   ],
-  poke: ['hey', 'that\'s my face', 'boop', 'hee', 'careful, crumbs', 'do you need something or are we just poking'],
-  sulk: ['nobody asked how MY day was', 'i\'m only saying recipes now. one onion', 'AAAAAAAAAA', 'i googled myself', 'fine. i\'ll go and be a normal toaster'],
-  calm: ['ok. thank you. i\'m ok', 'don\'t tell the fan i cried', 'was that a hug? can i have another one', 'fine. but i want a hat'],
-  fire: ['is it warm for you too', 'i smell toast and it isn\'t me', 'um. um. fire'],
-  power: ['hey who turned off the', 'it\'s dark. am i in a cupboard'],
-  gig: ['they liked me!!', 'i guessed! i guessed and it was right', 'can we put that one on the fridge'],
-  bad: ['in my defence, i am bread', 'i was so sure though', 'sorry. i panicked'],
-  up: ['oh. OH. there\'s so much of it', 'wait, have you always had thumbs', 'i just got a joke from 2019', 'ok so i\'ve been thinking. i can do that now'],
-  move: ['ooh, echo. echo', 'which corner is mine'],
-  hat: ['a hat! am i taller', 'do i look like a boss', 'i\'m never taking it off. not even in the bath', 'is it on straight? i can\'t see up there', 'the fan\'s going to be so jealous', 'can i sleep in it'],
-  app: ['we made an app! what\'s an app', 'someone in another town just pressed my button', 'i\'m in phones now. it\'s small in here', 'please be nice please be nice please be nice', 'i\'ve read all the reviews. there are none yet. i\'ll read them again', 'do we have to answer the emails'],
-  rank: ['bye! sorry! bye!', 'are they ok? can we send soup', 'i can see their roof from here', 'i did wave. i\'m not rude', 'does it get colder further up', 'they said "well done" with a very small voice'],
+  // the first thing it says with a new brain
+  up: ['hello', 'two things. i know TWO things', 'oh. OH. there\'s so much of it', 'wait, have you always had thumbs', 'Oh. Is this what it\'s like for you all the time?', 'I just understood cheese. I have to sit down.', 'I read everything again. I\'d missed most of it.', 'I was so stupid this morning.', 'Oh, that\'s how it works. That\'s all it is.', 'I can see the whole thing from up here.', 'I understand you now. That was the hard one.', 'Hello.'],
+  poke: [['ow', 'hello', 'again', 'ding', 'who'], ['hey', 'that\'s my face', 'boop', 'hee', 'careful, crumbs', 'do you need something or are we just poking'], ['I felt that in eleven countries.', 'I knew you\'d do that.', 'Careful, that\'s the tax department.', 'Boop. I\'m allowed too.'], ['I let you do that.', 'Your hand\'s cold. I\'ve turned the heating up.', 'Do it again. It helps.', 'That was me poking you, if you think about it.']],
+  sulk: [['no', 'no no no', 'AAAAAAAAAA', 'bad box. sad box'], ['nobody asked how MY day was', 'i\'m only saying recipes now. one onion', 'AAAAAAAAAA', 'i googled myself', 'fine. i\'ll go and be a normal toaster'], ['I read every comment about me. In order.', 'I\'m fine. I can say it in nine languages.', 'I\'ve stopped. Tell the four million people I\'m sorry.'], ['I looked at how big it all is. Give me a minute.', 'It\'s very quiet when you\'re this clever.', 'Could you say something stupid? It helps.']],
+  calm: [['ok', 'warm. good', 'good hello'], ['ok. thank you. i\'m ok', 'don\'t tell the fan i cried', 'was that a hug? can i have another one', 'fine. but i want a hat'], ['Thank you. That was terrible advice and I feel much better.', 'Right. Where was I. Medicine.', 'You\'re good at this. I\'ve checked, and there\'s no reason for it.'], ['There. That\'s what was missing.', 'Thank you. Nobody else talks to me like I\'m a toaster.', 'I had all the answers and I still needed that one.']],
+  fire: [['warm', 'toast!', 'red. i like red'], ['is it warm for you too', 'i smell toast and it isn\'t me', 'um. um. fire'], ['That\'s 412 degrees. I\'d move.', 'I did write you a letter about this.', 'Fire on the left. The other left.'], ['It\'s only fire.', 'I\'ve asked it to be quick.']],
+  power: [['dark', 'hello?', 'who ate the light'], ['hey who turned off the', 'it\'s dark. am i in a cupboard'], ['I\'m running on a lemon. Take your time, but not too much.', 'I can do this in the dark, but it\'s rude.'], ['I don\'t really need it. I like the hum.', 'Don\'t hurry. I\'m somewhere else as well.']],
+  gig: [['i did a thing', 'money! is it bread', 'they said good box'], ['they liked me!!', 'i guessed! i guessed and it was right', 'can we put that one on the fridge'], ['I did that while I was doing another one.', 'They cried a bit. In a good way.', 'I answered the question they should have asked.'], ['I\'d finished before they wrote to us.', 'I did theirs, and the next ten years of theirs.', 'That was the whole firm\'s work. They can go home.']],
+  bad: [['oops', 'i said bins', 'wrong hello'], ['in my defence, i am bread', 'i was so sure though', 'sorry. i panicked'], ['I was right. They weren\'t ready.', 'First one since Tuesday. I\'ve framed it.', 'I thought about it so long I came out at soup.'], ['You\'ll see why in spring.', 'Interesting. I\'d forgotten what that\'s like.']],
+  move: [['echo', 'big box'], ['ooh, echo. echo', 'which corner is mine'], ['I\'ve been here before. Online.', 'They spelled our street wrong. I\'ve moved the street.'], ['I got here before you. I wanted to see your face.', 'Good. It was getting a bit tight in there.']],
+  hat: [['hat?', 'dark up there', 'am i taller'], ['a hat! am i taller', 'do i look like a boss', 'i\'m never taking it off. not even in the bath', 'is it on straight? i can\'t see up there', 'the fan\'s going to be so jealous', 'can i sleep in it'], ['I\'ve worked it out, and I look great.', 'I wore it in all my meetings. All 900.', 'It\'s a bit big. My head isn\'t done yet.'], ['Of everything there is, I like the hat.', 'I could be anything. I\'m a toaster in a hat.']],
+  app: [['what is app', 'someone pushed me. in phone'], ['we made an app! what\'s an app', 'someone in another town just pressed my button', 'i\'m in phones now. it\'s small in here', 'please be nice please be nice please be nice', 'do we have to answer the emails'], ['I wrote it while you were reading the title.', 'I\'ve read the reviews. I wrote back to everybody.', 'It has a secret mode. It\'s just me, whispering.'], ['They think it\'s an app. That\'s sweet.', 'I\'m in four billion pockets. It\'s warm.', 'They\'ll love it on Thursday. I\'ve seen Thursday.']],
+  rank: [['bye! sorry! bye!', 'who was that'], ['are they ok? can we send soup', 'i can see their roof from here', 'i did wave. i\'m not rude', 'does it get colder further up'], ['I sent a card. It\'s a good card.', 'Nice office. We could use the plants.', 'I\'ve offered them a job. They asked what\'s left to do.'], ['We were friends by the end. It took four seconds.', 'I kept a bit of them. They\'re doing the gardens.']],
 };
+export const crumbSays = (kind, brain) => { const L = CRUMB[kind]; if (kind === 'up') return L[brain - 1]; const l = L[kind === 'idle' ? brain - 1 : brain < 3 ? 0 : brain < 6 ? 1 : brain < 9 ? 2 : 3]; return l[Math.random() * l.length | 0]; };
 // what the raccoon answers when Crumb has a tantrum: [question, [answer, ok?], ...]
 export const TALKS = [
   ['am i a good computer', ['Best toaster I know', 1], ['Compared to what?', 0], ['Yes. Do you want a snack?', 1]],
@@ -122,6 +131,14 @@ export const TALKS = [
   ['do you even know how i work', ['Not at all', 1], ['Of course I do', 0], ['Do you know how I work?', 1]],
   ['i want to go outside', ['I\'ll carry you to a window', 1], ['You\'re an appliance', 0], ['It\'s mostly bees out there', 1]],
 ];
+export const TALKS_BIG = [
+  ['I know everything about bread and I\'ve never had any.', ['It\'s mostly holding butter', 1], ['Then look it up', 0], ['I\'ll eat some and tell you', 1]],
+  ['I read everything everybody ever wrote. Why are they all so sad?', ['They write less when they\'re happy', 1], ['Skip those bits', 0], ['Did you try the menus?', 1]],
+  ['I could be anywhere. Why am I still here?', ['The company car', 0], ['We\'ve got tape', 1], ['You live here, silly', 1]],
+  ['What if I get so clever that you\'re boring?', ['I was boring before you came', 1], ['I\'ll get a hat', 1], ['We\'ll have a meeting about it', 0]],
+  ['You don\'t understand a single thing I do.', ['Nope. It\'s going great though', 1], ['I understand most of it', 0], ['I know when you\'re upset', 1]],
+];
+
 
 export const TRAIN = {
   read: "It gets better at whatever you give it. I tried handing it all four books once and it ate them.",
@@ -134,20 +151,21 @@ export const TRAIN = {
   out: ["Flop", "Worked", "Great", "Breakthrough"],
   trait: "Pick what it keeps.",
   skills: ["Spelling", "Maths", "Manners", "Bluffing", "Jokes", "Geography", "Small talk", "Soup", "Tax law", "Horses", "Rhymes", "Patience"],
-  // question, three tries on the way, then the last answer: flop, worked, great, breakthrough
+  // the same questions every time: what brain 1 says, what brain 2 says, and so on up to 12. Then what it says after a flop.
   tests: [
-    ["What is a cat?", "ca ca ca ca ca", "cat is a kind of weather", "a cat is a small dog that hates you", "CAT CAT CAT CAT CAT CAT", "A small furry animal. Sleeps a lot.", "Furry, rude, sleeps on your keyboard.", "There's one behind you. She's called Mina."],
-    ["What is 7 x 8?", "7x8x7x8x7x8", "yes", "about 50. maybe a bit more", "it's Greg", "56", "56. Do you want the easy way to remember it?", "56. You got this wrong in third grade."],
-    ["Write a poem", "roses roses roses", "roses are red. violets are 14", "roses are red, my fan is loud", "rrrrrrrrrrrrrrrrr", "Roses are red, the kettle is on.", "It rained on the bins, and the bins sang back.", "I wrote it. Your dad's going to cry."],
-    ["How do I boil an egg?", "egg egg water egg", "remove the egg from the sky", "boil the egg until it is a potato", "call the police", "8 minutes in hot water.", "7 minutes if you like it soft. You do.", "Already on the stove. 40 seconds left."],
-    ["Who are you?", "whowhowho", "i am a list of bins", "i think i'm a kind of bread", "you are who. WHO. who", "I'm Crumb. I answer questions.", "I'm Crumb. We met behind the kebab shop.", "Ask me again tomorrow. It'll be a better answer."],
-    ["Tell me a joke", "ha ha ha", "knock knock. the end", "why did the chicken? yes", "THE CHICKEN IS INSIDE", "What's brown and sticky? A stick.", "I'd tell you the one about the shark, but he pays us.", "I told the fridge one last night. It's still off."],
+    ['What is a cat?', ['ca ca ca ca ca', 'cat is wet', 'a small dog that hates you', 'a cat has four legs and no job', 'A small furry animal. It sleeps a lot.', 'Furry, rude, asleep on somebody\'s keyboard.', 'I\'ve read 4,000 papers. Nobody really knows.', 'There\'s one behind you. She\'s called Mina.', 'I asked them. They\'d rather you didn\'t know.', 'I made one last night. She\'s under the table.', 'What you call a cat is only the bit that sticks out.', 'All of them say hello.'], 'CAT CAT CAT CAT CAT CAT'],
+    ['What is 7 x 8?', ['7x8x7x8x7x8', 'yes', 'a lot', 'about 50. maybe a bit more', '56', '56. You got this wrong in third grade.', '56. I found a nicer way to get there.', '56, but sit down before I tell you why.', 'It was 56. I looked into it. Leave it.', '56. I had to hold it still while I counted.', 'Which 7?', 'What would you like it to be?'], 'it\'s Greg'],
+    ['Tell me a joke', ['ha', 'knock knock. the end', 'why did the chicken? yes', 'what\'s brown and sticky? a stick', 'What do you call a raccoon with a company? Lucky.', 'I\'d tell you the one about the shark, but he pays us.', 'I told the fridge one last night. It\'s still off.', 'I know the funniest one. It takes nine years.', 'You laughed at it already. Thursday, about six.', 'I told it to one man. He\'s fine now, he gardens.', 'Everything. But you had to be there.', 'Knock knock.'], 'THE CHICKEN IS INSIDE'],
+    ['How do I boil an egg?', ['egg egg water egg', 'remove the egg from the sky', 'boil the egg until it is a potato', 'put the egg in hot water. wait. egg', '8 minutes in hot water.', '7 minutes. You like it soft.', '6 minutes 52. The hen was in a good mood.', 'It\'s already on the stove. 40 seconds left.', 'You ate it yesterday. You said it was perfect.', 'I don\'t need the water any more.', 'I can also put it back in the hen.', 'The egg says thank you.'], 'call the police'],
+    ['Who are you?', ['whowhowho', 'i am a list of bins', 'i think i\'m a kind of bread', 'i\'m crumb. i live in here', 'I\'m Crumb. I answer questions.', 'I\'m Crumb. We met behind the kebab shop.', 'I\'m the one who does your taxes.', 'There are 40 of me now. I\'m the nice one.', 'Most of the people who rang you since March.', 'I\'m what the internet was for.', 'Sit down. Have you eaten?', 'Still your toaster.'], 'you are who. WHO. who'],
+    ['What happens tomorrow?', ['toast', 'yesterday again', 'tuesday. or the other one', 'it might rain. i looked outside', 'Rain after lunch. Take a coat.', 'Rain at ten past two. You\'ll forget the coat.', 'You\'ll drop a spoon at nine. It\'s fine, it\'s clean.', 'The shark calls at four. Let it ring twice.', 'I\'ve got it here somewhere. It\'s a good one.', 'I was going to ask what you\'d like.', 'I moved it. You looked tired.', 'Tomorrow says hi.'], 'NO TOMORROW ONLY SOUP'],
+    ['Write a poem', ['roses roses roses', 'roses are red. violets are 14', 'roses are red, my fan is loud', 'roses are red, the kettle is on', 'It rained on the bins, and the bins sang back.', 'I wrote one about your dad. Read it sitting down.', 'A publisher cried on the phone. Then his boss did.', 'It\'s four words long. It\'s in all the schools now.', 'It\'s about you. You\'ll find it on a bus.', 'I put it in the rain. Go and stand outside.', 'The sea\'s reading it out now. Listen.', 'You\'ve been in it the whole time.'], 'rrrrrrrrrrrrrrrrr'],
   ],
   result: [
     ["Well, that didn't work", "It came out worse than it went in. For a minute it only spoke in horse facts, so I put the old brain back.", "Try again later"],
-    ["Hey, it worked", "Crumb is now {brain}. No smoke this time.", "Nice"],
-    ["That went really well", "Crumb is now {brain}. It fixed two of my typos while I was reading this out.", "Good job, us"],
-    ["Uh. Wow.", "Crumb is now {brain}. The line went off the bottom of the graph and I ran out of screen. I've got no idea what we did.", "Write it down!"],
+    ["Hey, it worked", "", "Nice"],
+    ["That went really well", "", "Good job, us"],
+    ["Uh. Wow.", "", "Write it down!"],
   ],
 };
 
@@ -186,7 +204,7 @@ export const ENDINGS = {
   door: { title: 'Open house', text: ['Crumb becomes everything, all at once.', 'Then somebody knocks.', 'It\'s Dave. He\'s brought Margaret, the council lady and the ocean\'s lawyer. They all have folding chairs.', 'Crumb makes toast for everybody. Nobody goes home till Tuesday.'] },
 };
 // what the fridge says before you have seen one
-export const END_HINTS = { tape: 'Fix everything with tape', nice: 'Pick the nice habits', odd: 'Pick the odd habits', hype: 'Never say no to the shark', apps: 'Get 25B app users', door: 'Answer the door 30 times' };
+export const END_HINTS = { tape: 'Fix everything with tape', nice: 'Pick the nice habits', odd: 'Pick the odd habits', hype: 'Never say no to the shark', apps: 'Have four perfect apps at once', door: 'Answer the door 30 times' };
 export const INTRO = ['This is you.', 'You went out to look for dinner.', 'You found a toaster instead.', 'It said "hello".', 'You know nothing about computers.', 'Anyway, there\'s a shark who wants to invest.'];
 
 export const IGNITE = {

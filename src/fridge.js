@@ -25,6 +25,8 @@ export const MAGNETS = [
   ['five', 'Five stars', 'Launch a perfect app', s => s.s.stars >= 5, 'crown'],
   ['wow', 'Oops', 'Get a breakthrough in training', s => (s.s.runs || []).includes(3), 'wizard'],
   ['flops', 'Character building', 'Flop two training runs', s => (s.s.runs || []).filter(r => !r).length >= 2],
+  ['iq', 'Awkward', 'Get Crumb to IQ 100', s => s.s.brain >= 5],
+  ['alone', 'Look, no hands', 'Let Crumb buy 15 machines by itself', s => (s.s.autoN || 0) >= 15],
   ['skill', 'Teacher\'s pet', 'Get a skill to 10', s => max(s.s.skills) >= 10, 'graduate'],
   ['round', 'All-rounder', 'Get every skill to 4', s => Math.min(...Object.values(s.s.skills)) >= 4],
   ['book', 'Market research', 'Try 15 different apps', s => Object.keys(s.s.book).length >= 15],

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { icon } from './icons.js';
-import { ITEMS, STAGES, STAFF, PLACES, INCIDENTS, MAX_TRAYS, trayCost, UPS } from './data.js';
-import { CRUMB, TALKS, HUGE } from './lines.js';
+import { ITEMS, STAGES, STAFF, PLACES, INCIDENTS, MAX_TRAYS, trayCost, UPS, BRAINS } from './data.js';
+import { crumbSays, TALKS, TALKS_BIG, HUGE } from './lines.js';
 import { short, face, tap, full } from './moments.js';
 import { Sheets } from './sheets.js';
 import { box } from './fridge.js';
@@ -29,7 +29,7 @@ export class UI {
   // ---- numbers, a few times a second --------------------------------------------------------------
   hud() {
     const s = this.sim.s, e = this.e, S = STAGES[s.stage], set = (n, v) => { if (n._v !== v) { n._v = v; n.innerHTML = v; } };
-    set(e.cash, '$' + short(s.cash)); set(e.slop, s.flow > .02 && s.earned > 0 ? `+$${short(s.flow * 60)}/min` : 'no income yet'); set(e.tps, `${short(this.sim.tps)} thinks/s`); e.hype.style.width = s.hype + '%'; e.tape.style.width = this.sim.jank + '%'; e.hype.closest('.stat').hidden = s.stage < 2; e.tape.closest('.stat').hidden = s.stage < 4 && !s.tapes;
+    set(e.cash, '$' + short(s.cash)); set(e.slop, s.flow > .02 && s.earned > 0 ? `+$${short(s.flow * 60)}/min` : 'no income yet'); set(e.tps, `<b>IQ ${s.brain > 11 ? '∞' : short(2 * BRAINS[s.brain].x)}</b> ${short(this.sim.tps)} thinks/s`); e.hype.style.width = s.hype + '%'; e.tape.style.width = this.sim.jank + '%'; e.hype.closest('.stat').hidden = s.stage < 2; e.tape.closest('.stat').hidden = s.stage < 4 && !s.tapes;
     set(e.goal, `<h3>${S.title}</h3><span class="no">${s.stage + 1}/${STAGES.length}</span><ul>${S.goals.map((g, i) => { const p = this.sim.progress(g), y = s.ticks?.[i]; return `<li data-i="${i}" class="${y ? 'y' : ''}"><span>${g[2]}</span>${y || p.n === 1 ? '' : `<em>${g[0] === 'rank' ? '#' + this.sim.rank : short(Math.min(p.v, p.n)) + '/' + short(p.n)}</em>`}</li>`; }).join('')}${s.promise ? `<li style="color:#a6341a"><span>You promised ${short(s.promise.tps)} thinks/s</span><em>${Math.max(0, s.promise.end - s.t) | 0}s</em></li>` : ''}</ul>`);
     set(e.glist, s.gigs.map(g => `<div class="gg ${s.t > g.end - 15 ? 'late' : ''}"><div>${g.who}</div><div class="t"><i style="width:${100 - g.left / g.work * 100 | 0}%"></i></div></div>`).join(''));
     this.reveal(); if (!e.rk.hidden) set(e.rk.querySelector('b'), '#' + this.sim.rank);
@@ -59,12 +59,16 @@ export class UI {
     if (t === this.ct) return; this.ct = t; this.ce?.remove(); this.ce = null; if (t) { this.ce = $('div', 'coach paper taped'); this.ce.innerHTML = t; this.h.append(this.ce); }
   }
   news(t, c = '') { const d = $('div', c); d.innerHTML = t; this.e.news.append(d); while (this.e.news.children.length > 3) this.e.news.firstChild.remove(); setTimeout(() => d.remove(), 3200 + d.textContent.length * 28); }
+  // the number on top gets a kick when Crumb got cleverer
+  pump() { const b = this.sim.s.brain, k = BRAINS[b].x / BRAINS[b - 1].x, e = this.e.tps; this.hud(); e.classList.remove('pump'); void e.offsetWidth; e.classList.add('pump'); const c = this.w.crumb; if (b < 12) this.float({ ...this.sim.crumbPos, y: c.h + .5 }, `<b class="times">x${k % 1 ? k.toFixed(1) : k}</b>`); }
   // ---- things pinned to the world --------------------------------------------------------------------
   mark(key, pos, html) { let m = this.marks.get(key); if (!m) { m = { el: $('div', 'mk') }; el('marks').append(m.el); this.marks.set(key, m); } m.pos = pos; if (html != null) m.el.innerHTML = html; return m.el; }
   unmark(k) { const m = this.marks.get(k); if (m) { m.el.remove(); this.marks.delete(k); } }
   clearMarks() { for (const k of [...this.marks.keys()]) this.unmark(k); }
   frame() { for (const [k, m] of this.marks) { const p = m.pos(); if (!p) { this.unmark(k); continue; } const q = this.w.screen(p); if (/^(i|s|pop|door|n\d|z)/.test(k)) { const a = k === 'pop' ? Math.min(this.w.w / 2, (m.el.firstChild.offsetWidth || 200) / 2 + 6) : k.startsWith('say') ? 95 : k === 'door' || k[0] === 'z' ? 62 : k[0] === 's' ? 52 : 30; q.x = Math.max(a, Math.min(this.w.w - a, q.x)); q.y = Math.max(k === 'pop' ? 230 : k === 'door' ? 220 : 130, Math.min(this.w.h - 90, q.y)); } m.el.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; if (m.tick) m.tick(); } }
   float(p, text, bad) { const k = 'f' + Math.random(), v = new THREE.Vector3(p.x, p.y ?? 1.2, p.z); this.mark(k, () => v, `<div class="fl ${bad ? 'bad' : ''}">${text}</div>`); setTimeout(() => this.unmark(k), 1200); }
+  // Crumb says something, as clever as it is by now
+  crumb(kind) { this.say(crumbSays(kind, this.sim.s.brain)); }
   say(text, who = 'crumb') {
     const w = this.w, pos = who === 'crumb' ? () => w.crumb && new THREE.Vector3(w.crumb.root.position.x, w.crumb.h + .25, w.crumb.root.position.z) : () => { const a = this.sim.workers[who]; return a && new THREE.Vector3(a.x, 1.25, a.z); };
     if (who === 'crumb') { w.crumb.face.talk = Math.min(2.4, .4 + text.length * .045); for (let i = 0; i < Math.min(6, 1 + text.length / 7); i++) setTimeout(() => snd.any('crumb_blip', 5, { rate: 1.25 - this.sim.s.brain * .045 + Math.random() * .2, vol: .7 }), i * 92); }
@@ -125,8 +129,8 @@ export class UI {
   ghostTo(p) { const M = this.mode, L = this.sim.L, [w, d] = this.sim.size(M), c = Math.max(0, Math.min(L.cols - w, Math.round(p.x + (L.cols - w) / 2))), r = Math.max(0, Math.min(L.rows - d, Math.round(p.z + (L.rows - d) / 2))); if (c !== M.c || r !== M.r) { M.c = c; M.r = r; snd.play('ui_tap', { vol: .35, gap: .06 }); this.ghost(); } }
   confirm() {
     const M = this.mode, sim = this.sim; if (!M.ok) { snd.play('ui_no'); return; }
-    if (M.uid) { sim.move(M.uid, M.c, M.r, M.rot); this.endMode(); const it = sim.item(M.uid); if (it.feed == null && sim.needsFeed(it) && (it.phase == null || it.phase === 3)) this.cable(M.uid); return; }
-    const it = sim.buy(M.id, M.c, M.r, M.rot); this.endMode(); if (!it) { snd.play('ui_no'); return; } if (ITEMS[M.id].k === 'mega' && !it.on) this.news('Tap it to build the rest.'); else if (sim.needsFeed(it)) this.cable(it.uid);
+    if (M.uid) { sim.move(M.uid, M.c, M.r, M.rot); this.endMode(); const it = sim.item(M.uid); if (it.feed == null && sim.needsFeed(it) && (it.phase == null || it.phase === 3) && !(sim.can('plug') && sim.findSocket(it))) this.cable(M.uid); return; }
+    const it = sim.buy(M.id, M.c, M.r, M.rot); this.endMode(); if (!it) { snd.play('ui_no'); return; } if (ITEMS[M.id].k === 'mega' && !it.on) this.news('Tap it to build the rest.'); else if (sim.needsFeed(it) && !(sim.can('plug') && sim.findSocket(it))) this.cable(it.uid);
   }
   cable(uid) {
     this.endMode(); const sim = this.sim, it = sim.item(uid); if (!it) return; this.mode = { type: 'cable', uid }; snd.play('cable_grab'); this.h.querySelector('.dock').style.display = 'none'; const ids = [...sim.outlets.map(o => o.id), ...sim.s.items.filter(i => ITEMS[i.id].sockets && i.uid !== uid && (ITEMS[i.id].k !== 'mega' || i.on)).map(i => i.uid)]; let any = 0;
@@ -137,7 +141,7 @@ export class UI {
   // nearest socket to a point on screen
   near(x, y) { let best = null, bd = 62; for (const [k, m] of this.marks) if (k[0] === 's' && !k.startsWith('say')) { const id = isNaN(k.slice(1)) ? k.slice(1) : +k.slice(1), p = this.w.screen(this.w.srcPos(id)), q = this.w.screen(m.pos()), d = Math.min(Math.hypot(p.x - x, p.y - y), Math.hypot(q.x - x, q.y - 14 - y)); if (d < bd) { bd = d; best = id; } } return best; }
   endMode() { const M = this.mode; this.mode = null; this.bar?.remove(); this.bar = null; this.w.hideGhost(); if (M?.uid) { this.w.dragCable(M.uid, null); const m = this.w.items.get(M.uid); if (m) m.root.visible = true; } for (const k of [...this.marks.keys()]) if (k[0] === 's' && !k.startsWith('say')) this.unmark(k); this.h.querySelector('.dock').style.display = ''; }
-  async talk(done) { const [q, ...a] = pick(TALKS), d = full(`<h1 class="d" style="max-width:440px">"${q}"</h1><div class="pick">${a.map(x => `<button class="paper" data-v="${x[1]}"><h3>${x[0]}</h3></button>`).join('')}</div>`); this.game.pause++; const v = await tap(d, 'button'); d.remove(); this.game.pause--; const ok = +v; this.w.crumb.face.set(ok ? 'happy' : 'bad', 4); this.say(ok ? pick(CRUMB.calm) : 'oh. ok. i\'ll just be over here then'); if (!ok) { this.sim.s.hype = Math.max(0, this.sim.s.hype - 6); } else { this.sim.s.xp = Math.min(this.sim.xpNeed, this.sim.s.xp + this.sim.xpNeed * .05); if (Math.random() < .25) this.sim.learn('people', 1); } }
+  async talk(done) { const big = this.sim.s.brain > 6, [q, ...a] = pick(big ? TALKS_BIG : TALKS), d = full(`<h1 class="d" style="max-width:440px">"${q}"</h1><div class="pick">${a.map(x => `<button class="paper" data-v="${x[1]}"><h3>${x[0]}</h3></button>`).join('')}</div>`); this.game.pause++; const v = await tap(d, 'button'); d.remove(); this.game.pause--; const ok = +v; this.w.crumb.face.set(ok ? 'happy' : 'bad', 4); ok ? this.crumb('calm') : this.say(big ? 'I see. I\'ll be over here, being right.' : 'oh. ok. i\'ll just be over here then'); if (!ok) { this.sim.s.hype = Math.max(0, this.sim.s.hype - 6); } else { this.sim.s.xp = Math.min(this.sim.xpNeed, this.sim.s.xp + this.sim.xpNeed * .05); if (Math.random() < .25) this.sim.learn('people', 1); } }
   call() { this.ring?.remove(); const b = this.ring = $('button', 'call paper'); b.innerHTML = `${icon('phone')} The shark is calling`; this.h.append(b); snd.play('phone_ring'); snd.duck(2); const iv = setInterval(() => snd.play('phone_ring'), 4000); const off = () => { clearInterval(iv); b.remove(); this.ring = null; }; b.onclick = () => { off(); this.close(); this.endMode(); this.game.pitch(); }; setTimeout(() => { if (this.ring === b) { off(); this.game.missed(); } }, 40000); }
   settings() {
     this.game.pause++; snd.play('ui_open'); const q = this.w.q, d = full(`<div class="paper taped"><h1>Settings</h1><p>Music</p><input type="range" class="m" min="0" max="100" value="${snd.vol.music * 100}" aria-label="Music"><p>Sounds</p><input type="range" class="s" min="0" max="100" value="${snd.vol.sfx * 100}" aria-label="Sounds"><p>Prettiness</p><div class="tabs">${['Fast', 'Nice', 'Fancy'].map((n, i) => `<button data-q="${i}" class="${i === q ? 'on' : ''}">${n}</button>`).join('')}</div><p style="font-size:12.500px;color:#6d5f58">Drag to look around, pinch to zoom, two fingers (or right mouse, or Q and E) to turn. Space changes the speed. Saves by itself.</p>${canInstall() ? '<button class="btn l inst" style="margin-bottom:10px">Put it on my phone</button>' : ''}<div style="display:flex;gap:8px;justify-content:center"><button class="btn r">Start over</button><button class="btn ok">Back to it</button></div></div>`);

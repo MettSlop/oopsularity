@@ -34,3 +34,10 @@ Screens and LEDs glow mint, mustard or tomato.
 ## Crumb, the AI
 Lives in whatever kitchen appliance is big enough: toaster, microwave, washing machine, fridge, a totem of
 fused appliances, and finally a floating ball of all of them. Its face is drawn by the game on its screen.
+
+## Brains
+This is the heart of it: Crumb goes from slightly dumber than a brick to a singularity, and you should feel every step.
+Each of the 12 brains multiplies every think in the building (`BRAINS` in `data.js`), so one training run is worth more
+than a room full of machines, and prices grow to match. Each brain also learns to do one thing by itself, changes its
+face, has more thoughts circling its head, and answers the same seven questions better than the last one. It babbles up
+to brain 2, writes in small letters up to 4, is cleverer than the raccoon from 5, and knows what happens next from 9.

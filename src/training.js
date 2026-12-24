@@ -1,8 +1,8 @@
 // Training: pick how brave you are, look at the odds, then watch the graphs and hope.
 import { icon } from './icons.js';
-import { TRAITS, SKILLS, SKILL_MAX } from './data.js';
+import { TRAITS, SKILLS, SKILL_MAX, BRAINS } from './data.js';
 import { TRAIN } from './lines.js';
-import { full, tap, card } from './moments.js';
+import { full, tap, card, pic, face as portrait } from './moments.js';
 import * as snd from './audio.js';
 const pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = k => 1 - (1 - k) ** 3, step = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const C = { bg: '#0c2226', grid: '#17393e', mint: '#9fe0c4', must: '#f0b13c', tom: '#ff7a52', cream: '#f6e7c8', dim: '#5f9a94' }, ZONE = ['#e4572e', '#3f9f97', '#f0b13c', '#d9f7ea'];
@@ -19,7 +19,7 @@ export async function training(sim, face) {
   }
   const d = full(`<h1 class="d">${last ? 'The last training run' : 'Training run ' + (runs.length + 1)}</h1><p style="max-width:360px">${last ? TRAIN.last : s.brain === 1 ? TRAIN.first : pick(TRAIN.intro)}</p><div class="pick plans">${['safe', 'usual', 'send'].map(p => { const o = sim.odds(p), T = TRAIN.plans[p]; return `<button class="paper" data-v="${p}"><h3>${T[0]}</h3><p>${T[1]}</p>${oddsBar(o)}<small>If it flops you keep ${Math.round(sim.keeps(p) * 100)}% of the study</small></button>`; }).join('')}</div><div class="key">${TRAIN.out.map((n, i) => `<span><i style="background:${ZONE[i]}"></i>${n}</span>`).join('')}</div>${sim.jank > 25 ? `<p style="font-size:13px;color:#ffb59c">All that tape is making it worse.</p>` : ''}<button class="btn l" data-v="no">Not yet</button>`);
   const plan = await tap(d, 'button'); d.remove(); if (plan === 'no') return null;
-  const out = sim.roll(plan); await show(sim, face, out, sim.odds(plan), last, skill); return { out, plan, skill };
+  const out = sim.roll(plan), test = pick(TRAIN.tests); await show(sim, face, out, sim.odds(plan), last, skill, test); return { out, plan, skill, test };
 }
 
 // what the wrongness does on its way: every run wobbles in the middle, the end depends on the dice
@@ -30,8 +30,11 @@ function curve(out, seed) {
     if (out === 0) return v + k * k * 9 + Math.abs(n(u, 160)) * k * 2.6; if (out === 1) return mix(v, .13, step(0, .12, k)); if (out === 2) return mix(v, .06, step(.02, .07, k)); return mix(v, -.3, step(.03, .15, k));
   };
 }
-function show(sim, face, out, odds, last, skill) {
-  const LEN = window.TRAIN_LEN || (last ? 17 : 12.5), seed = Math.random() * 50 + 1, L = curve(out, seed), brain = sim.s.brain, S = pick(TRAIN.tests), skills = Object.entries(SKILLS).map(([k, K]) => { const a = sim.s.skills[k] / SKILL_MAX, up = k === skill ? out : last ? 10 : 0; return { n: K.name, a, to: Math.min(1, a + up / SKILL_MAX), hot: k === skill || last }; });
+// words that are still coming out of the noise: n is how much of it is wrong
+const MESS = 'aeiouxzkw?#%*7~';
+const mess = (s, n, tick) => n <= 0 ? s : [...s].map((c, i) => c === ' ' || (Math.sin(i * 91.7 + 3) * 999 % 1 + 1) % 1 > n ? c : MESS[Math.abs(Math.sin(i * 12.9 + tick * 7.3) * 1e4 | 0) % MESS.length]).join('');
+function show(sim, face, out, odds, last, skill, S) {
+  const LEN = window.TRAIN_LEN || (last ? 17 : 12.5), seed = Math.random() * 50 + 1, L = curve(out, seed), brain = sim.s.brain, skills = Object.entries(SKILLS).map(([k, K]) => { const a = sim.s.skills[k] / SKILL_MAX, up = k === skill ? out : last ? 10 : 0; return { n: K.name, a, to: Math.min(1, a + up / SKILL_MAX), hot: k === skill || last }; });
   const d = full(`<div class="run"><canvas></canvas><div class="wheel">${oddsBar(odds)}<b></b></div><p>${TRAIN.hurry}</p></div>`), box = (d.style.background = '#0f1b21f5', d.firstChild), cv = box.querySelector('canvas'), g = cv.getContext('2d'), mark = box.querySelector('.wheel b');
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, W = cv.clientWidth, H = cv.clientHeight, q = Math.min(2, devicePixelRatio || 1); cv.width = W * q; cv.height = H * q; g.scale(q, q);
   // the marker drifts over the odds and comes to rest where the dice already fell
@@ -39,11 +42,11 @@ function show(sim, face, out, odds, last, skill) {
   const layers = clamp(3 + (brain / 3 | 0), 3, 6), rows = clamp(3 + (brain / 2 | 0), 3, 8), net = []; for (let i = 0; i < layers; i++) { const m = i === 0 || i === layers - 1 ? Math.max(2, rows - 2) : rows; net.push(Array.from({ length: m }, (_, j) => ({ y: (j + .5) / m, h: 0, w: Math.random() }))); }
   const pulses = [], bits = [], low = H < 330, GW = low ? W * .48 : W, O = low ? GW : 0, PW = W - O, GH = low ? H : H * .46, NY = low ? 14 : GH + 16, NH = H * (low ? .5 : .29), TY = NY + NH + 12; let t = 0, prev = performance.now(), fast = 1, stage = -1, typed = 0, text = '', done = 0, shake = 0, beat = 0;
   d.onpointerdown = () => { fast = 3.2; }; snd.music('m_training');
-  const say = i => { stage = i; text = S[i + 1]; typed = 0; snd.any('crumb_blip', 5, { rate: .7 + i * .15 }); };
+  const say = i => { stage = i; text = i === 0 ? S[1][brain - 1] : i === 1 ? S[1][brain] : S[2]; typed = i === 1 ? 99 : 0; snd.any('crumb_blip', 5, { rate: .7 + i * .15 }); };
   return new Promise(end_ => {
     const tick = now => {
       const dt = Math.min(.1, (now - prev) / 1000); prev = now; t += dt * fast; const u = Math.min(1, t / LEN), v = L(u), late = u > .8, heat = clamp(1 - v, 0, 1);
-      const want = u < .22 ? 0 : u < .48 ? 1 : u < .78 ? 2 : u < .95 ? stage : 3 + out; if (want !== stage) say(want); typed += dt * fast * 34; shake = Math.max(0, shake - dt * 2);
+      const want = u < .24 ? 0 : out === 0 && u > .9 ? 2 : 1; if (want !== stage) say(want); const fog = stage !== 1 ? 0 : out ? mix(1, 0, step(.24, .93, u) ** 1.6) : mix(1, .3, step(.24, .8, u)) + step(.8, .9, u); typed += dt * fast * 34; shake = Math.max(0, shake - dt * 2);
       face.set(late ? ['fire', 'happy', 'happy', 'wow'][out] : u > .28 && u < .44 ? 'bad' : 'think', .3); if (u > .3 && !beat) { beat = 1; snd.play('zap', { vol: .5 }); shake = .5; } if (late && beat === 1) { beat = 2; snd.play(out === 0 ? 'alarm' : out === 3 ? 'plasma_charge' : 'whoosh'); } if (late && out === 0) shake = Math.max(shake, .35); if (late && out === 3) shake = Math.max(shake, (u - .8) * 3);
       g.setTransform(q, 0, 0, q, 0, 0); g.fillStyle = C.bg; g.fillRect(0, 0, W, H); if (!calm && shake) g.translate((Math.random() - .5) * shake * 12, (Math.random() - .5) * shake * 12);
       // the graph
@@ -63,7 +66,7 @@ function show(sim, face, out, odds, last, skill) {
       const SX = O + PW * .6, SW = W - SX - 14; skills.forEach((k, i) => { const y = NY + 13 + i * NH / 4, p = clamp(k.hot ? late ? mix(k.a, k.to, step(0, .16, u - .8)) : k.a + (k.to === k.a && !last ? .06 : .04) * Math.abs(Math.sin(t * 3)) : k.a, 0, 1); g.textAlign = 'left'; g.font = '13px D'; g.fillStyle = k.hot ? C.cream : C.dim; g.fillText(k.n, SX, y); g.fillStyle = '#17393e'; g.fillRect(SX, y + 5, SW, 8); g.fillStyle = k.hot ? late && out ? C.mint : C.must : '#3d7672'; g.fillRect(SX, y + 5, SW * p, 8); });
       // Crumb trying the same question again and again
       const fs = Math.min(H - TY - 12, PW * .27), FX = O + 12, fw = fs * face.c.width / face.c.height; g.save(); g.beginPath(); g.roundRect(FX, TY, fw, fs, 10); g.clip(); g.drawImage(face.c, FX, TY, fw, fs); g.restore(); g.strokeStyle = '#2f7f7a'; g.lineWidth = 3; g.beginPath(); g.roundRect(FX, TY, fw, fs, 10); g.stroke();
-      g.textAlign = 'left'; g.fillStyle = C.dim; g.font = '500 13px R'; g.fillText(S[0], FX + fw + 14, TY + 16); g.fillStyle = C.cream; g.font = '500 16px R'; wrap(g, text.slice(0, typed | 0), FX + fw + 14, TY + 38, PW - fw - 40, 20);
+      g.textAlign = 'left'; g.fillStyle = C.dim; g.font = '500 13px R'; g.fillText(S[0], FX + fw + 14, TY + 16); g.fillStyle = C.cream; g.font = '500 16px R'; if (stage === 1 && fog > .02) g.fillStyle = fog > .5 ? C.dim : C.must; else if (stage === 1) g.fillStyle = C.mint; wrap(g, text, FX + fw + 14, TY + 38, PW - fw - 40, 20, s => mess(s, fog, t * 14 | 0), typed | 0);
       mark.style.left = clamp(marker(u), .01, .99) * 100 + '%';
       if (u < 1) return requestAnimationFrame(tick); if (!done) { done = 1; sim.s.lastSeed = [out, seed]; const f = document.createElement('div'); f.className = 'stamp'; f.style.color = ZONE[out]; f.textContent = TRAIN.out[out] + (out ? '!' : ''); box.append(f); snd.play(out ? 'train_good' : 'train_bad'); if (out === 3) { snd.play('plasma_ignite'); const x = document.createElement('div'); x.className = 'flash'; d.append(x); } if (out === 0) shake = 1; setTimeout(() => { done = 2; }, 1900); }
       done === 2 ? (d.remove(), end_()) : requestAnimationFrame(tick);
@@ -71,11 +74,22 @@ function show(sim, face, out, odds, last, skill) {
   });
 }
 let ghost, ghostOf; const this_ = sim => { const k = sim.s.lastSeed; if (ghostOf !== k) { ghostOf = k; ghost = curve(...k); } return ghost; };
-function wrap(g, s, x, y, w, lh) { let l = ''; for (const word of s.split(' ')) { if (g.measureText(l + word).width > w && l) { g.fillText(l, x, y); y += lh; l = ''; } l += word + ' '; } g.fillText(l, x, y); }
+function wrap(g, s, x, y, w, lh, fx = s => s, most = 999) { let l = '', n = 0; const put = () => { const a = l.slice(0, Math.max(0, most - n)); n += l.length; if (a) g.fillText(fx(a), x, y); }; for (const word of s.split(' ')) { if (g.measureText(l + word).width > w && l) { put(); y += lh; l = ''; } l += word + ' '; } put(); }
 
-export async function trainResult(sim, out, plan, skill, got) {
-  const [title, text, btn] = TRAIN.result[out]; await card(title, `<p>${text.replace('{brain}', `<b>brain ${sim.s.brain}</b>`)}</p>${got ? `<p class="gain">${icon(SKILLS[skill].icon)} <b>${SKILLS[skill].name} +${got}</b>, now ${sim.s.skills[skill]}</p>` : ''}${out === 3 && sim.s.brain < 12 ? '<p><b>The next run is already 40% full.</b></p>' : out ? '' : `<p>You kept <b>${Math.round(sim.keeps(plan) * 100)}%</b> of the study. The next try has better odds.</p>`}`, btn);
-  if (!out || sim.s.brain >= 12) return; const c = sim.traitChoices(out === 1 ? 2 : 3); if (!c.length) return;
-  const d = full(`<h1 class="d">Crumb learned something</h1><p>${TRAIN.trait}</p><div class="pick">${c.map(t => { const T = TRAITS[t]; return `<button class="paper" data-v="${t}"><h3>${icon(T.icon)} ${T.name}</h3><p>"${T.say}"</p><b>${T.fx}</b></button>`; }).join('')}</div>`);
+const nice = k => 'x' + (k > 1e3 ? '∞' : k % 1 ? k.toFixed(1) : k), num = n => n >= 1e15 ? '∞' : Math.round(n).toLocaleString('en');
+// Before and after: how clever it was, how clever it is, who it has just overtaken and what it can do now.
+async function grown(sim, out, skill, got, S) {
+  const b = sim.s.brain, A = BRAINS[b - 1], B = BRAINS[b], T = TRAIN.result[out], last = b === 12, img = B.face ? portrait(B.face) : B.pic ? pic(B.pic) : '', from = 2 * A.x, to = last ? 1e15 : 2 * B.x;
+  const d = full(`<div class="grow"><div class="l"><h1 class="d">${T[0]}</h1><div class="iq"><small>IQ</small><b>${num(from)}</b><em>${nice(B.x / A.x)}</em></div><p class="tp">Every machine now thinks <b>${last ? 'as much as it likes' : (B.x / A.x % 1 ? (B.x / A.x).toFixed(1) : B.x / A.x) + ' times as much'}</b>.</p><div class="than">${img ? `<img src="${img}" alt="">` : ''}<div><h2>${B.than}</h2><p>${B.say}</p></div></div></div><div class="r"><div class="paper qa"><small>${S[0]}</small><p class="old"><i>before</i>${S[1][b - 2]}</p><p class="now"><i>now</i><span></span></p></div>${B.can ? `<div class="paper can"><small>From now on it</small><h2>${B.new[0].replace(/^(Is|Does|Plugs|Updates|Flips|Whispers|Fixes|Buys)/, w => w.toLowerCase())}</h2><p>${B.new[1]}</p></div>` : ''}${got ? `<p class="gain">${icon(SKILLS[skill].icon)} <b>${SKILLS[skill].name} +${got}</b>, now ${sim.s.skills[skill]}${out === 3 && !last ? '. The next run is 40% full.' : ''}</p>` : ''}<button class="btn">${last ? 'Hello' : T[2]}</button></div></div>`);
+  let quick = 0; const nap = async s => { const end = performance.now() + s * 1000; while (performance.now() < end && !quick) await new Promise(r => setTimeout(r, 40)); }, q = s => d.querySelector(s), on = (s, sound) => { q(s)?.classList.add('on'); if (sound) snd.play(sound); }, done = tap(d, '.btn'); d.addEventListener('pointerdown', e => { if (!e.target.closest('.btn')) quick = 1; });
+  await nap(.5); snd.play('users_up'); for (let T0 = performance.now(), u = 0; u < 1; await new Promise(r => setTimeout(r, 30))) { u = quick ? 1 : Math.min(1, (performance.now() - T0) / (last ? 2600 : 1300)); q('.iq b').textContent = num(from * Math.pow(to / from, ease(u))); } q('.iq b').textContent = num(to);
+  on('.iq', 'train_good'); on('.tp'); await nap(.55); on('.than', 'rank_up'); await nap(.8); on('.qa', 'page'); await nap(.7); const s = S[1][b - 1], o = q('.now span'); for (let i = 0; i <= s.length; i++) { o.textContent = quick ? s : s.slice(0, i); if (quick) break; if (i % 3 === 0) snd.any('crumb_blip', 5, { rate: 1.25 - b * .045, vol: .6 }); await nap(.032); }
+  on('.now'); await nap(.4); on('.can', 'unlock'); await nap(.25); on('.gain'); on('.btn'); await done; d.remove();
+}
+export async function trainResult(sim, out, plan, skill, got, test) {
+  if (!out) { const [title, text, btn] = TRAIN.result[0]; await card(title, `<p>${text}</p><p>You kept <b>${Math.round(sim.keeps(plan) * 100)}%</b> of the study. The next try has better odds.</p>`, btn); return; }
+  await grown(sim, out, skill, got, test);
+  if (sim.s.brain >= 12) return; const c = sim.traitChoices(out === 1 ? 2 : 3); if (!c.length) return;
+  const d = full(`<h1 class="d">It also picked up a habit</h1><p>${TRAIN.trait}</p><div class="pick">${c.map(t => { const T = TRAITS[t]; return `<button class="paper" data-v="${t}"><h3>${icon(T.icon)} ${T.name}</h3><p>"${T.say}"</p><b>${T.fx}</b></button>`; }).join('')}</div>`);
   sim.addTrait(await tap(d, 'button')); snd.play('levelup'); d.remove();
 }

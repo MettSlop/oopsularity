@@ -9,7 +9,8 @@ Scramble from the bins to a frontier AI lab, and then to an actual singularity, 
 
 - Buy "computers", drag the cables, keep them cool, do not ask where the trolley came from.
 - Repair things properly, or tape them. Tape is quick. Tape is also why things break.
-- Give Crumb something to read, press the button and watch a graph you don't understand.
+- Give Crumb something to read, press the button and watch a graph you don't understand. It starts out slightly
+  dumber than a brick (IQ 2). Every training run multiplies everything, and at some point it stops needing you.
 - Invent apps, read the reviews, climb the Chart past nine other AIs.
 - Answer the door. Somebody always wants something.
 - 35 company steps, six places, 41 machines, four colleagues, one shark, six endings and a fridge full of magnets.
@@ -29,6 +30,7 @@ Static files and three.js, no build step: `node tools/serve.mjs`, then open http
 | `tools/blender`, `tools/audio` | scripts that make all models, bakes, music and sounds |
 | `test/bot.mjs` | plays the whole game in seconds, for balancing |
 | `test/tour.mjs` | opens every menu in a busy room and takes pictures |
+| `test/train.mjs`, `test/smart.mjs` | one training run, and Crumb with every kind of brain |
 
 `docs/DIRECTION.md` says what it should feel like. Original characters, art, writing and music; `lib/` is three.js (MIT),
 fonts are Darumadrop One and Rubik (OFL).
