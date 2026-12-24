@@ -10,6 +10,7 @@ import { ITEMS, crumbForm } from './data.js';
 import { Fx } from './fx.js';
 import { Face } from './face.js';
 import { Huge, Orbit } from './huge.js';
+import { Backdrop } from './backdrops.js';
 import { box as fridge } from './fridge.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
@@ -66,15 +67,16 @@ export class World {
     if (this.room) this.scene.remove(this.room);
     this.room = g.scene; this.spins = []; this.flick = [];
     this.room.traverse(o => {
-      if (/^spinY?_/.test(o.name)) this.spins.push(o); if (o.name.startsWith('flicker_')) this.flick.push(o);
+      if (o.name === 'glow_cities') this.city = o.geometry; if (/^spinY?_/.test(o.name)) this.spins.push(o); if (o.name.startsWith('flicker_')) this.flick.push(o);
       if (o.isMesh && o.material.map && !o.material.isMeshBasicMaterial) { const m = o.material.map; m.anisotropy = 4; o.material = new THREE.MeshBasicMaterial({ map: m, name: o.material.name, side: o.material.side, transparent: o.material.transparent, opacity: o.material.opacity }); }
     });
     this.scene.add(this.room);
-    this.scene.background = new THREE.Color(L.sky); this.key.color.set(L.key); this.hemi.color.set(L.fill);
+    document.body.dataset.place = place; document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.body).getPropertyValue('--night').trim() || L.sky);
+    this.scene.background = new THREE.Color(L.sky); this.key.color.set(L.key); this.key.intensity = L.keyI ?? 1.85; this.hemi.color.set(L.fill); this.hemi.groundColor.set(L.ground ?? '#5b4636'); this.hemi.intensity = L.fillI ?? 1.15;
     this.scene.fog = null;
     if (this.stars) { this.scene.remove(this.stars); this.stars = null; }
-    if (place === 'moon') this.makeStars(); if (this.sea) { this.scene.remove(this.sea); this.sea = null; } if (L.sea) this.makeSea(L);
-    const s = Math.max(L.cols, L.rows) * .72 + 1.5, c = this.key.shadow.camera; c.left = c.bottom = -s; c.right = c.top = s; c.near = 1; c.far = 40; c.updateProjectionMatrix(); this.key.position.set(5, 10, 3.75).multiplyScalar(1.4);
+    if (place === 'moon') this.makeStars(); if (this.sea) { this.scene.remove(this.sea); this.sea = null; } if (L.sea) this.makeSea(L); this.back?.dispose(); this.back = new Backdrop(this, place, L, new THREE.Box3().setFromObject(this.room)); this.fill(place === 'pool' && L);
+    const s = Math.max(L.cols, L.rows) * .72 + 1.5, c = this.key.shadow.camera; c.left = c.bottom = -s; c.right = c.top = s; c.near = 1; c.far = 40; c.updateProjectionMatrix(); this.key.position.set(...(L.keyPos || [5, 10, 3.75])).setLength(16.5);
     const span = Math.max(L.cols, L.rows), fit = this.w < this.h ? span * 2.35 / Math.max(.5, this.cam.aspect * 1.25) : span * 2.15;
     this.maxD = fit * 1.25; Object.assign(this.want, { yaw: Math.PI / 4, pitch: .74, dist: fit, x: 0, z: 0 }); this.view.dist = fit * 1.5; this.view.yaw = .3; this.view.x = this.view.z = 0;
     for (const m of this.items.values()) this.scene.remove(m.root); this.items.clear();
@@ -96,15 +98,27 @@ export class World {
   // the harbour: slow swell, lines of foam, and it fades into the evening
   makeSea(L) {
     const m = new THREE.ShaderMaterial({
-      uniforms: { t: { value: 0 }, deep: { value: new THREE.Color(L.sea?.deep || '#12505a') }, lit: { value: new THREE.Color(L.sea?.lit || '#2f8f8c') }, foam: { value: new THREE.Color('#f3ead2') }, sky: { value: new THREE.Color(L.sky) }, half_: { value: new THREE.Vector2(L.cols / 2 + .35, L.rows / 2 + .35) } },
+      uniforms: { t: { value: 0 }, go: { value: 0 }, sun: { value: new THREE.Color(L.sea?.sun || '#ffb35c') }, deep: { value: new THREE.Color(L.sea?.deep || '#12505a') }, lit: { value: new THREE.Color(L.sea?.lit || '#2f8f8c') }, foam: { value: new THREE.Color('#f3ead2') }, sky: { value: new THREE.Color(L.sky) }, half_: { value: new THREE.Vector2(L.cols / 2 + .35, L.rows / 2 + .35) } },
       vertexShader: 'varying vec3 w; uniform float t; void main(){ vec4 p=modelMatrix*vec4(position,1.); p.y+=sin(p.x*.55+t*.9)*.09+sin(p.z*.7-t*.7)*.08; w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
-      fragmentShader: `varying vec3 w; uniform float t; uniform vec3 deep, lit, foam, sky; uniform vec2 half_;
-        void main(){ vec2 p=w.xz; p+=vec2(sin(p.y*.9+t*.5),cos(p.x*.8-t*.4))*.35; float a=sin(p.x*1.3+t*.8)+sin(p.y*1.7-t*.6)+sin((p.x+p.y)*.9+t*.45); vec3 c=mix(deep,lit,smoothstep(-2.,2.6,a));
+      fragmentShader: `varying vec3 w; uniform float t, go; uniform vec3 deep, lit, foam, sky, sun; uniform vec2 half_;
+        float vh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(vh(i),vh(i+vec2(1,0)),f.x),mix(vh(i+vec2(0,1)),vh(i+vec2(1,1)),f.x),f.y); }
+        void main(){ vec2 p=w.xz; p.x-=go*2.6; p+=vec2(sin(p.y*.9+t*.5),cos(p.x*.8-t*.4))*.35; float a=sin(p.x*1.3+t*.8)+sin(p.y*1.7-t*.6)+sin((p.x+p.y)*.9+t*.45); vec3 c=mix(deep,lit,smoothstep(-2.,2.6,a));
         float l=smoothstep(.93,.99,sin(a*2.1+p.x*.35)*.5+.5)*smoothstep(.6,2.2,a); c=mix(c,foam,l*.55); vec2 d=max(abs(w.xz)-half_,0.); float e=length(d); c=mix(c,foam,smoothstep(.75,.35,e+sin(w.x*1.5+w.z*1.3+t*1.1)*.11+sin(w.x*3.7-w.z*3.1-t*.8)*.05)*.8);
-        c=mix(c,sky,smoothstep(12.,34.,length(w.xz))); gl_FragColor=vec4(c,1.);
+        float x=(w.x-w.z)*.7071, z=(w.x+w.z)*.7071, gl=vn(vec2(x*.9+t*.25,z*4.6-t*.7+vn(vec2(x*.5,t*.3))*2.))*.65+vn(vec2(x*2.3-t*.4,z*8.+t))*.35; c+=sun*exp(-pow((x+3.)/(5.+.12*abs(z-20.)),2.))*(.2+.95*smoothstep(.6,.7,gl)); c=mix(c,sky,smoothstep(16.,46.,length(w.xz))*.85); gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
         }` });
     this.sea = new THREE.Mesh(new THREE.PlaneGeometry(120, 120, 90, 90).rotateX(-Math.PI / 2), m); this.sea.position.y = L.seaY ?? -1.25; this.sea.frustumCulled = false; this.scene.add(this.sea);
+  }
+  // water in the pool: a block of it, as high as the tap was left on
+  fill(L) {
+    if (this.wet) { this.wet.removeFromParent(); this.wet = null; } if (!L) return; this.pour = this.sim.water;
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, k: { value: 0 }, s: { value: new THREE.Vector2(L.cols, L.rows) } },
+      vertexShader: 'varying vec3 w, n; uniform float t; void main(){ vec4 p=modelMatrix*vec4(position,1.); if(position.y>.5) p.y+=sin(p.x*1.4+t*1.7)*.022+sin(p.z*1.8-t*1.3)*.022; w=p.xyz; n=normal; gl_Position=projectionMatrix*viewMatrix*p; }',
+      fragmentShader: `varying vec3 w, n; uniform float t, k; uniform vec2 s;
+        void main(){ vec3 c=vec3(.05,.45,.8); float a=.5; if(n.y>.5){ vec2 p=w.xz*1.5; for(int i=0;i<3;i++) p+=vec2(sin(p.y*1.3+t*.7+float(i)),cos(p.x*1.2-t*.6))*.42; float l=pow(1.-abs(sin(p.x)*sin(p.y)),9.); vec2 d=s*.5-abs(w.xz); float e=min(d.x,d.y); c=mix(vec3(.08,.55,.85),vec3(.75,.95,1.),l*.75+smoothstep(.16,.02,e+sin(w.x*6.+w.z*5.+t*2.)*.025)*.8); a=.34+.16*k+l*.3; } else a=.42+.25*smoothstep(1.,0.,w.y); gl_FragColor=vec4(c,a);
+#include <colorspace_fragment>
+        }` });
+    this.wet = new THREE.Mesh(new THREE.BoxGeometry(L.cols, 1, L.rows, 28, 1, 24).translate(0, .5, 0), m); this.wet.renderOrder = 3; this.wet.visible = false; this.lvl = this.pour; this.scene.add(this.wet);
   }
   makeGrid() { const g = new THREE.InstancedMesh(new THREE.PlaneGeometry(.9, .9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: .5, depthWrite: false }), 200); g.renderOrder = 2; g.visible = false; g.frustumCulled = false; return g; }
   // coloured floor while building: warm where it is hot, cool where it is cold, dark where taken
@@ -248,8 +262,11 @@ export class World {
   frame(dt, t) {
     const sim = this.sim, v = this.view, w = this.want, fx = this.fx; for (const k of ['yaw', 'pitch', 'dist', 'x', 'z']) v[k] = damp(v[k], w[k], 7, dt);
     this.shake = Math.max(0, this.shake - dt * 1.6); const sh = this.shake ** 2 * .35, cp = Math.cos(v.pitch);
-    this.cam.position.set(v.x + Math.sin(v.yaw) * cp * v.dist + Math.sin(t * 61) * sh, v.y + Math.sin(v.pitch) * v.dist + Math.sin(t * 47) * sh, v.z + Math.cos(v.yaw) * cp * v.dist); if (this.sea) { this.sea.material.uniforms.t.value = t; this.cam.up.set(Math.sin(t * .55) * .011, 1, 0).applyAxisAngle(V(0, 1, 0), v.yaw); } else this.cam.up.set(0, 1, 0); this.cam.lookAt(v.x, v.y, v.z);
-    for (const o of this.spins || []) turn(o, dt * (o.name.startsWith('spin_clock') ? .1 : o.name.startsWith('spinY') ? 1.4 : 2.4));
+    this.cam.position.set(v.x + Math.sin(v.yaw) * cp * v.dist + Math.sin(t * 61) * sh, v.y + Math.sin(v.pitch) * v.dist + Math.sin(t * 47) * sh, v.z + Math.cos(v.yaw) * cp * v.dist); this.back?.frame(dt, t); const Y = sim.s.toy, sailing = Y.sail?.t > 0, spin = sim.s.place === 'laundry' && Y.wash === 3; if (this.back) this.back.go = sailing || spin ? 1 : sim.s.place === 'laundry' && Y.wash === 2 ? .5 : 0; if (spin && !this.finale) { const k = .012 * (1 + Math.sin(t * .8) * .6); this.cam.position.x += Math.sin(t * 53) * k; this.cam.position.y += Math.sin(t * 47) * k; }
+    if (this.city && sim.s.place === 'moon') this.city.setDrawRange(0, 3 * Math.ceil(this.city.index.count / 3 * clamp((Math.log10(sim.users + 1) - 7) / 3.5, .04, 1))); // everybody who's up late talking to a toaster
+    if (this.wet) { const L = this.lvl = damp(this.lvl, this.pour ?? 0, 1.8, dt); this.wet.visible = L > .015; this.wet.scale.y = .04 + L * .92; this.wet.material.uniforms.t.value = t; this.wet.material.uniforms.k.value = L; if (L > .05) for (const A of this.actors.values()) { const W = sim.workers[A.id]; if (W && (W.act === 'run' || W.act === 'walk') && Math.random() < dt * 9) fx.puff({ x: W.x, y: L * .9, z: W.z }, 1, '#e6f8ff'); } }
+    if (this.sea) { this.sea.material.uniforms.t.value = t; this.sea.material.uniforms.go.value = this.back?.drift || 0; const roll = this.roll = damp(this.roll || 0, this.storm > 0 ? .075 : sailing ? .024 : .011, 1.2, dt); this.storm = Math.max(0, (this.storm || 0) - dt); this.cam.up.set(Math.sin(t * (this.storm > 0 ? 1.5 : .55 + roll * 8)) * roll, 1, 0).applyAxisAngle(V(0, 1, 0), v.yaw); } else this.cam.up.set(0, 1, 0); this.cam.lookAt(v.x, v.y, v.z);
+    for (const o of this.spins || []) turn(o, dt * (1 + (this.back?.now || 0) * 4) * (o.name.startsWith('spin_clock') ? .1 : o.name.startsWith('spinY') ? 1.4 : 2.4));
     for (const o of this.flick || []) o.visible = Math.sin(t * 3.1) + Math.sin(t * 7.7) * .7 > -1.1 || Math.sin(t * 60) > 0;
     for (const p of sim.L.smoke || []) if (Math.random() < dt * 2.2) fx.smoke({ x: p[0], y: p[1], z: p[2] }, 1, '#9fb0ac');
     for (const M of this.items.values()) {

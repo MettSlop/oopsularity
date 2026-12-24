@@ -2,9 +2,9 @@
 import math, random
 from env_lib import *
 
-def palette(E, grime=.25):
-    """Common materials + glows."""
-    m = E.mat
+def palette(E, grime=.25, **re):
+    """Common materials + glows. palette(E, .1, teal='#..') swaps a colour in this room only; a glow made before this call wins."""
+    m = lambda n, c, *a, **k: E.mat(n, re.get(n, c), *a, **k)
     m('steel', '#8d979b', .38, .75, var=.12, grime=grime); m('dsteel', '#4a5257', .45, .7, var=.15, grime=grime); m('chrome', '#c9d2d4', .18, 1, var=.04, grime=grime*.5)
     m('rubber', '#25242a', .65, var=.1, grime=.1); m('ink', '#2c2732', .5, var=.12, grime=grime); m('plum', '#5b4c60', .6, var=.12, grime=grime)
     m('cream', '#efdcb8', .55, var=.1, grime=grime); m('white', '#eee9dc', .45, var=.06, grime=grime); m('mint', '#8fd3b6', .5, var=.1, grime=grime); m('teal', '#2f7f7a', .5, var=.14, grime=grime); m('dteal', '#1f5557', .55, var=.15, grime=grime)

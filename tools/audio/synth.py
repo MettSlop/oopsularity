@@ -83,6 +83,7 @@ BODY = {
     'violin': ([275, 460, 540, 1050, 2300], [.5, .5, .4, .35, .25], [.12, .09, .07, .04, .02]),
     'bass': ([62, 98, 190, 390, 800], [.15, .7, .6, .4, .2], [.2, .18, .12, .06, .03]),
     'uke': ([240, 410, 730, 1500], [.5, .5, .4, .3], [.1, .08, .05, .03]),
+    'gtr': ([98, 205, 390, 640, 1150], [.35, .6, .5, .35, .25], [.16, .12, .08, .05, .03]),
 }
 
 
@@ -120,6 +121,8 @@ def pluck(m, dur, vel=.8, t60=1.2, bright=.5, pick=.18, body=None, damp=.05, rr=
 
 def pizz(m, dur=.3, vel=.8, rr=0): return pluck(m, min(dur, .35), vel, .55, .42, .22, 'violin', .06, rr)
 def uke(m, dur=.5, vel=.8, rr=0): return pluck(m, dur, vel, .9, .55, .2, 'uke', .05, rr)
+def nylon(m, dur=.5, vel=.8, rr=0): return pluck(m, dur, vel, 1.7, .33, .32, 'gtr', .06, rr)
+def twang(m, dur=.5, vel=.8, rr=0): return pluck(m, dur, vel, 2.6, .74, .09, None, .05, rr)
 
 
 @lru_cache(None)
@@ -171,6 +174,14 @@ def celesta(m, dur=1, vel=.8, rr=0):
     f = hz(m); d = 2.6 * 2 ** (-(m - 72) / 24)
     y = modes(d * 1.0 + .3, f * np.array([1, 2.0, 3.0, 4.01, 6.7]), [1, .2, .06, .16 * vel, .05 * vel], d * np.array([1, .6, .4, .3, .1]))
     return fade(y * vel * .5, .002, .1)
+
+
+@lru_cache(None)
+def vibes(m, dur=1, vel=.8, rr=0, motor=5.2):
+    """aluminium bars, a felt mallet and a little fan going round underneath"""
+    f = hz(m); d = 5.0 * 2 ** (-(m - 65) / 20); sec = min(dur + .5, d); y = modes(sec, f * np.array([1, 3.99, 10.1]), [1, .22 * vel, .05 * vel], d * np.array([1, .28, .06])); t = np.arange(len(y)) / SR
+    y *= 1 - .22 * (1 + np.sin(PI2 * motor * t + rr)) * np.clip(t / .15, 0, 1); y += filt(np.random.default_rng(rr).standard_normal(len(y)), 250, 1500) * np.exp(-t * 170) * .16 * vel
+    return fade(y * np.where(t < dur, 1, np.exp(-(t - dur) / .11)) * vel * .55, .0015, .04)
 
 
 @lru_cache(None)
@@ -240,6 +251,19 @@ def clap(vel=.8, rr=0):
     for i, d in enumerate([0, .011, .021, .032 + .004 * r.random()]):
         k = n_(d); y[k:] += (np.exp(-(t[:len(y) - k]) * (170 if i < 3 else 24))) * r.standard_normal(len(y) - k)
     return fade(filt(y, 850, 5200) * vel * .8, .0005, .03)
+
+
+@lru_cache(None)
+def tom(m=45, vel=.8, rr=0, dec=.32):
+    t = tt(dec * 2.2); f = hz(m); r = np.random.default_rng(rr + 70); ph = f * t + f * .5 / 26 * (1 - np.exp(-t * 26))
+    y = np.sin(PI2 * ph) * np.exp(-t * 3.4 / dec) + .3 * np.sin(PI2 * 1.59 * ph) * np.exp(-t * 7 / dec) + .45 * filt(r.standard_normal(len(t)), 300, 5000) * np.exp(-t * 90)
+    return fade(np.tanh(1.5 * y) * .6 * vel, .0008, .03)
+
+
+@lru_cache(None)
+def tamb(vel=.6, rr=0, dec=.10):
+    t = tt(dec * 2.6); r = np.random.default_rng(rr + 210); y = modes(dec * 2.6, r.uniform(5200, 12500, 14), r.uniform(.3, 1, 14), r.uniform(.5, 1, 14) * dec * 2, r.random(14) * PI2) / 5
+    return fade((y * (.6 + .4 * np.sin(PI2 * 34 * t)) + .35 * filt(r.standard_normal(len(t)), 6000, 14000) * np.exp(-t * 4 / dec)) * vel * .6, .002, .02)
 
 
 @lru_cache(None)
@@ -360,6 +384,45 @@ def organ(m, dur, vel=.7, bars=(.55, .35, 1, .6, .12, .3, .05, .08), perc=.35, r
 
 
 @lru_cache(None)
+def combo(m, dur, vel=.7, rr=0):
+    """the red organ everybody's cousin had in the garage: reedy, thin, trembling"""
+    e = adsr(dur, .005, 9, 1, .025); N = len(e); t = np.arange(N) / SR; f = hz(m); y = np.zeros(N); ph = f * t + f * .0045 / (PI2 * 6.6) * np.sin(PI2 * 6.6 * t)
+    for r, a in ((1, 1), (2, .75), (4, .4)):
+        for k in range(1, 12):
+            if f * r * k < 7000: y += a * k ** -1.05 * (1 if k % 2 else .3) * np.sin(PI2 * r * k * ph + k)
+    return fade(y * e * vel * .22, .001, .01)
+
+
+@lru_cache(None)
+def blip(m, dur, vel=.7, cut=2000, rr=0):
+    """one sequencer step: two oscillators, a filter that shuts straight away"""
+    e = adsr(dur, .002, .10, .25, .05); t = np.arange(len(e)) / SR; f = hz(m); y = .6 * saw(f * t + .3) + .5 * np.sign(np.sin(PI2 * f * 1.002 * t)) * .6
+    return svf(y, 180 + cut * vel * np.exp(-t * 15), 1.7, 0) * e * vel * .5
+
+
+@lru_cache(None)
+def glass(m, dur=1, vel=.7, rr=0):
+    """very expensive bell. nobody has ever touched it"""
+    d = 2.2 * 2 ** (-(m - 72) / 30); t = tt(min(dur + .6, d)); f = hz(m); y = np.sin(PI2 * f * t + 1.3 * vel * np.exp(-t * 9) * np.sin(PI2 * f * 3.5 * t)) + .3 * np.sin(PI2 * 2 * f * t + .8 * np.exp(-t * 14) * np.sin(PI2 * f * 7 * t)) * np.exp(-t * 4)
+    return fade(y * np.exp(-6.9 * t / d) * np.where(t < dur, 1, np.exp(-(t - dur) / .16)) * vel * .45, .001, .05)
+
+
+@lru_cache(None)
+def pulsebass(m, dur, vel=.8, rr=0):
+    e = adsr(dur, .003, .3, .7, .03); t = np.arange(len(e)) / SR; f = hz(m)
+    return np.tanh(1.3 * (.8 * np.sin(PI2 * f * t) + .55 * svf(saw(f * t + .01) + .5 * saw(2.003 * f * t), 160 + 1100 * vel * np.exp(-t * 11), 1.1, 0)) * e) * .6 * vel
+
+
+@lru_cache(None)
+def bowl(m, dur, vel=.6, att=2.5, rel=3.0, rr=0):
+    """wet finger on a wine glass, in a very large kitchen"""
+    e = adsr(dur, att, 9, 1, rel); N = len(e); t = np.arange(N) / SR; r = np.random.default_rng(int(m * 10) + rr); y = np.zeros(N)
+    for k, a in ((1, 1), (2.0, .16), (2.76, .12), (5.4, .03)):
+        for c in (-1, 1): y += a * np.sin(PI2 * hz(m) * k * (1 + c * .0007 * r.uniform(.6, 1.4)) * t + r.uniform(0, 6))
+    return y * e * (1 + .12 * drift(N, 1.2)) * vel * .25
+
+
+@lru_cache(None)
 def pad(m, dur, vel=.6, att=1.2, rel=1.8, cut=1500, rr=0):
     e = adsr(dur, att, 9, 1, rel); N = len(e); t = np.arange(N) / SR; f = hz(m); y = np.zeros(N)
     for i in range(4): y += saw(np.cumsum(f * 2 ** ((rng.normal(0, .06) + drift(N, .7, .05)) / 12)) / SR + rng.random())
@@ -429,16 +492,28 @@ def mute_s(k, f, a, t):
     """plunger-mute trumpet: a = wah position too"""
     c = 650 + 1500 * a; return k ** -.35 * (.1 + 1.3 * hump(f, c, 420) + .35 * hump(f, 3200, 900))
 
+def harmon_s(k, f, a, t):
+    """trumpet with a tin can in it, standing under a street lamp"""
+    return k ** -.4 * (.30 * (k == 1) + .16 + 1.2 * hump(f, 1650, 480) * (.5 + .7 * a) + .5 * hump(f, 3300, 800) * a + .35 * hump(f, 620, 260))
+def flute_s(k, f, a, t): return [0, 1, .30 + .25 * a, .20 * a, .07 * a, .03 * a][k] if k < 6 else 0 * f
+
+
+def sailor(vow='o', size=1.):
+    """a voice for line(). size = how big a head it comes out of"""
+    F1, F2, F3 = (x * size for x in VOW[vow])
+    return lambda k, f, a, t: k ** -.65 * (.10 + 1.2 * hump(f, F1, 150) + .75 * hump(f, F2, 190) + .5 * hump(f, F3, 420) * a), 24, .055, .28, .022
+
 
 VOICES = {'clarinet': (clarinet_s, 15, .018, .10, .012), 'theremin': (theremin_s, 5, .07, .32, .002), 'whistle': (whistle_s, 3, .03, .18, .035),
           'melodica': (melodica_s, 18, .015, .09, .012), 'kazoo': (kazoo_s, 22, .012, .16, .02), 'violin': (violin_s, 20, .035, .2, .012),
           'brass': (brass_s, 20, .015, .10, .008), 'mute': (mute_s, 20, .015, .12, .01),
-          'tuba': (tuba_s, 14, .018, .05, .008), 'euph': (euph_s, 18, .022, .13, .008)}
+          'tuba': (tuba_s, 14, .018, .05, .008), 'euph': (euph_s, 18, .022, .13, .008),
+          'harmon': (harmon_s, 22, .022, .10, .016), 'flute': (flute_s, 5, .022, .16, .035)}
 
 
 def line(notes, voice, total, vib_rate=5.3, port=None, vibd=None, seed=0):
     """notes: [(t0, dur, midi, vel[, scoop])] seconds, monophonic. Continuous pitch and breath, so it phrases."""
-    H, K, g0, v0, br = VOICES[voice]; g = port or g0; vd = v0 if vibd is None else vibd
+    H, K, g0, v0, br = VOICES[voice] if isinstance(voice, str) else voice; g = port or g0; vd = v0 if vibd is None else vibd
     r = np.random.default_rng(seed); N = n_(total); out = np.zeros(N)
     notes = sorted(notes); groups = [[notes[0]]]
     for a, b in zip(notes, notes[1:]):
@@ -563,12 +638,35 @@ def leslie(x, rate, L=None):
     return o
 
 
+def tape(L, *ws):
+    """fx: a tape machine with a tired motor. ws = (depth in semitones, whole wobbles per loop of L samples)"""
+    def f(x):
+        i = np.arange(len(x)); d = sum(s / 12 * np.log(2) * L / (PI2 * k) * (1 + np.sin(PI2 * k * i / L + k)) for s, k in ws); return np.stack([np.interp(i - d, i, x[:, c]) for c in (0, 1)], 1)
+    return f
+
+
+def dusty(x, hold=2, bits=9, hi=6500, drive=2.2):
+    """fx: sampled off a record by somebody with a very old sampler"""
+    x = x / (np.abs(x).max() + 1e-9); y = np.tanh(drive * x); y = y[np.arange(len(y)) // hold * hold]; q = 2 ** (bits - 1); return filt(np.round(y * q) / q, 40, hi)
+
+
+def panner(L, turns, depth=.5):
+    """fx: left, right, left, right. whole turns per loop"""
+    def f(x): s = depth * np.sin(PI2 * turns * np.arange(len(x)) / L); return x * np.stack([1 + s, 1 - s], 1)
+    return f
+
+
+def shiver(L, beats, depth=.6):
+    """fx: the tremolo knob on a guitar amp. whole shivers per loop"""
+    return lambda x: x * (1 - depth * (.5 - .5 * np.cos(PI2 * beats * np.arange(len(x)) / L)))[:, None]
+
+
 # ------------------------------------------------------------------ the desk
 class Song:
     def __init__(s, bpm, bars, sig=4, swing=.5, sub=.5, seed=1, loop=True, tail=6.0):
         s.beats = bars * sig; s.sig = sig; s.len = loop_len(s.beats * 60 / bpm)
         s.spb = s.len / s.beats; s.bpm = 60 / s.spb; s.swing = swing; s.sub = sub; s.loop = loop
-        s.L = n_(s.len); s.N = s.L + n_(tail); s.tail = tail; s.tr = {}; s.r = np.random.default_rng(seed); s.verbs = {}; s.ntempo = None
+        s.L = n_(s.len); s.N = s.L + n_(tail); s.tail = tail; s.tr = {}; s.r = np.random.default_rng(seed); s.verbs = {}; s.ntempo = None; s.air = 3
 
     def t(s, beat):
         """beat to seconds, with swing"""
@@ -611,6 +709,17 @@ class Song:
             o.append((max(a, 0), max(.06, (e - a) * legato), n[2], n[3] * (1 + s.r.normal(0, T['velh'])), *n[4:]))
         y = line(o, voice, s.N / SR, seed=seed, **k); s.put(tk, 0, y, pan)
 
+    def pump(s, names, beats, depth=-8, rel=.6):
+        """everybody ducks when the kick comes through. rel in beats"""
+        t = np.arange(0, s.len, .002); g = np.zeros(len(t)); r = rel * s.spb
+        for b in beats:
+            u = (t - s.t(b) + .006) % s.len; g = np.minimum(g, depth * np.clip(u / .006, 0, 1) * np.clip(1 - (u - .03) / r, 0, 1) ** 1.5)
+        for n in names: s.tr[n]['auto'] = (t, db(g) * (np.interp(t, *s.tr[n]['auto']) if s.tr[n]['auto'] else 1))
+
+    def ride(s, name, *pts):
+        """hand on the fader: (beat, dB) points"""
+        s.tr[name]['auto'] = ([s.t(b) for b, _ in pts], [db(g) for _, g in pts])
+
     def render(s, target=-18., ceil=-2.0, glue=(-20, 2.0), report=False, shape=None):
         out = np.zeros((s.L if s.loop else s.N, 2)); bus = {k: np.zeros_like(out) for k in s.verbs}; s.stems = {}
         for name, T in s.tr.items():
@@ -637,7 +746,7 @@ class Song:
             out += wet; s.stems['~' + k] = wet
         if shape is not None: out = out * np.interp(np.arange(len(out)) / SR, *shape)[:, None]
         out = filt(np.concatenate([out, out]) if s.loop else out, 32)[-len(out):]
-        out = peak(out, 6500, 3, .5) if not s.loop else peak(np.concatenate([out, out]), 6500, 3, .5)[-len(out):]      # a little daylight for phone speakers
+        out = peak(out, 6500, s.air, .5) if not s.loop else peak(np.concatenate([out, out]), 6500, s.air, .5)[-len(out):]      # a little daylight for phone speakers
         out *= db(-18 - lufs(out)); out = comp(out, *glue); out = np.tanh(out * 1.15) / 1.15
         for _ in range(3): out *= db(target - lufs(out)); out = limit(out, ceil, s.loop)
         if report:

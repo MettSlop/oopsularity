@@ -330,26 +330,41 @@ def pink(lo, hi): return lambda f: 1 / np.sqrt(np.maximum(f, 20)) * (1 / (1 + (l
 def plip(f0, sec=.05, up=.7): return fade(np.sin(PI2 * np.cumsum(f0 * (1 + up * tt(sec) / sec)) / SR) * np.exp(-tt(sec) * 70), .0008)
 
 
-def amb_alley(L=loop_len(20)):
+def swell_(L, k, ph, p): return np.clip(.5 + .5 * cyc(L, k, ph), 0, 1) ** p
+def amb_alley(L=loop_len(20)):                             # proper rain, and it is not going to stop
     r = np.random.default_rng(1)
-    o = bed(L, (-30, pink(900, 9000), 1 + .12 * cyc(L, 3) + .08 * cyc(L, 7, 1)), (-31, pink(50, 260), 1 + .5 * cyc(L, 1) + .3 * cyc(L, 3, 2)), (-37, pink(300, 1100), np.clip(cyc(L, 2, 4), 0, 1) ** 2))
-    for i in range(420): drop(o, r.uniform(0, L), en(nz(.012, i), .0004, r.uniform(300, 700)), r.uniform(-1, 1), .05 * r.uniform(.2, 1) ** 2)
-    for i in range(70): drop(o, r.uniform(0, L), plip(r.uniform(900, 2600)), r.uniform(-.9, .9), .035 * r.uniform(.3, 1))
-    for k in np.arange(0, L, L / 26): drop(o, k + r.uniform(-.04, .04), mix(plip(1150, .06), metal('lid', .25, 2, .3) * .25), .6, .09 * r.uniform(.6, 1))      # gutter onto a lid
+    o = bed(L, (-25, pink(1100, 9000), 1 + .14 * cyc(L, 3) + .08 * cyc(L, 7, 1)), (-29, pink(350, 1500), 1 + .2 * cyc(L, 2, 4)), (-33, pink(50, 220), 1 + .4 * cyc(L, 1)))
+    for i in range(1100): drop(o, r.uniform(0, L), en(nz(.010, i), .0004, r.uniform(300, 900)), r.uniform(-1, 1), .10 * r.uniform(.2, 1) ** 2)
+    for i in range(130): drop(o, r.uniform(0, L), plip(r.uniform(900, 2800)), r.uniform(-.9, .9), .05 * r.uniform(.3, 1))
+    for k in np.arange(0, L, L / 26): drop(o, k + r.uniform(-.04, .04), mix(plip(1150, .06), metal('lid', .25, 2, .3) * .25), .6, .13 * r.uniform(.6, 1))      # gutter onto a lid
+    t = tt(6.0); roll = filt(nz(6.0, 77), 35, 170) * sum(g * np.clip((t - a) / .25, 0, 1) * np.exp(-np.maximum(t - a, 0) * d) for a, g, d in ((0, .5, 1.6), (.9, 1, 1.1), (2.1, .6, .9))); drop(o, 11.5, fade(roll, .05, 1.0), -.3, .6)      # somebody else's thunder
     o += .007 * filt(np.sign(cyc(L, 2000)) * 1.0, 200, 1800)[:, None] * (1 + .3 * cyc(L, 40))[:, None]                                                         # kebab-shop sign, 100 Hz buzz
     return wet(o, .9, .10, 4)
-def amb_laundry(L=loop_len(20)):
-    o = bed(L, (-33, pink(60, 420), 1 + .25 * cyc(L, 36)), (-35, pink(300, 1400), .45 + .55 * np.clip(cyc(L, 18), 0, 1) ** 1.5), (-43, pink(1500, 6000), 1))
-    o += (.010 * cyc(L, 2000) + .006 * cyc(L, 4000, 1) + .006 * cyc(L, 960) * (1 + .4 * cyc(L, 36)))[:, None]
+def chirp(kind, seed):
+    """three neighbours: 0 says it twice, 1 has a rattle, 2 asks a question"""
+    r = np.random.default_rng(seed); j = lambda: r.uniform(.96, 1.04); n = lambda d, *p: en(tone(curve(d, *p) * j(), [1, .08]), .006, 2) * curve(d, (0, 1), (.8, 1), (1, 0))
+    if kind == 0: return mix(*[(i * .19, n(.11, (0, 3300), (.4, 4300), (1, 3700))) for i in range(4)])
+    if kind == 1: return mix(*[(i * .062, n(.045, (0, 5600), (1, 4500)) * (.5 + .06 * i)) for i in range(9)])
+    return mix((0, n(.16, (0, 2700), (1, 2900))), (.24, n(.30, (0, 2500), (.5, 2700), (1, 3800))))
+def amb_laundry(L=loop_len(20)):                           # window open, birds out there, one machine in here doing its best
+    o = bed(L, (-36, pink(60, 420), 1 + .25 * cyc(L, 36)), (-38, pink(300, 1400), .45 + .55 * np.clip(cyc(L, 18), 0, 1) ** 1.5), (-44, pink(1500, 8000), 1 + .3 * cyc(L, 2)))
+    o += (.006 * cyc(L, 2000) + .004 * cyc(L, 960) * (1 + .4 * cyc(L, 36)))[:, None]
     r = np.random.default_rng(2)
-    for i in range(18): drop(o, i * L / 18 + .1, bucket(.6, i % 5), -.3, .045); drop(o, i * L / 18 + .1 + L / 36 * r.uniform(.8, 1.1), wood(64 + r.integers(4), .5, i % 5), -.35, .03 * r.uniform(.3, 1))
-    for t in (3.1, 3.5, 12.7): drop(o, t, metal('coin', .5, int(t), .3), .5, .035)
-    return wet(o, .8, .10, 5)
-def amb_pool(L=loop_len(20)):
-    r = np.random.default_rng(3); o = bed(L, (-36, pink(80, 500), 1 + .3 * cyc(L, 2)), (-41, pink(500, 2200), 1 + .4 * cyc(L, 3, 1))); o += (.006 * cyc(L, 1180) * (1 + .5 * cyc(L, 9)) + .004 * cyc(L, 2366))[:, None]
-    for i in range(17): t = r.uniform(0, L); p = r.uniform(-.9, .9); f = r.uniform(700, 1900); drop(o, t, plip(f, .08, .9), p, .11 * r.uniform(.3, 1)); drop(o, t + .11, plip(f * 1.3, .05), p, .04)
-    drop(o, 8.3, metal('pipe', .6, 2), -.7, .03); drop(o, 16.9, metal('gong', .5, 2, 2.), .6, .02)
-    return wet(o, 3.6, .55, 6)
+    for i in range(18): drop(o, i * L / 18 + .1, bucket(.6, i % 5), -.3, .035); drop(o, i * L / 18 + .1 + L / 36 * r.uniform(.8, 1.1), wood(64 + r.integers(4), .5, i % 5), -.35, .025 * r.uniform(.3, 1))
+    for i, (t, k, p, g) in enumerate(((.6, 0, .75, 1), (2.9, 2, .3, .7), (4.6, 1, .95, .55), (6.2, 0, .75, .9), (8.8, 2, .35, .8), (9.7, 2, .9, .35), (11.3, 0, .7, 1), (13.4, 1, .95, .6), (14.2, 0, .8, .5), (16.4, 2, .3, .75), (18.1, 1, .5, .4))): drop(o, t, chirp(k, i), p, .055 * g)
+    for t in (3.5, 12.7): drop(o, t, metal('coin', .5, int(t), .3), -.5, .025)
+    return wet(o, 1.1, .16, 5)
+def amb_pool(L=loop_len(20)):                              # noon, the lawn, nobody about
+    r = np.random.default_rng(3); o = bed(L, (-41, pink(90, 600), 1 + .3 * cyc(L, 2)), (-45, pink(900, 6000), 1 + .5 * cyc(L, 3, 1)))
+    for k, (f, w, am, ph, p, g) in enumerate(((5200, 260, 2300, 0, -.7, .030), (6100, 300, 2740, 2.2, .75, .024), (4500, 200, 1980, 4.1, .2, .014))):                    # cicadas, in shifts
+        c = cnoise(L, lambda q: np.exp(-((q - f) / w) ** 2), 200 + k) * (.5 + .5 * cyc(L, am)) ** 2 * (.12 + swell_(L, 2 + k % 2, ph, 1.6)); a = (p + 1) * np.pi / 4; o += g * np.stack([c * np.cos(a), c * np.sin(a)], 1) * 1.4
+    P = L / 3                                                                                                                                                     # sprinkler: tsk tsk tsk tsk, then all the way back in one go
+    for j in range(3):
+        for i in range(26): u = i / 25; drop(o, j * P + .1 + i * .19, mix(en(filt(nz(.17, i + 40 * j), 2200, 9000), .004, 26), wood(97, .35, i % 5, .02) * .5), -.75 + 1.3 * u, .16 * (.75 + .25 * r.random()))
+        for i in range(17): drop(o, j * P + 5.15 + i * .075, en(filt(nz(.06, i + 900 + 40 * j), 1800, 7000), .003, 50), .55 - 1.3 * i / 16, .11)
+    for t, f in ((3.7, 1200), (10.9, 900), (17.2, 1500)): drop(o, t, plip(f, .08, .9), -.2, .04); drop(o, t + .11, plip(f * 1.3, .05), -.2, .015)                    # the last of the water
+    drop(o, 8.3, metal('pipe', .6, 2), -.7, .014)
+    return wet(o, 1.3, .16, 6)
 def amb_ferry(L=loop_len(30)):                             # half as long again: a gull you hear every twenty seconds is a clock
     up = lambda k, ph, p: np.clip(.5 + .5 * cyc(L, k, ph), 0, 1) ** p
     o = bed(L, (-31, pink(45, 330), .55 + .6 * up(4, 0, 1.5)), (-36, pink(250, 1300), .25 + 1.0 * up(4, -.9, 3) + .35 * up(7, 2, 3)), (-44, pink(1200, 5000), .15 + 1.0 * up(4, -1.5, 5)), (-42, pink(120, 700), 1))

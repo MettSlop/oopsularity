@@ -3,55 +3,55 @@
   "file": "m_alley.mp3",
   "loop": true,
   "gain": 0.8,
-  "bpm": 112.9776,
+  "bpm": 71.9961,
   "lufs": -18.0,
   "loopStart": 0.5,
-  "loopEnd": 59.980816
+  "loopEnd": 60.503265
  },
  "m_laundry": {
   "file": "m_laundry.mp3",
   "loop": true,
   "gain": 0.8,
-  "bpm": 98.0,
+  "bpm": 111.9939,
   "lufs": -18.0,
   "loopStart": 0.5,
-  "loopEnd": 59.27551
+  "loopEnd": 60.503265
  },
  "m_pool": {
   "file": "m_pool.mp3",
   "loop": true,
   "gain": 0.8,
-  "bpm": 75.9926,
+  "bpm": 172.0213,
   "lufs": -18.0,
   "loopStart": 0.5,
-  "loopEnd": 63.664082
+  "loopEnd": 61.887755
  },
  "m_ferry": {
   "file": "m_ferry.mp3",
   "loop": true,
   "gain": 0.8,
-  "bpm": 104.0094,
+  "bpm": 83.9954,
   "lufs": -18.0,
   "loopStart": 0.5,
-  "loopEnd": 62.802041
+  "loopEnd": 60.503265
  },
  "m_lab": {
   "file": "m_lab.mp3",
   "loop": true,
   "gain": 0.8,
-  "bpm": 115.9829,
+  "bpm": 126.018,
   "lufs": -18.0,
   "loopStart": 0.5,
-  "loopEnd": 58.439592
+  "loopEnd": 61.443673
  },
  "m_moon": {
   "file": "m_moon.mp3",
   "loop": true,
   "gain": 0.8,
-  "bpm": 66.0081,
+  "bpm": 47.9974,
   "lufs": -18.0,
   "loopStart": 0.5,
-  "loopEnd": 58.674694
+  "loopEnd": 60.503265
  },
  "m_training": {
   "file": "m_training.mp3",

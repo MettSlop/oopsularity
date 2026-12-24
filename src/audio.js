@@ -43,3 +43,14 @@ export function fire(on) {
   if (!!burning === on || !sprite || !map?.fire_loop) return; if (!on) { burning.stop(); burning = null; return; }
   const [a, d] = map.fire_loop, s = burning = ctx.createBufferSource(); s.buffer = sprite; s.loop = true; s.loopStart = a; s.loopEnd = a + d; s.connect(sfx); s.start(0, a);
 }
+// one syllable of somebody talking. A mouth is a filter that opens and closes
+export function blip([wave, hz, jump, , low], loud = 1, ms = 80) {
+  if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime, d = Math.min(.26, ms / 1000 * .92), p = hz * 2 ** ((Math.random() - .5) * 2 * jump), o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), m = low * (.75 + Math.random() * .6);
+  o.type = wave; o.frequency.setValueAtTime(p, t); o.frequency.linearRampToValueAtTime(p * (1 + (Math.random() - .55) * jump), t + d); f.type = 'lowpass'; f.Q.value = 5; f.frequency.setValueAtTime(m * .45, t); f.frequency.linearRampToValueAtTime(m, t + d * .4); f.frequency.linearRampToValueAtTime(m * .5, t + d);
+  const v = (wave === 'sine' ? .3 : wave === 'triangle' ? .22 : .1) * (hz < 150 ? 1.7 : 1) * Math.min(1.4, loud); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.setValueAtTime(v, t + d * .55); g.gain.linearRampToValueAtTime(0, t + d); o.connect(f).connect(g).connect(sfx); o.start(t); o.stop(t + d + .02);
+}
+// the noise between radio stations
+let air; export function hiss(v) {
+  if (!ctx) return; if (!air) { if (!v) return; const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), a = b.getChannelData(0), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1; s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = .5; g.gain.value = 0; s.connect(f).connect(g).connect(sfx); s.start(); air = { s, g }; }
+  air.g.gain.setTargetAtTime(v, ctx.currentTime, .06); if (!v) { const o = air; air = null; setTimeout(() => o.s.stop(), 500); }
+}

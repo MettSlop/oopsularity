@@ -6,14 +6,13 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const pg = await b.newPage({ viewport: { width: size[0], height: size[1] }, hasTouch: true });
 pg.on('pageerror', e => errs.push(e.message));
 const wait = s => pg.waitForTimeout(s * 1000);
-const read = () => pg.$eval('.row.on', e => e.querySelector('.meter span').textContent + ' | ' + e.querySelector('.eta').textContent).catch(() => 'gone');
+const read = () => pg.$eval('.job.on', e => e.querySelector('.meter span').textContent + ' | ' + e.querySelector('.eta').textContent).catch(() => 'gone');
 
-await pg.goto('http://localhost:8080/');
+await pg.goto(process.env.URL || 'http://localhost:8080/');
 await pg.waitForSelector('.title .btn', { timeout: 60000 });
 await pg.evaluate(() => { game.noauto = 1; game.world.setQuality(0); });
 await pg.click('.title .btn');
-for (let i = 0; i < 6; i++) { await wait(.1); await pg.click('.fade', { timeout: 300 }).catch(() => { }); }
-await pg.waitForFunction(() => game.started);
+while (!await pg.evaluate(() => game.started)) { await pg.evaluate(() => document.querySelector('.fade')?.click()); await pg.waitForTimeout(150); }
 await pg.evaluate(() => {
   const s = game.sim; Object.assign(s.s, { visitT: 1e9, moveT: 1e9, passed: ['daveai', 'inky', 'dingaling', 'goodboy', 'nana', 'brian', 'orb', 'ultra', 'halcyon'], stage: 2, incT: 1e9, callT: 1e9 });
   const it = s.buy('calc', 3, 2), f = s.bestFeed(it.uid); if (f != null) s.plug(it.uid, f);
@@ -27,5 +26,5 @@ const late = await read(); if (!/Too slow/.test(late)) errs.push('no late warnin
 await pg.evaluate(() => { game.sim.s.split = 1; }); await wait(.8);
 const study = await read(); if (!/studying/.test(study)) errs.push('no studying note');
 await pg.evaluate(() => { const S = game.sim.s; S.split = 0; S.gigs[0].end = 1e9; S.gigs[0].left = .001; }); await wait(1.5);
-if (await pg.$('.row.on')) errs.push('finished gig still shown');
+if (await pg.$('.job.on')) errs.push('finished gig still shown');
 console.log(dev, [early, later, late, study], errs); await b.close();

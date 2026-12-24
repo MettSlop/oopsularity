@@ -1,15 +1,18 @@
 // The whole game state and its rules. No rendering, no DOM: the balance bot runs this in Node.
 import { PLACES, PLACE_ORDER, ITEMS, STAGES, XP, rate, BRAINS, usersOf, STAFF, staffUp, TRAITS, MAX_TRAYS, trayCost, INCIDENTS, SPOTS, MAX_COMFY, CABLE, inflate, SKILLS, SKILL_MAX, CHART, UPS, UP_AT } from './data.js';
-import { GIGS } from './lines.js';
+import { GIGS } from './gigs.js';
 import { APP_KINDS, CROWDS, PAIRS } from './apps.js';
 import { VISITS } from './visitors.js';
 import { autoBuild } from './autobuild.js';
+import { TOYS, BAGS, WASH, PORTS, DEMOS, SHOWS, RADIO } from './toys.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const SK = Object.keys(SKILLS), COUNTERS = { gigs: 'gigsDone', apps: 'ships', pitches: 'pitches', incidents: 'incidentsDone', earned: 'earned', visits: 'visits' };
 const pick = a => a[Math.random() * a.length | 0];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+const newToy = () => ({ t: 20, wash: 1, water: 0, sail: null, used: {} });
+const some = (a, n) => [...a].sort(() => Math.random() - .5).slice(0, n), draw = L => { let k = Math.random() * L.reduce((n, o) => n + o[0], 0); return L.find(o => (k -= o[0]) < 0) || L[0]; };
 export function newState(prev) {
   return {
     v: 4, t: 0, cash: 60, earned: 0, stage: 0, place: 'alley', brain: 1, xp: 0, split: .35, hype: 20,
@@ -17,7 +20,7 @@ export function newState(prev) {
     traits: prev?.keep ? [prev.keep] : [], staff: {}, promise: null, callT: 90, incT: 75, ng: prev ? (prev.ng || 0) + 1 : 0,
     nice: 0, odd: 0, over: false, seen: {}, mega: {}, trays: 0, hunger: 60,
     skills: { words: 1, numbers: 0, people: 0, bluff: 0 }, apps: [], launched: 0, book: {}, trend: null, trendT: 150, stars: 0, passed: [], chart: 0, extra: {}, moveT: 200,
-    visitT: 100, met: {}, later: [], visits: 0, ships: 0, base: {}, ups: 0, flow: .5, hats: 0,
+    visitT: 100, met: {}, later: [], visits: 0, ships: 0, base: {}, ups: 0, flow: .5, hats: 0, toy: newToy(),
   };
 }
 
@@ -166,7 +169,7 @@ export class Sim {
       if (it.root != null && net[it.root] && it.state === 'ok') net[it.root].load += this.watts(it);
     }
     this.net = net;
-    let total = 0; const mult = this.smart * (this.has('selfcode') ? 1.5 : 1) * 2 ** Math.min(s.ng, 12) * (1 + .1 * s.trays) * (this.on_('hole') ? 2 : 1); this.boost = mult;
+    let total = 0; const mult = this.smart * (this.has('selfcode') ? 1.5 : 1) * 2 ** Math.min(s.ng, 12) * (1 + .1 * s.trays) * (this.on_('hole') ? 2 : 1) * this.wash.x; this.boost = mult;
     const cools = [];
     for (const it of s.items) {
       const I = ITEMS[it.id];
@@ -174,7 +177,7 @@ export class Sim {
       if (I.cool && it.live) cools.push([this.pos(it), { r: I.r, cool: I.cool * this.up(it).cool }, it]);
     }
     const hot = s.items.filter(i => ITEMS[i.id].heat && i.live).map(i => [this.pos(i), ITEMS[i.id].heat, i]);
-    const amb = PLACES[s.place].ambient, hum = this.has('hum') ? .5 : 1;
+    const amb = PLACES[s.place].ambient + this.wash.t - 24 * this.water, hum = this.has('hum') ? .5 : 1;
     this.heatAt = (p, skip) => {
       let t = amb; for (const [q, h, o] of hot) { if (o.uid === skip) continue; const d = dist(p, q); if (d < 2.4) t += h * hum * (d < .1 ? 1.7 : .62 * (1 - d / 2.9)); }
       for (const [q, I, o] of cools) { if (o.uid === skip) continue; const d = dist(p, q); if (d < I.r + .6) t -= I.cool * (1 - .45 * d / (I.r + .6)); }
@@ -213,10 +216,10 @@ export class Sim {
   get work() { return this.tps * (this.sulk ? .5 : 1) * (this.s.xp >= this.xpNeed ? 1 : 1 - this.s.split); }
   // ---- gigs ------------------------------------------------------------------------------------
   makeOffer() {
-    const s = this.s, base = Math.max(1.2, Math.min(this.work, s.spare ?? 1e99)), top = Math.max(1, Math.round(s.brain * .8)), g = this.nextGig(), [who, what, done, fail, , skill = 'words'] = g;
+    const s = this.s, base = Math.max(1.2, Math.min(this.work, s.spare ?? 1e99)), top = Math.max(1, Math.round(s.brain * .8)), g = this.nextGig(), [who, what, done, fail, , skill = 'words', kind] = g;
     const need = s.gigsDone + s.gigs.length < 2 ? 0 : Math.round(Math.random() * top), secs = 14 + Math.random() * 26 + need * 1.5, mult = 1.1 + .35 * need * (need / top + .6) / Math.max(1, top * .55);
     const work = base * secs;
-    return { id: s.uid++, t: s.t, who, what, done, fail, skill, need, work, left: work, pay: Math.max(26 + s.stage * 7, Math.round(work * rate * mult * (this.has('confident') ? 2 : 1))), limit: Math.round(secs * (this.slots + 1) * 1.6 + 45) };
+    return { id: s.uid++, t: s.t, who, what, done, fail, skill, kind, need, work, left: work, pay: Math.max(26 + s.stage * 7, Math.round(work * rate * mult * (this.has('confident') ? 2 : 1))), limit: Math.round(secs * (this.slots + 1) * 1.6 + 45) };
   }
   nextGig() {
     const s = this.s, tier = PLACE_ORDER.indexOf(s.place), now = s.offers.map(o => o.skill);
@@ -454,6 +457,29 @@ export class Sim {
     for (const it of s.items) if (it.need && it.state === 'ok' && (it.work += dt * .45) >= it.need) this.phaseDone(it); // it creeps along even when everybody is busy
     for (const it of s.items) if (it.need) for (const id in this.workers) { const w = this.workers[id]; if (!w.cur && !w.queue.length) this.order(id, { kind: 'build', uid: it.uid, dur: 1e9 }); }
   }
+  // ---- the thing you can only do here ------------------------------------------------------------
+  get toy() { return this.s.place === 'alley' && this.s.stage < 2 ? null : TOYS[this.s.place]; }
+  get toyReady() { const T = this.toy, y = this.s.toy; return !!T && (T.dial ? !y.used[this.s.place] : y.sail ? y.sail.t <= 0 : y.t <= 0); }
+  get wash() { return WASH[this.s.place === 'laundry' ? this.s.toy.wash : 1]; }
+  get water() { return this.s.place === 'pool' ? this.s.toy.water : 0; }
+  // a machine that is worth having right now, for presents
+  nicest() { return Object.keys(ITEMS).filter(i => ITEMS[i].k === 'compute' && this.unlocked(i)).sort((a, b) => ITEMS[b].t - ITEMS[a].t)[1] || 'calc'; }
+  played(fx = {}) { const s = this.s, T = this.toy; this.table = null; s.toy.t = T.wait || 0; s.toy.used[s.place] = (s.toy.used[s.place] || 0) + 1; const f = { ...fx }; if (f.gift && s.place !== 'alley') f.gift = this.nicest(); if (f.skill === 'any') f.skill = pick(SK); this.on('toy'); return this.apply(f); }
+  // hands out what's on the table: three bags, three ports, a poster, three voices. It stays there until you've picked
+  deal() { const p = this.s.place; if (this.table?.p !== p) this.table = { p, L: { alley: () => some(BAGS, 3), ferry: () => some(Object.keys(PORTS), 3), lab: () => pick(DEMOS), moon: () => some(RADIO, 3) }[p]?.() }; return this.table.L; }
+  openBag(b) { const [, text, fx] = draw(b.slice(2)); return { text, did: this.played(fx) }; }
+  setWash(n) { this.s.toy.wash = n; this.solve(); this.played(); }
+  setWater(n) { this.s.toy.water = clamp(n, 0, 1); this.solve(); this.played(); }
+  sail(port, fast) { const len = fast ? 55 : 125; this.s.toy.sail = { port, t: len, len, storm: fast && Math.random() < .5 ? len * (.3 + Math.random() * .4) : -1 }; this.s.toy.used.ferry ||= 0; this.on('sail', port); }
+  land() { const S = this.s.toy.sail, [, text, fx] = draw(PORTS[S.port].slice(2)); this.s.toy.sail = null; return { port: S.port, text, did: this.played(fx) }; }
+  showOdds(i, skill) { return SHOWS[i][2] === 'skill' ? this.visitOdds({ skill }) : clamp(SHOWS[i][2] + (this.can('sure') ? 1 : 0), 0, 1); }
+  demo(D, i) { const ok = Math.random() < this.showOdds(i, D[0]); return { ok, text: ok ? D[2] : D[i === 2 ? 4 : 3], did: this.played(SHOWS[i][ok ? 3 : 4]) }; }
+  answerRadio(r) { return { text: r[3], did: this.played(r[4]) }; }
+  tickToy(dt) {
+    const s = this.s, y = s.toy; if (y.t > 0) y.t -= dt;
+    if (y.sail && y.sail.t > 0) { const S = y.sail, was = S.t; S.t -= dt; if (S.storm > 0 && was > S.storm && S.t <= S.storm) { const L = s.items.filter(i => i.state === 'ok' && i.feed != null).sort(() => Math.random() - .5).slice(0, 2); for (const it of L) { const feed = it.feed; it.feed = null; this.raise('chewed', { uid: it.uid, feed }, true); this.on('unplug', it); } this.solve(); this.on('storm'); } if (S.t <= 0) this.on('ahoy', S.port); }
+    const w = this.water; if (w > .45 && Math.random() < ((w - .45) / .55) ** 2 * .03 * dt) { const L = Object.keys(this.net).filter(k => this.net[k].load > 0 && !this.trip[k] && ITEMS[this.item(+k)?.id]?.k !== 'mega'); if (L.length) { const id = pick(L); this.trip[id] = true; this.raise('tripped', { src: isNaN(id) ? id : +id }); this.solve(); this.on('splash'); } }
+  }
   // ---- trouble ----------------------------------------------------------------------------------
   get jank() {
     let j = this.has('selfcode') ? 8 : 0;
@@ -470,7 +496,7 @@ export class Sim {
   ignite(it) { if (it.state !== 'ok') return; it.state = 'fire'; this.clearFor(it.uid, 'broken'); this.solve(); this.raise('fire', { uid: it.uid }); }
   trouble() {
     const s = this.s, ok = s.items.filter(i => i.state === 'ok' && ITEMS[i.id].k !== 'comfy' && (ITEMS[i.id].k !== 'mega' || i.on));
-    const r = Math.random();
+    const r = this.wash.bad > 2 && Math.random() < .55 ? .5 : Math.random();
     if (r < .42 && ok.length > 1) {
       const w = ok.map(i => 1 + i.tape * 2.5); let k = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((k -= w[i]) > 0) i++;
       return this.breakItem(ok[i]);
@@ -543,7 +569,7 @@ export class Sim {
     const s = this.s, id = this.nextPlace; if (!id || s.cash < PLACES[id].cost) return false;
     s.cash -= PLACES[id].cost;
     let back = 0; for (const it of s.items) if (ITEMS[it.id].k === 'mega') { if (it.on) s.mega[it.id] = { paid: it.paid }; else back += it.paid; } else back += Math.round(it.paid * .8);
-    s.cash += back; s.items = []; s.scars = Math.floor((s.scars || 0) / 2); this.incidents = []; s.place = id; this.enterRoom(); this.sulk = 0;
+    s.cash += back; s.items = []; s.toy = { ...newToy(), used: s.toy.used }; s.scars = Math.floor((s.scars || 0) / 2); this.incidents = []; s.place = id; this.enterRoom(); this.sulk = 0;
     for (const w of Object.values(this.workers)) { [w.x, w.z] = this.L.door; w.queue = []; w.cur = null; w.path = null; w.act = 'idle'; }
     s.offers = []; if (this.visitor) { this.visitor = null; this.on('left'); } this.solve(); this.on('moved_out', id, back); return true;
   }
@@ -565,7 +591,7 @@ export class Sim {
     }
     // thinks: study first, then apps, then gigs, and what is left writes junk articles
     const T = this.tps * (this.sulk ? .5 : 1), had = s.earned;
-    if (s.brain < 12) s.xp = Math.min(this.xpNeed, s.xp + T * s.split * (1 + this.comfy('learn')) * (this.has('internet') ? 2 : 1) * dt);
+    if (s.brain < 12) s.xp = Math.min(this.xpNeed, s.xp + T * s.split * (1 + this.comfy('learn')) * (this.has('internet') ? 2 : 1) * this.wash.learn * dt);
     const all = this.work * dt; let work = this.tickApps(all, dt), after = work; s.spare = (s.spare ?? after / dt) + (after / dt - (s.spare ?? 0)) * Math.min(1, dt / 12); // what the gigs get
     const share = s.gigs.length ? work / s.gigs.length : 0;
     for (const g of [...s.gigs]) {
@@ -584,13 +610,13 @@ export class Sim {
     s.offerT -= dt; if (s.offerT <= 0 && s.stage >= 1 && s.offers.length < (s.stage < 7 ? 3 : 4) && this.tps > 0) { s.offers.push(this.makeOffer()); s.offerT = s.offers.length < 2 ? 3 : 9; this.on('offer'); }
     // trouble finds you
     if (s.stage >= 1 && !this.can('calm')) {
-      s.incT -= dt * (this.has('calm') ? .5 : 1) * (1 - Math.min(.6, this.comfy('calm'))) * (STAGES[s.stage].goals.some((g, i) => g[0] === 'incidents' && !s.ticks[i]) ? this.has('calm') ? 4 : 2 : 1);
+      s.incT -= dt * this.wash.bad * (this.has('calm') ? .5 : 1) * (1 - Math.min(.6, this.comfy('calm'))) * (STAGES[s.stage].goals.some((g, i) => g[0] === 'incidents' && !s.ticks[i]) ? this.has('calm') ? 4 : 2 : 1);
       if (s.incT <= 0) { const n = s.items.length; s.incT = (62 - this.jank * .4) / (.75 + Math.min(1.1, n * .05)) * (.7 + Math.random() * .6); if (this.incidents.length < 6) this.trouble(); }
     }
     if (s.promise && (this.tps >= s.promise.tps || s.t > s.promise.end)) { const ok = this.tps >= s.promise.tps; this.buzz(ok ? 25 : -18); if (ok) s.kept = (s.kept || 0) + 1; s.promise = null; this.on('promise', ok); }
     if (s.stage >= 7 && !this.calling) { s.callT -= dt; if (s.callT <= 0) { this.calling = true; this.on('call'); } }
     if (s.stage >= 4 && (s.trendT -= dt) <= 0) { s.trendT = 210 + Math.random() * 120; const c = pick(this.crowds().filter(x => x !== s.trend?.crowd)); s.trend = { crowd: c }; this.on('trend', c); }
-    this.tickChart(dt); this.tickVisits(dt); this.tickHuge(dt); this.alone(dt);
+    this.tickChart(dt); this.tickVisits(dt); this.tickHuge(dt); this.tickToy(dt); this.alone(dt);
     for (const w of Object.values(this.workers)) this.tickWorker(w, dt);
     this.checkGoals();
   }

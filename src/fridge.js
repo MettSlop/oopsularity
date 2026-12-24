@@ -38,6 +38,12 @@ export const MAGNETS = [
   ['spot', 'Good boy', 'Bring Spot home', s => !!s.s.mega.hole],
   ['first', 'Don\'t look down', 'Be number one on the Chart', s => s.rank === 1],
   ['clean', 'Clean hands', 'Reach the pool with no tape at all', s => s.s.place === 'pool' && !s.s.tapes],
+  ['bins', 'Table for one', 'Go through the bins 5 times', s => (s.s.toy.used.alley || 0) >= 5],
+  ['spin', 'Hold on', 'Have 10 machines running on Spin', s => s.s.place === 'laundry' && s.s.toy.wash === 3 && s.s.items.filter(i => i.live).length >= 10],
+  ['deep', 'There\'s a fish in it', 'Fill the pool right up', s => s.water > .86],
+  ['sail', 'Not just parked', 'Sail to 3 ports', s => (s.s.toy.used.ferry || 0) >= 3],
+  ['show', 'One night only', 'Put on 3 demos', s => (s.s.toy.used.lab || 0) >= 3],
+  ['radio', 'Anybody out there', 'Answer the radio 4 times', s => (s.s.toy.used.moon || 0) >= 4],
   ['end', 'Oopsularity', 'See an ending', () => Object.keys(box.ends).length > 0, 'halo'],
   ['ends', 'Every possible toast', 'See all six endings', () => Object.keys(box.ends).length >= 6],
 ];

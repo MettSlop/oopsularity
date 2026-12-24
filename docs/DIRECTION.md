@@ -8,8 +8,9 @@ Browser game (static files, three.js, no build step), phone first, also mouse. T
 diorama; you tap things and the raccoon sprints there. You drag cables with a finger.
 
 **It is an original game.** Own characters, art, words and music. The look is a handmade toy diorama: chunky
-bevelled shapes, warm tungsten light in a teal night, visible tape and cardboard, everything scavenged and
-slightly wrong. Not neon cyber, not clean sci-fi, no bean-shaped people, no real brands.
+bevelled shapes, visible tape and cardboard, everything scavenged and slightly wrong. No bean-shaped people, no real
+brands. **Every place is its own world**: own time of day, own colours, own menus, own music, own thing to play with.
+How everybody talks is in [VOICES.md](VOICES.md).
 
 ## Palette
 night `#16323a` · teal `#2f7f7a` · mint `#9fe0c4` · cream `#f6e7c8` · mustard `#f0b13c` · tomato `#e4572e` ·
@@ -24,12 +25,16 @@ Screens and LEDs glow mint, mustard or tomato.
 - Blender is the Python module (`pip install bpy`, 5.3): `python tools/blender/<script>.py`.
 
 ## Places (cols x rows, centred on the origin)
-1. `alley` 7x6: behind the bins of a kebab shop, night, rain puddles, warm back-door light
-2. `laundry` 9x8: back room of a tired laundromat
-3. `pool` 12x10: drained municipal swimming pool, you build on the pool floor
-4. `ferry` 13x10: the car deck of a ferry that last sailed in 1998, sea on all sides
-5. `lab` 14x10: the real frontier lab, everything finally expensive, still held together with tape
-6. `moon` 14x12: a crater, a very homemade base, Earth in the sky
+If you shrink a screenshot to a stamp you should still know where you are.
+
+| | grid | light and colour | menus look like |
+|---|---|---|---|
+| `alley`, behind the bins | 7x6 | rainy night, violet-blue dark, pink and green kebab neon on wet ground | cardboard and marker |
+| `laundry`, back room | 9x8 | bright pastel morning: bubblegum pink, white, mint, soap bubbles | wash labels, gingham |
+| `pool`, drained lido | 12x10 | hot blue noon: white tiles, sky blue, lemon yellow, striped green lawn around it | pool signs and tiles |
+| `ferry`, last sailed 1998 | 13x10 | sunset: burning orange sky, purple sea, navy and red hull, long shadows | tickets and navy stripes |
+| `lab`, the real one | 14x10 | spotless white and pale grey, one electric blue, and a raccoon's mess in it | clean glass, thin type |
+| `moon`, a crater | 14x12 | black sky, hard white sun, grey dust, orange foil | green-on-black mission control |
 
 ## Crumb, the AI
 Lives in whatever kitchen appliance is big enough: toaster, microwave, washing machine, fridge, a totem of

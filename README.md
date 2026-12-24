@@ -23,14 +23,17 @@ Static files and three.js, no build step: `node tools/serve.mjs`, then open http
 | | |
 |---|---|
 | `src/data.js` | every number |
-| `src/lines.js`, `apps.js`, `visitors.js`, `rivals.js` | every joke |
+| `src/lines.js`, `apps.js`, `rivals.js`, `visits/`, `gigs/` | every joke |
+| `src/people.js` | who talks how: names, voices, the look of each message |
+| `src/toys.js`, `toycards.js` | the one thing you can only do in each place |
 | `src/sim.js` | the rules, without graphics |
-| `src/world.js` | the 3D side |
+| `src/world.js`, `backdrops.js` | the 3D side, and what's around each room |
+| `css/places.css`, `voices.css`, `toys.css` | each place's own look, each person's own card |
 | `src/ui.js`, `sheets.js`, `shows.js`, `moments.js` | interface, menus, big moments, endings |
 | `tools/blender`, `tools/audio` | scripts that make all models, bakes, music and sounds |
 | `test/bot.mjs` | plays the whole game in seconds, for balancing |
 | `test/tour.mjs` | opens every menu in a busy room and takes pictures |
 | `test/train.mjs`, `test/smart.mjs` | one training run, and Crumb with every kind of brain |
 
-`docs/DIRECTION.md` says what it should feel like. Original characters, art, writing and music; `lib/` is three.js (MIT),
-fonts are Darumadrop One and Rubik (OFL).
+`docs/DIRECTION.md` says what it should feel like, `docs/VOICES.md` how everybody talks. Original characters, art, writing and music; `lib/` is three.js (MIT),
+fonts are open (OFL or Apache, see `assets/font/LICENSE-*`).

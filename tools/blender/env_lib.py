@@ -214,6 +214,11 @@ class Env:
         m = bpy.data.materials.new(name); m.use_nodes = True; N = m.node_tree.nodes; s.mats[name] = m
         bs = N['Principled BSDF']; bs.inputs['Base Color'].default_value = (*lin(c), 1); bs.inputs['Emission Color'].default_value = (*lin(c), 1); bs.inputs['Emission Strength'].default_value = strength
         m['show'] = show or c; m['light'] = c; return name
+    def glass(s, name, c='#dff0ff', alpha=.2):
+        """See-through pane (name it glow_glass..): light passes in the bake, the game gets an alpha blended material without the 'glow_'."""
+        s.glow(name, c, 1); m = s.mats[name]; m['alpha'] = alpha; nt = m.node_tree; nt.nodes.clear(); N, L = nt.nodes, nt.links
+        t, e, x, o = (N.new('ShaderNode'+k) for k in ('BsdfTransparent', 'Emission', 'MixShader', 'OutputMaterial')); e.inputs[0].default_value = (*lin(c), 1); x.inputs[0].default_value = alpha
+        L.new(t.outputs[0], x.inputs[1]); L.new(e.outputs[0], x.inputs[2]); L.new(x.outputs[0], o.inputs[0]); return name
     # -- primitives
     def add(s, V, F, mat, uv=None, angle=48, sharp=None, dens=None, auto=False, normals=None):
         V = np.asarray(V, float); F = [tuple(f) for f in F]
@@ -405,7 +410,7 @@ class Env:
     def grade(s, a):
         a = np.clip(np.asarray(a, dtype=np.float32), 0, None)*getattr(s, 'exposure', 1.0)
         lum = (a@np.array([.2126, .7152, .0722], np.float32))[..., None]; a = np.clip(lum+(a-lum)*getattr(s, 'sat', 1.08), 0, None)
-        lum = (a@np.array([.2126, .7152, .0722], np.float32))[..., None]; t = np.clip((lum-.9)/4, 0, 1)**.6*.5; a = a*(1-t)+t*a.max(-1, keepdims=True)*np.array([1, .86, .62], np.float32)*.9      # hot things go creamy, not neon yellow
+        lum = (a@np.array([.2126, .7152, .0722], np.float32))[..., None]; t = np.clip((lum-.9)/4, 0, 1)**.6*.5; a = a*(1-t)+t*a.max(-1, keepdims=True)*np.array(getattr(s, 'hot', (1, .86, .62)), np.float32)*.9      # hot things go creamy, not neon yellow (E.hot changes that)
         k = .55; a = np.where(a > k, k+(1-k)*(1-np.exp(-(a-k)/(1-k))), a)
         lift = getattr(s, 'lift', None)
         if lift: a = a+np.array(lin(lift[0]))*lift[1]*np.clip(1-a*4, 0, 1)
@@ -421,6 +426,7 @@ class Env:
     def visible(s, prims):
         V = []; F = []; own = []; b = 0
         for p in prims:
+            if s.mats[p['mat']].get('alpha'): continue      # glass hides nothing
             V += [tuple(v) for v in p['V']]; F += [tuple(i+b for i in f) for f in p['F']]; b += len(p['V'])
         bvh = BVHTree.FromPolygons(V, F); D = s.info.get('dist', 14); L = s.info['look']; cams = []
         for d in (D, D*.6):
@@ -515,7 +521,7 @@ class Env:
             if mt == '#': at['TEXCOORD_0'] = accessor(np.round(np.clip(np.array(Uu), 0, 1)*65535).astype(np.uint16), 5123, 'VEC2', True)
             ia = np.array(I, np.uint32 if len(P) > 65535 else np.uint16); acc.append(dict(bufferView=view(ia.tobytes(), 34963), componentType=5125 if len(P) > 65535 else 5123, count=len(I), type='SCALAR'))
             if mt not in matn:
-                m = s.mats[mt]; matn[mt] = len(mats); mats.append(dict(name=mt, pbrMetallicRoughness=dict(baseColorFactor=[*[round(x, 4) for x in lin(m['show'])], 1], metallicFactor=0, roughnessFactor=1), extensions=dict(KHR_materials_unlit={})))
+                m = s.mats[mt]; matn[mt] = len(mats); al = m.get('alpha'); mats.append(dict(name=mt[5:] if al else mt, pbrMetallicRoughness=dict(baseColorFactor=[*[round(x, 4) for x in lin(m['show'])], al or 1], metallicFactor=0, roughnessFactor=1), extensions=dict(KHR_materials_unlit={}), **(dict(alphaMode='BLEND') if al else {})))
             nodes.setdefault(nm, dict(pv=pv, prims=[])); nodes[nm]['prims'].append((dict(attributes=at, indices=len(acc)-1, material=matn[mt]), sc))
         J = dict(asset=dict(version='2.0', generator='oopsularity env_lib'), extensionsUsed=['KHR_materials_unlit', 'KHR_mesh_quantization', 'EXT_texture_webp'], extensionsRequired=['KHR_mesh_quantization', 'EXT_texture_webp'], scene=0, scenes=[dict(name=s.id, nodes=[])], nodes=[], meshes=[], materials=mats)
         for nm, d in nodes.items():

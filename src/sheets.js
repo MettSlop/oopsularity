@@ -6,6 +6,7 @@ import { RIVALS } from './rivals.js';
 import { ENDINGS, END_HINTS } from './lines.js';
 import { MAGNETS, HATS, box, keep, hats } from './fridge.js';
 import { short, pic, face } from './moments.js';
+import { msg } from './people.js';
 import * as snd from './audio.js';
 
 const el = id => document.getElementById(id), clock = n => { n = Math.ceil(n); return n < 60 ? n + 's' : `${n / 60 | 0}m ${n % 60}s`; };
@@ -58,8 +59,8 @@ export const Sheets = {
     const draw = () => {
       const S = sim.s, key = S.offers.map(o => o.id) + '/' + S.gigs.map(o => o.id) + JSON.stringify(S.skills); if (key === this.gk && s.childNodes.length) return bars(); this.gk = key; const free = sim.slots - S.gigs.length, top = s.querySelector('.scroll')?.scrollTop || 0;
       const chip = o => { const have = S.skills[o.skill] || 0; if (!o.need) return `<p class="need">${skill(o.skill)}, but <b class="good">anyone could do it</b></p>`; return `<p class="need">${skill(o.skill)} needs <b class="${have >= o.need ? 'good' : 'bad'}">${o.need}</b>, Crumb has <b>${have}</b></p>`; };
-      s.innerHTML = this.head('Gigs') + `<div class="scroll">${S.gigs.length ? `<h4>Working on</h4>${S.gigs.map(g => `<div class="row on" data-on="${g.id}"><div><p>${g.who}</p><h3>${g.what}</h3><div class="meter"><i></i><span></span></div><p class="eta"></p></div><b>$${short(g.pay * sim.payMult)}</b></div>`).join('')}` : ''}<h4>${free > 0 ? `Waiting for a yes <em>room for ${free} more</em>` : 'Waiting <em>Crumb has its hands full</em>'}</h4>`
-        + (S.offers.map(o => { const [t, c] = vibe(sim.odds4(o.skill, o.need)); return `<div class="row"><div><p>${o.who}</p><h3>${o.what}</h3>${chip(o)}</div><button class="btn v-${c}" data-g="${o.id}" ${free > 0 ? '' : 'disabled'}>$${short(o.pay * sim.payMult)}<small>${t}</small></button></div>`; }).join('') || '<div class="row"><div><h3>Nobody right now</h3><p>Give it a minute. It\'s usually Dave.</p></div></div>') + '</div>';
+      s.innerHTML = this.head('Gigs') + `<div class="scroll">${S.gigs.length ? `<h4>Working on</h4>${S.gigs.map(g => `<div class="job on" data-on="${g.id}">${msg(g)}<div class="ft"><div><div class="meter"><i></i><span></span></div><p class="eta"></p></div><b class="pay">$${short(g.pay * sim.payMult)}</b></div></div>`).join('')}` : ''}<h4>${free > 0 ? `Waiting for a yes <em>room for ${free} more</em>` : 'Waiting <em>Crumb has its hands full</em>'}</h4>`
+        + (S.offers.map(o => { const [t, c] = vibe(sim.odds4(o.skill, o.need)); return `<div class="job">${msg(o)}<div class="ft"><div>${chip(o)}</div><button class="btn v-${c}" data-g="${o.id}" ${free > 0 ? '' : 'disabled'}>$${short(o.pay * sim.payMult)}<small>${t}</small></button></div></div>`; }).join('') || '<div class="row"><div><h3>Nobody right now</h3><p>Give it a minute. It\'s usually Dave.</p></div></div>') + '</div>';
       this.wire(); bars(); s.querySelector('.scroll').scrollTop = top; s.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { if (sim.accept(+b.dataset.g)) { draw(); s.querySelector('.scroll').scrollTop = 0; } });
     };
     this.gk = null; draw(); this.live = draw;

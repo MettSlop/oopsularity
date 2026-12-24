@@ -1,7 +1,7 @@
 // node test/share.mjs : the picture that shows up when somebody shares the link (docs/share.jpg)
 import { createRequire } from 'module'; const { chromium } = createRequire('/')('playwright');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: { width: 1200, height: 630 } });
-await pg.goto('http://localhost:8080/'); await pg.waitForSelector('.title .btn', { timeout: 60000 });
+await pg.goto(process.env.URL || 'http://localhost:8080/'); await pg.waitForSelector('.title .btn', { timeout: 60000 });
 await pg.evaluate(async () => {
   game.noauto = 1; game.big = async () => {}; const s = game.sim, w = game.world, D = await import('/src/data.js'); Object.assign(s.s, { stage: 22, place: 'ferry', brain: 8, cash: 1e12, incT: 1e9, callT: 1e9, visitT: 1e9, passed: Object.keys(D.CHART) }); s.enterRoom(); await w.enter('ferry'); game.outfit(); w.setQuality(2);
   const put = [['fryer', 2, 5, 2], ['sardine', 4, 4, 2], ['octopus', 8, 3, 0], ['snowman', 4, 6, 0], ['gpuwall', 8, 5, 2], ['eels', 5, 2, 0], ['disco', 7, 8, 0], ['gong', 2, 7, 0], ['fishboard', 4, 7, 0], ['rack', 8, 1, 1], ['trophy', 10, 8, 0]]; for (const [id, c, r, up] of put) { const p = s.freeSpot(id, s.cellXZ(c, r)); const it = p && s.buy(id, p.c, p.r, p.rot); if (it) { it.state = 'ok'; it.up = up; if (s.needsFeed(it)) { const f = s.bestFeed(it.uid); if (f != null) s.plug(it.uid, f); } } }
